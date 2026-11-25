@@ -6,11 +6,11 @@
 
         <div class="game-layout">
             <LiveFeed class="layout-left" :messages="liveMessages" :shots="shots" :teams="teams"
-                :connected="connected" />
+                :fleets="shipStatusTeams" :connected="connected" />
 
             <div class="layout-center">
                 <BattleshipBoard :team-id="viewedTeam" :teams="teams" :board="board" :shots="shots"
-                    :show-test-ships="showTestShips" :force-attack-type="forceAttackType"
+                    :force-attack-type="forceAttackType"
                     :last-shot-fired="lastShotFired" :enemy-fleet="enemyFleet" :on-fire="handleFireRequest"
                     :hidden-shot-keys="inFlightKeys" @fire-result="handleFireResult" @fire-error="handleFireError"
                     @animating="boardAnimating = $event" @shot-claimed="claimLanding" @shot-landed="landShot" />
@@ -64,6 +64,8 @@ import Legend from '@/components/Legend.vue'
 import { useGameData } from '@/composables/useGameData'
 import { autoSwitch } from '@/utils/autoSwitch'
 import { teamColor } from '@/utils/teamColors'
+import { shipDisplayName } from '@/utils/wrecks'
+import { ATTACK_TYPES, type AttackType } from '@/utils/attackTypes'
 import type { FireResponse } from '@/api/types'
 
 // Shots and ship status are the in-flight-masked versions (see useGameData), so
@@ -85,8 +87,8 @@ const {
     fireAt,
 } = useGameData()
 
-// The board is a targeting view of the enemy's waters, so the hulls drawn on it
-// are the opponent's — their lengths and art come from the opponent's fleet.
+// The board is a targeting view of the enemy's waters, so the wrecks drawn on it
+// are the opponent's, from the opponent's fleet.
 const enemyFleet = computed(() => {
     if (viewedTeam.value === null) return []
     const opponentId = shots.value.find((s) => s.attackerTeamId === viewedTeam.value)?.targetTeamId
@@ -97,14 +99,11 @@ const enemyFleet = computed(() => {
 })
 
 const isDev = import.meta.env.DEV
-const showTestShips = ref(false)
 
 // Dev-only: pin every shot to one attack style for testing instead of the
-// seed-derived pick. Temporarily replaces the old show-test-ships toggle
-// in this same corner — that ref/prop is still wired up, just not exposed
-// in the UI right now.
-const attackStyleOptions = [null, 'cannon', 'nuke', 'laser', 'kraken', 'storm', 'snake', 'seamen', 'molanisk'] as const
-const forceAttackType = ref<'cannon' | 'nuke' | 'laser' | 'kraken' | 'storm' | 'snake' | 'seamen' | 'molanisk' | null>(null)
+// seed-derived pick.
+const attackStyleOptions = [null, ...ATTACK_TYPES] as const
+const forceAttackType = ref<AttackType | null>(null)
 
 // The board you're viewing is remembered across refreshes.
 const STORED_TEAM_KEY = 'bb:selected-team'
@@ -253,7 +252,10 @@ function handleFireResult(result: FireResponse) {
     if (result.gameWon) {
         showToast(`${result.attackerTeamName} sank the enemy fleet and won the game!`, 'success')
     } else if (result.result === 'sunk') {
-        showToast(`Sunk the enemy ${result.sunkShipKey}!`, 'success')
+        const ship = result.sunkShipKey
+            ? shipDisplayName(shipStatusTeams.value, result.targetTeamId, result.sunkShipKey)
+            : 'ship'
+        showToast(`Sunk the enemy ${ship}!`, 'success')
     } else if (result.result === 'hit') {
         showToast(`Hit at ${result.coord}!`, 'success')
     } else {

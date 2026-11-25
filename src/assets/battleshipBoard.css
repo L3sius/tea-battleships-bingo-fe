@@ -108,29 +108,6 @@
     color: var(--color-fg-dim);
 }
 
-.test-ship {
-    position: relative;
-    z-index: 1;
-    pointer-events: none;
-    margin: 3px;
-    border: 2px dashed #a06ee0;
-    border-radius: 999px;
-    background: rgba(160, 110, 224, 0.18);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    padding: 0 4px;
-    font-family: var(--font-sans);
-    font-weight: 700;
-    font-size: 10px;
-    line-height: 1.1;
-    color: #e8d4ff;
-    text-align: center;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
 .tile-item-icon {
     position: absolute;
     top: 50%;

@@ -71,9 +71,10 @@ type SSEListeners = Record<string, (ev: MessageEvent) => void>
 /**
  * Opens an EventSource with exponential backoff reconnection (the browser's
  * built-in retry is a fixed short interval; this avoids hammering the server
- * if it's down for a while). Returns a function that permanently closes it.
+ * if it's down for a while). `onDrop` runs each time the connection is lost.
+ * Returns a function that permanently closes it.
  */
-export function connectSSE(path: string, listeners: SSEListeners): () => void {
+export function connectSSE(path: string, listeners: SSEListeners, onDrop?: () => void): () => void {
     let es: EventSource | null = null
     let stopped = false
     let delay = 1000
@@ -91,6 +92,7 @@ export function connectSSE(path: string, listeners: SSEListeners): () => void {
         es.onerror = () => {
             es?.close()
             if (stopped) return
+            onDrop?.()
             setTimeout(open, delay)
             delay = Math.min(delay * 2, maxDelay)
         }
@@ -104,10 +106,10 @@ export function connectSSE(path: string, listeners: SSEListeners): () => void {
     }
 }
 
-export function connectActionStream(listeners: SSEListeners): () => void {
-    return connectSSE('/getActionStream', listeners)
+export function connectActionStream(listeners: SSEListeners, onDrop?: () => void): () => void {
+    return connectSSE('/getActionStream', listeners, onDrop)
 }
 
-export function connectGameStream(listeners: SSEListeners): () => void {
-    return connectSSE('/getGameStream', listeners)
+export function connectGameStream(listeners: SSEListeners, onDrop?: () => void): () => void {
+    return connectSSE('/getGameStream', listeners, onDrop)
 }

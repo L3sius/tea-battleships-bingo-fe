@@ -72,7 +72,8 @@ const visibleShipStatus = computed(() => {
         return {
             ...team,
             fleetDestroyed: false,
-            ships: team.ships.map((ship) => (keys.has(ship.key) ? { ...ship, sunk: false } : ship)),
+            // The cells go too: a wreck drawn early would spoil the shot.
+            ships: team.ships.map((ship) => (keys.has(ship.key) ? { ...ship, sunk: false, cells: undefined } : ship)),
         }
     })
 })
@@ -88,8 +89,8 @@ function landShot(key: string) {
     inFlight.value.delete(key)
 }
 
-// Twice the backend's ACTION_QUEUE_SIZE (500): a reload replays the server's 500,
-// and a tab left open keeps accumulating live lines up to this before trimming.
+// Twice the backend's ACTION_QUEUE_SIZE (500): a reload or reconnect replays the
+// server's 500, and a tab left open keeps accumulating live lines up to this.
 export const MAX_LIVE_MESSAGES = 1000
 
 let started = false
@@ -119,6 +120,14 @@ async function refreshBonusBoard() {
 
 async function refreshShots() {
     shots.value = (await api.getShots()).shots
+}
+
+function refreshAll() {
+    refreshTeams().catch(reportError)
+    refreshBoard().catch(reportError)
+    refreshShipStatus().catch(reportError)
+    refreshBonusBoard().catch(reportError)
+    refreshShots().catch(reportError)
 }
 
 function handleGameEvent(evt: GameStreamEvent) {
@@ -205,13 +214,11 @@ function toActionMessage(raw: Record<string, unknown>): ActionMessage {
     }
 }
 
-// Always prepend, for both the history backlog (streamed oldest-first) and live
-// frames — so liveMessages stays strictly newest-first and same-second events
-// keep their arrival order. The stale tail is trimmed off the end.
-// The backlog arrives as several hundred separate SSE frames. Applying each one
-// on its own re-renders the whole feed once per message over a growing list —
-// seconds of blocked main thread on a phone — so collect and flush in batches.
-// The delay is short enough that a live line still lands effectively instantly.
+// Live frames are prepended, so liveMessages stays strictly newest-first and
+// same-second events keep their arrival order. The stale tail is trimmed off the
+// end. A burst of frames is collected and flushed in one go rather than
+// re-rendering the feed per line; the delay is short enough that a live line
+// still lands effectively instantly.
 const FLUSH_MS = 50
 let pendingMessages: ActionMessage[] = []
 let flushTimer: ReturnType<typeof setTimeout> | undefined
@@ -231,26 +238,51 @@ function pushLiveMessage(message: ActionMessage) {
     if (flushTimer === undefined) flushTimer = setTimeout(flushLiveMessages, FLUSH_MS)
 }
 
+// The backlog the server replays on every (re)connect, streamed oldest-first.
+let replay: ActionMessage[] = []
+
+/**
+ * Swap the replayed backlog in for the whole feed. Prepending it instead would
+ * duplicate up to 500 lines on every reconnect. A long-open tab loses lines
+ * older than the backlog, which is what a reload shows anyway.
+ */
+function applyReplay() {
+    clearTimeout(flushTimer)
+    flushTimer = undefined
+    pendingMessages = []
+    liveMessages.value = replay.reverse().slice(0, MAX_LIVE_MESSAGES)
+    replay = []
+}
+
 function start() {
     if (started) return
     started = true
 
-    refreshTeams().catch(reportError)
-    refreshBoard().catch(reportError)
-    refreshShipStatus().catch(reportError)
-    refreshBonusBoard().catch(reportError)
-    refreshShots().catch(reportError)
+    refreshAll()
 
-    api.connectActionStream({
-        history: (ev) => pushLiveMessage(toActionMessage(JSON.parse(ev.data))),
-        history_complete: () => {
-            connected.value = true
+    api.connectActionStream(
+        {
+            history: (ev) => replay.push(toActionMessage(JSON.parse(ev.data))),
+            history_complete: () => {
+                applyReplay()
+                connected.value = true
+            },
+            action: (ev) => pushLiveMessage(toActionMessage(JSON.parse(ev.data))),
         },
-        action: (ev) => pushLiveMessage(toActionMessage(JSON.parse(ev.data))),
-    })
+        () => {
+            connected.value = false
+            replay = []
+        },
+    )
 
+    // Updates sent while the stream was down are gone, so after a reconnect
+    // refetch everything. The first connect is already covered by refreshAll above.
+    let gameStreamOpened = false
     api.connectGameStream({
-        connected: () => {},
+        connected: () => {
+            if (gameStreamOpened) refreshAll()
+            gameStreamOpened = true
+        },
         update: (ev) => handleGameEvent(JSON.parse(ev.data) as GameStreamEvent),
     })
 }

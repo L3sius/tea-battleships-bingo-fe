@@ -93,8 +93,9 @@
 import '@/assets/liveFeed.css'
 import { computed, onUnmounted, ref, toRaw } from 'vue'
 import { useRouter } from 'vue-router'
-import type { ActionMessage, Shot, Team } from '@/api/types'
+import type { ActionMessage, ShipStatusTeam, Shot, Team } from '@/api/types'
 import { teamColor } from '@/utils/teamColors'
+import { shipDisplayName } from '@/utils/wrecks'
 import { parseFeedLine, type FeedKind, type FeedSeg, type ParsedFeed } from '@/utils/feedLine'
 import { MAX_LIVE_MESSAGES } from '@/composables/useGameData'
 
@@ -102,6 +103,8 @@ const props = defineProps<{
     messages: ActionMessage[]
     shots?: Shot[]
     teams?: Team[]
+    /** Ship status per team, for naming the ship a shot sank. */
+    fleets?: ShipStatusTeam[]
     connected?: boolean
     /** true when rendered in the standalone /feed popup window */
     detached?: boolean
@@ -237,12 +240,10 @@ function shotMarker(result: Shot['result']): string {
 }
 
 function resultLabel(s: Shot): string {
-    if (s.result === 'sunk') return `SUNK${s.sunkShipKey ? ' · ' + capitalize(s.sunkShipKey) : ''}`
+    if (s.result === 'sunk' && s.sunkShipKey) {
+        return `SUNK · ${shipDisplayName(props.fleets ?? [], s.targetTeamId, s.sunkShipKey)}`
+    }
     return s.result.toUpperCase()
-}
-
-function capitalize(s: string): string {
-    return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
 // Built once: `toLocaleTimeString` with options constructs a fresh Intl

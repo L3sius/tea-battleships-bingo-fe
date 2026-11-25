@@ -39,10 +39,10 @@
 
                     <div v-for="ship in sunkShips" :key="'sunk-' + ship.key" class="sunk-ship-reveal"
                         :class="{ vertical: ship.orientation === 'vertical', 'has-img': ship.image }"
-                        :style="sunkShipStyle(ship)" :title="`You sank the enemy ${capitalize(ship.key)}`">
+                        :style="sunkShipStyle(ship)" :title="`You sank the enemy ${ship.displayName}`">
                         <img v-if="ship.image" class="sunk-ship-img" :src="shipImageSrc(ship.image)"
-                            :alt="capitalize(ship.key)" @error="onShipImgError(ship.image)" />
-                        <template v-else>{{ capitalize(ship.key) }}</template>
+                            :alt="ship.displayName" @error="onShipImgError(ship.image)" />
+                        <template v-else>{{ ship.displayName }}</template>
                     </div>
 
                     <template v-for="shot in activeShots" :key="shot.id">
@@ -70,13 +70,6 @@
                         <StormStrike v-else :target-el="shot.targetEl" :result="shot.result"
                             :attacker-color="attackerColor" :defender-name="defenderName(shot)"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
-                    </template>
-
-                    <template v-if="showTestShips">
-                        <div v-for="ship in testFleet" :key="'test-' + ship.key" class="test-ship"
-                            :style="testShipStyle(ship)" :title="`TEST DATA (fake): ${ship.displayName}`">
-                            {{ ship.displayName }}
-                        </div>
                     </template>
                 </template>
                 <div v-else class="battle-board-placeholder">{{ placeholderMessage }}</div>
@@ -146,9 +139,9 @@ import '@/assets/battleshipBoard.css'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { BoardTeam, BoardTile, FireResponse, GetBoardResponse, ShipStatusShip, Shot, ShotResult, Team } from '@/api/types'
 import { ATTACK_WARNING_MS, type ShotFiredSignal } from '@/composables/useGameData'
-import { reconstructSunkShips } from '@/utils/sunkFleet'
+import { wreckOf } from '@/utils/wrecks'
 import { parseCoord } from '@/utils/coord'
-import { generateFakeFleet, type FakeShipPlacement } from '@/utils/fakeFleet'
+import { attackTypeForSeed, type AttackType } from '@/utils/attackTypes'
 import { localItemImagePath } from '@/utils/itemImage'
 import { teamColor } from '@/utils/teamColors'
 import CannonShot from './CannonShot.vue'
@@ -165,14 +158,13 @@ const props = defineProps<{
     teams: Team[]
     board: GetBoardResponse | null
     shots: Shot[]
-    showTestShips?: boolean
     /** Dev-only: pin every shot to this attack style instead of the seed-derived one. */
-    forceAttackType?: 'cannon' | 'nuke' | 'laser' | 'kraken' | 'storm' | 'snake' | 'seamen' | 'molanisk' | null
+    forceAttackType?: AttackType | null
     /** Newest shot from the game stream — replays its animation for observers. */
     lastShotFired?: ShotFiredSignal | null
     /** `${attackerTeamId}:${coord}` of every shot still in flight page-wide. */
     hiddenShotKeys?: Set<string>
-    /** The OPPOSING team's fleet (from /getShipStatus) — hull lengths and art. */
+    /** The OPPOSING team's fleet (from /getShipStatus): names, art and, once sunk, cells. */
     enemyFleet?: ShipStatusShip[]
     /** Parent owns the actual API call (and the board/shots refetch it triggers). */
     onFire: (coord: string) => Promise<FireResponse>
@@ -260,10 +252,9 @@ function outgoingSymbol(coord: string) {
     return myShots.value.get(coord)?.result === 'miss' ? '' : '✕'
 }
 
-// A ship you've fully sunk gets its real, exact shape revealed (the backend
-// only sends the cells once a ship is dead — see sunkShipCells). Every one of
-// those cells stops showing its own hit marker and gets covered by one shape
-// spanning the whole ship instead.
+// A ship you've fully sunk is drawn where it really lies: the backend sends its
+// cells once it's dead, and never before. Those cells stop showing their task
+// and get covered by one shape spanning the whole ship instead.
 const failedShipImages = ref<Set<string>>(new Set())
 
 function shipImageSrc(name: string): string {
@@ -276,24 +267,23 @@ function onShipImgError(name: string | null) {
 }
 
 // This grid is a targeting view of the enemy's waters: the wrecks on it are the
-// enemy hulls THIS team destroyed, rebuilt from the cells this team landed hits
-// on. (Damage this team has taken lives on `tile.incoming` and belongs to the
-// enemy's own view — it is deliberately not drawn here.)
+// enemy hulls THIS team destroyed. (Damage this team has taken lives on
+// `tile.incoming` and belongs to the enemy's own view, so it isn't drawn here.)
 const sunkShips = computed(() => {
-    if (props.teamId === null || !props.enemyFleet?.length) return []
-    const mine = props.shots.filter((s) => s.attackerTeamId === props.teamId)
-    const myDamage = mine
-        .filter((s) => s.result !== 'miss')
-        .map((s) => ({ coord: s.coord, sunkShipKey: s.sunkShipKey }))
-    // Our misses are what let the solver tell empty water from unexplored water,
-    // so it can reject hull placements that strand a hit on a dead cell.
-    const missed = new Set(mine.filter((s) => s.result === 'miss').map((s) => s.coord))
+    if (props.teamId === null) return []
+    // A wreck whose finishing shot is still animating waits for the impact.
     const hidden = new Set([...pendingReveal.value, ...inFlightCoords.value])
-    return reconstructSunkShips(myDamage, props.enemyFleet, gridSize.value, hidden, missed).map((ship) => ({
-        ...ship,
-        image: ship.image && !failedShipImages.value.has(ship.image) ? ship.image : null,
-    }))
+    return (props.enemyFleet ?? []).flatMap((ship) => {
+        const wreck = wreckOf(ship)
+        if (!wreck || wreck.cells.some((c) => hidden.has(c))) return []
+        return [{ ...wreck, image: wreck.image && !failedShipImages.value.has(wreck.image) ? wreck.image : null }]
+    })
 })
+
+function enemyShipName(key: string | null): string {
+    if (!key) return 'ship'
+    return props.enemyFleet?.find((s) => s.key === key)?.displayName ?? key
+}
 
 const sunkCellCoords = computed(() => {
     const coords = new Set<string>()
@@ -312,10 +302,6 @@ function sunkShipStyle(ship: { row: number; col: number; length: number; orienta
         gridRow: `${ship.row + 1} / span ${ship.orientation === 'vertical' ? ship.length : 1}`,
         gridColumn: `${ship.col + 1} / span ${ship.orientation === 'horizontal' ? ship.length : 1}`,
     }
-}
-
-function capitalize(s: string) {
-    return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
 // If our local mirror doesn't have this icon (yet), fall back to the wiki
@@ -392,7 +378,7 @@ function statusText(tile: BoardTile): string {
     if (!tile.fired) return 'Completed — ready to fire!'
     if (isHidden(tile.coord)) return 'Firing…'
     const shot = myShots.value.get(tile.coord)
-    if (shot?.result === 'sunk') return `Fired — sank the enemy ${shot.sunkShipKey}!`
+    if (shot?.result === 'sunk') return `Fired — sank the enemy ${enemyShipName(shot.sunkShipKey)}!`
     if (shot?.result === 'hit') return 'Fired — hit!'
     if (shot?.result === 'miss') return 'Fired — missed.'
     return 'Already fired.'
@@ -410,13 +396,6 @@ function statusClass(tile: BoardTile) {
 // attack style is derived from the backend's per-shot `animationSeed` (mod the
 // number of styles) so every client — the firer and every observer watching
 // that team's board — plays the exact same animation and sound.
-type AttackType = 'cannon' | 'nuke' | 'laser' | 'kraken' | 'storm' | 'snake' | 'seamen' | 'molanisk'
-const ATTACK_TYPES: AttackType[] = ['cannon', 'nuke', 'laser', 'kraken', 'storm', 'snake', 'seamen', 'molanisk']
-
-function attackTypeForSeed(seed: number): AttackType {
-    const n = ATTACK_TYPES.length
-    return ATTACK_TYPES[((Math.trunc(seed) % n) + n) % n]!
-}
 
 interface ActiveShot {
     id: number
@@ -564,26 +543,4 @@ watch(
         activeShots.value = activeShots.value.filter((s) => s.attackerTeamId === teamId)
     },
 )
-
-// Dev-only fake fleet overlay — the API never sends real ship positions, so
-// this is randomly generated client-side purely for visual/layout QA.
-const testFleet = ref<FakeShipPlacement[]>([])
-
-watch(
-    [() => props.showTestShips, () => props.teamId],
-    () => {
-        if (props.showTestShips) {
-            testFleet.value = generateFakeFleet(gridSize.value)
-        }
-    },
-    { immediate: true },
-)
-
-function testShipStyle(ship: FakeShipPlacement) {
-    const [startRow, startCol] = ship.cells[0]!
-    return {
-        gridRow: `${startRow + 1} / span ${ship.orientation === 'vertical' ? ship.length : 1}`,
-        gridColumn: `${startCol + 1} / span ${ship.orientation === 'horizontal' ? ship.length : 1}`,
-    }
-}
 </script>

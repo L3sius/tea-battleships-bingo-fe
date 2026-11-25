@@ -193,7 +193,8 @@ const routes = {
         layoutGenerated: true,
         teams: TEAMS.map((t) => ({ teamId: t.id, teamName: t.name, locked: true, tiles: [...state.tiles[t.id].values()] })),
     }),
-    // Like the real API: afloat/sunk only, never how damaged a ship is.
+    // Like the real API: afloat/sunk only, never how damaged a ship is. A sunk
+    // ship also carries its cells (bow to stern) so its wreck can be drawn.
     '/getShipStatus': () => ({
         teams: TEAMS.map((t) => {
             const fleet = state.fleets[t.id]
@@ -202,7 +203,11 @@ const routes = {
                 teamName: t.name,
                 locked: true,
                 fleetDestroyed: fleet.every(isSunk),
-                ships: FLEET.map((def) => ({ key: def.key, displayName: def.displayName, length: def.length, sunk: isSunk(fleet.find((s) => s.key === def.key)), image: def.image })),
+                ships: FLEET.map((def) => {
+                    const ship = fleet.find((s) => s.key === def.key)
+                    const sunk = isSunk(ship)
+                    return { key: def.key, displayName: def.displayName, length: def.length, sunk, image: def.image, ...(sunk ? { cells: ship.cells } : {}) }
+                }),
             }
         }),
     }),

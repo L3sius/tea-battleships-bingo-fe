@@ -63,10 +63,11 @@ export interface ShipStatusShip {
     key: string
     displayName: string
     length: number
-    hits: number
     sunk: boolean
     /** Art filename for this hull, from battleships.toml; omitted when unset. */
     image?: string | null
+    /** Bow to stern. Only sent once the ship is sunk, never while it's afloat. */
+    cells?: string[]
 }
 
 export interface ShipStatusTeam {
