@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "tea-skills": {
+      "source": {
+        "source": "github",
+        "repo": "hballington12/tea-skills"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "tea-skills@tea-skills": true
+  }
+}
