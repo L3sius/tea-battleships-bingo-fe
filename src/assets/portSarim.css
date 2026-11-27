@@ -1,10 +1,11 @@
+/* Sized for 100% zoom: everything here is 1.25x the base scale, which is how the page reads best. */
 .port-sarim {
-    max-width: 1180px;
+    max-width: 1475px;
     margin: 0 auto;
-    padding: 24px 20px 60px;
+    padding: 30px 25px 75px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 20px;
 }
 
 .ps-header {
@@ -12,39 +13,39 @@
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 16px;
+    gap: 20px;
 }
 
 .ps-title h1 {
     font-family: var(--font-display);
     font-weight: 700;
-    font-size: 26px;
+    font-size: 33px;
     color: var(--color-primary);
     margin: 0;
     letter-spacing: 0.04em;
 }
 
 .ps-tagline {
-    margin: 4px 0 0;
-    font-size: 14px;
+    margin: 5px 0 0;
+    font-size: 18px;
     color: var(--color-fg-dim);
 }
 
 .ps-purses {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 10px;
 }
 
 .ps-purse {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 6px 12px;
+    gap: 13px;
+    padding: 8px 15px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     background: var(--color-card);
-    font-size: 13px;
+    font-size: 16px;
 }
 
 .ps-purse.mine {
@@ -70,39 +71,39 @@
 .ps-effect {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 1px 7px;
+    gap: 5px;
+    padding: 1px 9px;
     border-radius: 999px;
     background: var(--color-ice-soft);
     color: var(--color-ice);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 15px;
     cursor: help;
 }
 
 .ps-effect img {
-    max-height: 16px;
+    max-height: 20px;
 }
 
 .ps-closed,
 .ps-note {
     margin: 0;
-    padding: 10px 14px;
+    padding: 13px 18px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
     background: var(--color-bg-alt);
     color: var(--color-fg-dim);
-    font-size: 14px;
+    font-size: 18px;
 }
 
 .ps-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
-    gap: 16px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 550px);
+    gap: 20px;
     align-items: start;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1125px) {
     .ps-layout {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -112,15 +113,15 @@
 
 .ps-shop {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 15px;
 }
 
 .ps-item {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 14px 16px;
+    gap: 10px;
+    padding: 18px 20px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     background: linear-gradient(160deg, var(--color-card-alt) 0%, var(--color-card) 100%);
@@ -134,25 +135,25 @@
 .ps-item-head {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 13px;
 }
 
 .ps-item-icon {
     flex-shrink: 0;
-    width: 36px;
-    height: 36px;
+    width: 45px;
+    height: 45px;
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
 .ps-item-icon img {
-    max-width: 32px;
-    max-height: 32px;
+    max-width: 40px;
+    max-height: 40px;
 }
 
 .ps-modal-icon {
-    max-height: 28px;
+    max-height: 35px;
 }
 
 .ps-item-name {
@@ -160,14 +161,14 @@
     margin: 0;
     font-family: var(--font-display);
     font-weight: 700;
-    font-size: 15px;
+    font-size: 19px;
     color: var(--color-fg);
 }
 
 .ps-item-price {
     font-family: var(--font-mono);
     font-weight: 700;
-    font-size: 13px;
+    font-size: 16px;
     color: #f2cf5b;
     white-space: nowrap;
 }
@@ -175,7 +176,7 @@
 .ps-item-blurb {
     flex: 1;
     margin: 0;
-    font-size: 13px;
+    font-size: 16px;
     line-height: 1.5;
     color: var(--color-fg-dim);
 }
@@ -184,31 +185,31 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    min-height: 30px;
+    gap: 10px;
+    min-height: 38px;
 }
 
 .ps-item-stock {
-    font-size: 12px;
+    font-size: 15px;
     color: var(--color-muted);
 }
 
 .ps-item-why {
-    font-size: 12px;
+    font-size: 15px;
     color: var(--color-fg-dim);
     font-style: italic;
     text-align: right;
 }
 
 .ps-btn {
-    padding: 6px 14px;
+    padding: 8px 18px;
     border: 1px solid var(--color-primary);
     border-radius: var(--radius);
     background: var(--color-primary-soft);
     color: var(--color-primary);
     font-family: var(--font-sans);
     font-weight: 600;
-    font-size: 13px;
+    font-size: 16px;
     cursor: pointer;
     white-space: nowrap;
 }
@@ -224,8 +225,8 @@
 }
 
 .ps-btn.small {
-    padding: 3px 10px;
-    font-size: 12px;
+    padding: 4px 13px;
+    font-size: 15px;
 }
 
 /* ── The side column ── */
@@ -233,13 +234,13 @@
 .ps-side {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 15px;
 }
 
 .ps-board,
 .ps-earn,
 .ps-ledger {
-    padding: 14px 16px;
+    padding: 18px 20px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     background: var(--color-bg-alt);
@@ -247,39 +248,39 @@
 
 /* The board sizes its cells from these, as the home page's centre column does. */
 .ps-board {
-    --cell: 34px;
-    --label-col: 24px;
+    --cell: 43px;
+    --label-col: 30px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
+    gap: 13px;
 }
 
 .ps-board-caption {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 13px;
     width: 100%;
     font-family: var(--font-display);
     font-weight: 700;
-    font-size: 14px;
+    font-size: 18px;
 }
 
 .ps-board-hint {
     flex: 1;
     font-family: var(--font-sans);
     font-weight: 400;
-    font-size: 12px;
+    font-size: 15px;
     color: var(--color-fg-dim);
 }
 
 .ps-earn h3,
 .ps-ledger h3 {
-    margin: 0 0 8px;
+    margin: 0 0 10px;
     font-family: var(--font-display);
     font-weight: 600;
-    font-size: 12px;
+    font-size: 15px;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     color: var(--color-primary);
@@ -287,15 +288,15 @@
 
 .ps-earn ul {
     margin: 0;
-    padding-left: 18px;
-    font-size: 13px;
+    padding-left: 23px;
+    font-size: 16px;
     line-height: 1.6;
     color: var(--color-fg);
 }
 
 .ps-earn-note {
-    margin: 8px 0 0;
-    font-size: 12px;
+    margin: 10px 0 0;
+    font-size: 15px;
     color: var(--color-muted);
 }
 
@@ -303,31 +304,31 @@
     list-style: none;
     margin: 0;
     padding: 0;
-    max-height: 420px;
+    max-height: 525px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
 }
 
 .ps-ledger-empty {
     margin: 0;
-    font-size: 13px;
+    font-size: 16px;
     color: var(--color-muted);
 }
 
 .ps-ledger-line {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 8px;
+    gap: 10px;
     align-items: baseline;
-    font-size: 13px;
+    font-size: 16px;
     line-height: 1.45;
 }
 
 .ps-ledger-time {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 14px;
     color: var(--color-muted);
     white-space: nowrap;
 }
@@ -339,7 +340,7 @@
 .ps-ledger-gold {
     font-family: var(--font-mono);
     font-weight: 700;
-    font-size: 12px;
+    font-size: 15px;
 }
 
 .ps-ledger-gold.in {
