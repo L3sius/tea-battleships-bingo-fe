@@ -1,6 +1,6 @@
 <template>
     <div class="feed-view">
-        <LiveFeed :messages="liveMessages" :shots="shots" :teams="teams" :fleets="fleets" :connected="connected" detached />
+        <LiveFeed :shots="shots" :teams="teams" :fleets="fleets" :connected="connected" detached />
     </div>
 </template>
 
@@ -15,5 +15,5 @@ import { silenceThisWindow } from '@/utils/sound'
 // page is where sound belongs.
 silenceThisWindow()
 // visibleShots: Battle History holds a shot back until its countdown ends.
-const { teams, visibleShots: shots, visibleShipStatus: fleets, liveMessages, connected } = useGameData()
+const { teams, visibleShots: shots, visibleFleets: fleets, connected } = useGameData()
 </script>

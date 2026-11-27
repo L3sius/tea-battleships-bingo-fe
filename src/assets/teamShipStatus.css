@@ -1,25 +1,7 @@
 .ship-status {
     display: flex;
     flex-direction: column;
-    gap: 10px;
     padding: 14px 16px;
-}
-
-.ship-status-head {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.ship-status-head .panel-title {
-    margin: 0;
-    font-size: 17px;
-}
-
-.ship-status-hint {
-    font-family: var(--font-mono);
-    font-size: 15px;
-    color: var(--color-muted-dim);
 }
 
 .ship-status-empty {
@@ -30,48 +12,107 @@
     padding: 20px 0;
 }
 
-/* Each card doubles as the team picker — click to view that fleet's board.
-   Inactive cards sit dimmed so the active one clearly reads as selected. */
-.ship-status-card {
-    display: block;
-    width: 100%;
-    text-align: left;
+/* ── Team tabs ──
+   One tab per team, sitting on the panel below like folder tabs. The open one
+   joins the panel; the others stay dimmed but still show bullets and gold, so
+   both purses read at a glance without switching. */
+.fleet-tabs {
+    display: flex;
+    gap: 4px;
+}
+
+.fleet-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 8px 12px 7px;
     font: inherit;
     color: inherit;
-    border: 1px solid color-mix(in srgb, var(--team-color) 30%, transparent);
+    text-align: left;
+    border: 1px solid color-mix(in srgb, var(--team-color) 25%, transparent);
+    border-bottom: none;
+    border-radius: var(--radius) var(--radius) 0 0;
     background: color-mix(in srgb, var(--team-color) 3%, var(--color-bg-alt));
-    border-radius: var(--radius);
-    overflow: hidden;
     opacity: 0.6;
     cursor: pointer;
-    transition: opacity 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    transition: opacity 0.15s ease, background 0.15s ease;
 }
 
-.ship-status-card:hover {
-    opacity: 0.82;
+.fleet-tab:hover {
+    opacity: 0.85;
 }
 
-.ship-status-card.active {
+.fleet-tab.active {
     opacity: 1;
     border-color: color-mix(in srgb, var(--team-color) 65%, transparent);
-    box-shadow: 0 0 18px color-mix(in srgb, var(--team-color) 22%, transparent);
+    background: color-mix(in srgb, var(--team-color) 10%, var(--color-bg-alt));
+    box-shadow: inset 0 3px 0 var(--team-color);
+    cursor: default;
 }
 
-.ship-status-card:focus-visible {
+.fleet-tab:focus-visible {
     outline: 2px solid var(--team-color);
     outline-offset: 2px;
 }
 
-.ship-status-active-badge {
+.fleet-tab-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 18px;
+    color: var(--team-color);
+}
+
+.fleet-tab-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleet-tab-purse {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
     font-family: var(--font-mono);
     font-size: 13px;
+    color: var(--color-fg-dim);
+}
+
+.fleet-tab-gold {
+    color: var(--color-primary);
+}
+
+/* The attack countdown on a tab that isn't open: a blinking marker that sends
+   people to the right waters. The open tab's panel spells it out instead. */
+.fleet-tab-incoming {
+    flex-shrink: 0;
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    font-family: var(--font-mono);
+    font-size: 12px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--color-bg);
-    background: var(--team-color);
-    border-radius: 999px;
-    padding: 2px 7px;
+    color: #ffb3b3;
+    background: rgba(204, 34, 34, 0.25);
+    border: 1px solid var(--color-hit);
+    animation: incoming-blink 0.75s steps(1, end) infinite;
+}
+
+/* The open team's panel, joined to its tab. */
+.ship-status-card {
+    border: 1px solid color-mix(in srgb, var(--team-color) 65%, transparent);
+    background: color-mix(in srgb, var(--team-color) 3%, var(--color-bg-alt));
+    border-radius: 0 0 var(--radius) var(--radius);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--team-color) 16%, transparent);
+    overflow: hidden;
 }
 
 .ship-status-card-header {
@@ -79,24 +120,8 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
-    padding: 9px 14px;
+    padding: 8px 14px;
     border-bottom: 1px solid color-mix(in srgb, var(--team-color) 25%, transparent);
-}
-
-.ship-status-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--team-color);
-    flex-shrink: 0;
-}
-
-.ship-status-team-name {
-    font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 18px;
-    color: var(--team-color);
-    flex: 1;
 }
 
 .fleet-destroyed-badge {
@@ -137,6 +162,33 @@
     font-family: var(--font-mono);
     font-size: 13px;
     color: var(--color-muted);
+}
+
+
+/* Port Sarim effects on this team; what each one means is on hover. */
+.ship-status-effects {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 14px 0;
+}
+
+.ship-status-effect {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--color-ice-soft);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--color-fg);
+    cursor: help;
+}
+
+.ship-status-effect img {
+    max-height: 16px;
 }
 
 .ship-status-fleet-head {
@@ -228,8 +280,7 @@
     mask-repeat: no-repeat;
 }
 
-.ship-status-card:hover .fleet-hull-mask,
-.ship-status-card.active .fleet-hull-mask {
+.ship-status-card .fleet-hull-mask {
     opacity: 0.68;
 }
 
@@ -313,7 +364,74 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .ship-status-incoming-badge {
+    .ship-status-incoming-badge,
+    .fleet-tab-incoming {
         animation: none;
     }
+}
+
+/* ── Placing your fleet (setup, logged in) ── */
+
+.fleet-hull.placeable {
+    padding: 4px 2px;
+    border: 1px dashed color-mix(in srgb, var(--team-color) 45%, transparent);
+    border-radius: var(--radius);
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.fleet-hull.placeable:hover {
+    border-color: var(--team-color);
+}
+
+.fleet-hull.placeable.placed {
+    border-style: solid;
+    background: color-mix(in srgb, var(--team-color) 8%, transparent);
+}
+
+.fleet-hull.placeable.selected {
+    border: 1px solid var(--color-primary);
+    box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.ship-status-placing {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 14px 14px;
+    cursor: default;
+}
+
+.ship-status-placing-hint {
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--color-fg-dim);
+}
+
+.ship-status-placing-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.ship-status-placing-btn {
+    padding: 5px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--color-fg);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.ship-status-placing-btn:hover {
+    border-color: var(--color-primary);
+}
+
+.ship-status-placing-btn.danger:hover {
+    border-color: var(--color-sunk);
+    color: #ffb3b3;
 }

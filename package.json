@@ -14,8 +14,7 @@
     "type-check": "vue-tsc --build",
     "test": "vitest run",
     "format": "prettier --write src/",
-    "sync-item-images": "node scripts/sync-item-images.mjs",
-    "mock": "node scripts/mock-backend.mjs"
+    "sync-item-images": "node scripts/sync-item-images.mjs"
   },
   "dependencies": {
     "vue": "^3.5.22",

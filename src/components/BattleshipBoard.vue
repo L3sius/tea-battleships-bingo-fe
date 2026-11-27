@@ -1,5 +1,5 @@
 <template>
-    <div class="battle-board-wrapper">
+    <div class="battle-board-wrapper" @mouseleave="clearHover">
         <div class="battle-board-top-labels">
             <span class="battle-board-corner"></span>
             <span v-for="col in columns" :key="col" class="battle-board-label">{{ col }}</span>
@@ -11,35 +11,31 @@
             </div>
 
             <div class="battle-board-grid" ref="gridEl">
-                <template v-if="boardTeam">
-                    <div v-for="tile in boardTeam.tiles" :key="tile.coord" class="battle-board-cell"
-                        :class="tileClasses(tile)" :style="tileGridStyle(tile.coord)" :data-coord="tile.coord"
-                        @click="onTileClick(tile)" @mouseenter="onTileHover($event, tile)"
-                        @mouseleave="clearHover">
-                        <!-- Cells under a revealed wreck show nothing but the hull art laid over them. -->
-                        <template v-if="!isSunkCell(tile.coord)">
-                            <img v-if="tile.task?.imageUrl" class="tile-item-icon" :class="{ dimmed: tile.completed }"
-                                :src="localItemImagePath(tile.task.imageUrl) ?? tile.task.imageUrl"
-                                :alt="tile.task.name" @error="onImageError($event, tile.task.imageUrl)" />
-
-                            <span v-if="!tile.completed && tile.target > 1 && tile.progress > 0"
-                                class="tile-progress-track">
-                                <span class="tile-progress-fill" :style="{ width: progressPercent(tile) + '%' }"></span>
-                            </span>
-
-                            <span v-if="tile.completed && !tile.fired" class="tile-fire-icon">⌖</span>
-                        </template>
-
-                        <!-- The hit marker stays visible over a wreck, drawn above the hull art. -->
-                        <span v-if="tile.fired && !isHidden(tile.coord)" class="shot-marker"
-                            :class="[outgoingClass(tile.coord), { 'over-wreck': isSunkCell(tile.coord) }]">
-                            {{ outgoingSymbol(tile.coord) }}
+                <template v-if="shape && ownerId !== null">
+                    <div v-for="cell in cells" :key="cell.coord" class="battle-board-cell" :class="cellClasses(cell)"
+                        :style="cellGridStyle(cell)" :data-coord="cell.coord" @click="onCellClick(cell)"
+                        @mouseenter="onCellHover($event, cell)">
+                        <!-- Markers sit above hull art, so a hit on a ship stays readable. -->
+                        <span v-if="cell.playable && shotAt.has(cell.coord) && !isHidden(cell.coord)" class="shot-marker"
+                            :class="[markerClass(cell.coord), { 'over-wreck': hullCells.has(cell.coord) }]">
+                            {{ markerText(cell.coord) }}
                         </span>
+                        <span v-else-if="ownDecoyAt.has(cell.coord)" class="decoy-marker" aria-hidden="true"><ItemIcon :src="ITEM_INFO.decoy.icon" alt="" /></span>
+                        <span v-if="sonarAt.get(cell.coord)" class="sonar-count">{{ sonarAt.get(cell.coord)!.count }}</span>
                     </div>
 
-                    <div v-for="ship in sunkShips" :key="'sunk-' + ship.key" class="sunk-ship-reveal"
+                    <!-- Your own fleet, on your own board. -->
+                    <div v-for="hull in ownHulls" :key="'own-' + hull.key" class="own-ship"
+                        :class="{ vertical: hull.orientation === 'vertical', selected: hull.key === selected, sunk: hull.sunk }"
+                        :style="hullGridStyle(hull)">
+                        <img v-if="hull.image" class="own-ship-img" :src="shipImageSrc(hull.image)" :alt="hull.displayName" />
+                        <template v-else>{{ hull.displayName }}</template>
+                    </div>
+
+                    <!-- Anyone else's board: only ships already sunk, where they really lay. -->
+                    <div v-for="ship in wrecks" :key="'sunk-' + ship.key" class="sunk-ship-reveal"
                         :class="{ vertical: ship.orientation === 'vertical', 'has-img': ship.image }"
-                        :style="sunkShipStyle(ship)" :title="`You sank the enemy ${ship.displayName}`">
+                        :style="hullGridStyle(ship)" :title="`${ownerName}’s ${ship.displayName}, sunk`">
                         <img v-if="ship.image" class="sunk-ship-img" :src="shipImageSrc(ship.image)"
                             :alt="ship.displayName" @error="onShipImgError(ship.image)" />
                         <template v-else>{{ ship.displayName }}</template>
@@ -47,88 +43,66 @@
 
                     <template v-for="shot in activeShots" :key="shot.id">
                         <CannonShot v-if="shot.attackType === 'cannon'" :target-el="shot.targetEl"
-                            :result="shot.result" :attacker-color="attackerColor" :defender-name="defenderName(shot)"
+                            :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
                         <NukeDrop v-else-if="shot.attackType === 'nuke'" :target-el="shot.targetEl"
-                            :result="shot.result" :attacker-color="attackerColor" :defender-name="defenderName(shot)"
+                            :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
                         <OrbitalLaser v-else-if="shot.attackType === 'laser'" :target-el="shot.targetEl"
-                            :result="shot.result" :attacker-color="attackerColor" :defender-name="defenderName(shot)"
+                            :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
                         <KrakenTentacle v-else-if="shot.attackType === 'kraken'" :target-el="shot.targetEl"
-                            :result="shot.result" :attacker-color="attackerColor" :defender-name="defenderName(shot)"
+                            :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
                         <SnakeAttack v-else-if="shot.attackType === 'snake'" :target-el="shot.targetEl"
-                            :result="shot.result" :attacker-color="attackerColor" :defender-name="defenderName(shot)"
+                            :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
                         <SeamenAttack v-else-if="shot.attackType === 'seamen'" :target-el="shot.targetEl"
-                            :result="shot.result" :attacker-color="attackerColor" :defender-name="defenderName(shot)"
+                            :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
                         <MolaniskAttack v-else-if="shot.attackType === 'molanisk'" :target-el="shot.targetEl"
-                            :result="shot.result" :attacker-color="attackerColor" :defender-name="defenderName(shot)"
+                            :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
                         <StormStrike v-else :target-el="shot.targetEl" :result="shot.result"
-                            :attacker-color="attackerColor" :defender-name="defenderName(shot)"
+                            :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
                     </template>
                 </template>
-                <div v-else class="battle-board-placeholder">{{ placeholderMessage }}</div>
+                <div v-else class="battle-board-placeholder">{{ shape ? 'Waiting for the teams…' : 'Loading board…' }}</div>
             </div>
         </div>
 
-        <div v-if="selectedTile" class="tile-modal-backdrop" @click.self="closeModal">
+        <div v-if="targetCoord" class="tile-modal-backdrop" @click.self="closeModal">
             <div class="tile-modal">
                 <div class="tile-modal-header">
                     <div class="tile-modal-header-left">
-                        <span class="tile-modal-coord">{{ selectedTile.coord }}</span>
-                        <span class="tile-modal-status-pill" :class="statusClass(selectedTile)">{{ statusText(selectedTile) }}</span>
+                        <span class="tile-modal-coord">{{ targetCoord }}</span>
+                        <span class="tile-modal-status-pill ready">{{ firing ? 'Firing…' : 'Target' }}</span>
                     </div>
-                    <button class="tile-modal-close" @click="closeModal">✕</button>
+                    <button class="tile-modal-close" :disabled="firing" @click="closeModal">✕</button>
                 </div>
 
-                <div v-if="selectedTile.task" class="tile-modal-body">
-                    <div class="tile-modal-icon-frame">
-                        <img v-if="selectedTile.task.imageUrl" class="tile-modal-icon"
-                            :src="localItemImagePath(selectedTile.task.imageUrl) ?? selectedTile.task.imageUrl"
-                            :alt="selectedTile.task.name" @error="onImageError($event, selectedTile.task.imageUrl)" />
-                    </div>
-                    <h4 class="tile-modal-name">{{ selectedTile.task.name }}</h4>
-
-                    <div class="tile-modal-section">
-                        <label class="tile-modal-label">Description</label>
-                        <p class="tile-modal-description">{{ selectedTile.task.description }}</p>
-                    </div>
-
-                    <div v-if="selectedTile.target > 1" class="tile-modal-section">
-                        <div class="tile-modal-section-head">
-                            <label class="tile-modal-label">Progress</label>
-                            <span class="tile-modal-progress-count">{{ selectedTile.progress }}/{{ selectedTile.target }}</span>
-                        </div>
-                        <span class="tile-progress-track tile-modal-progress-track">
-                            <span class="tile-progress-fill" :style="{ width: progressPercent(selectedTile) + '%' }"></span>
-                        </span>
-                    </div>
-                </div>
-                <div v-else class="tile-modal-body">
-                    <p>No task assigned to this tile yet.</p>
+                <div class="tile-modal-body">
+                    <p class="tile-modal-description">
+                        Fire one bullet at <strong>{{ targetCoord }}</strong> in {{ ownerName }}’s waters?
+                        You have <strong>{{ bullets }}</strong> {{ bullets === 1 ? 'bullet' : 'bullets' }}.
+                    </p>
                 </div>
 
-                <div v-if="selectedTile.task" class="tile-modal-footer">
-                    <button v-if="canFire(selectedTile)" class="tile-modal-fire-btn" :class="{ firing }"
-                        :disabled="firing" @click="fireSelectedTile">
+                <div class="tile-modal-footer">
+                    <button class="tile-modal-cancel-btn" :disabled="firing" @click="closeModal">Cancel</button>
+                    <button class="tile-modal-fire-btn" :class="{ firing }" :disabled="firing" @click="fireTarget">
                         <span v-if="firing" class="tile-modal-fire-spinner" aria-hidden="true" />
                         {{ firing ? 'Attack incoming…' : '⚓ Fire' }}
                     </button>
-                    <button v-else class="tile-modal-cancel-btn tile-modal-close-btn" @click="closeModal">Close</button>
                 </div>
             </div>
         </div>
 
         <Teleport to="body">
-            <div v-if="hoveredTile && hoverPos" class="tile-hover-tip" :class="{ below: hoverPos.below }"
-                :style="hoverPos.style">
-                <span class="tile-hover-tip-coord">{{ hoveredTile.coord }}</span>
-                <p v-if="hoveredTile.task" class="tile-hover-tip-desc">{{ hoveredTile.task.description }}</p>
+            <div v-if="tip" class="tile-hover-tip" :class="{ below: tip.below }" :style="tip.style">
+                <span class="tile-hover-tip-coord">{{ tip.coord }}</span>
+                <p class="tile-hover-tip-desc">{{ tip.text }}</p>
             </div>
         </Teleport>
     </div>
@@ -137,13 +111,16 @@
 <script setup lang="ts">
 import '@/assets/battleshipBoard.css'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import type { BoardTeam, BoardTile, FireResponse, GetBoardResponse, ShipStatusShip, Shot, ShotResult, Team } from '@/api/types'
+import type { BoardShape, Decoy, Orientation, OwnShip, Shield, ShotResult } from '@/api/types'
+import type { FleetShip, Shot, Team } from '@/utils/gameModel'
 import { ATTACK_WARNING_MS, type ShotFiredSignal } from '@/composables/useGameData'
-import { wreckOf } from '@/utils/wrecks'
-import { parseCoord } from '@/utils/coord'
+import { placementProblem, shipCells } from '@/utils/board'
+import { formatCoord } from '@/utils/coord'
+import { hullAt, shipImageSrc, wreckOf, type Wreck } from '@/utils/wrecks'
 import { attackTypeForSeed, type AttackType } from '@/utils/attackTypes'
-import { localItemImagePath } from '@/utils/itemImage'
 import { teamColor } from '@/utils/teamColors'
+import { ITEM_INFO, type BoardAim, type SonarReading } from '@/utils/portSarim'
+import ItemIcon from './ItemIcon.vue'
 import CannonShot from './CannonShot.vue'
 import NukeDrop from './NukeDrop.vue'
 import OrbitalLaser from './OrbitalLaser.vue'
@@ -154,32 +131,49 @@ import SeamenAttack from './SeamenAttack.vue'
 import MolaniskAttack from './MolaniskAttack.vue'
 
 const props = defineProps<{
-    teamId: number | null
+    /** Whose waters these are. Shots shown are the ones fired INTO them. */
+    ownerId: number | null
     teams: Team[]
-    board: GetBoardResponse | null
+    shape: BoardShape | null
+    /** Every visible shot; this board picks the ones aimed at its owner. */
     shots: Shot[]
+    /** The owner's public fleet: afloat or sunk, and a sunk ship's cells. */
+    fleet: FleetShip[]
+    /** The owner's own view of its fleet. Only passed when the viewer may see it (their own board, or an admin). */
+    ownShips?: OwnShip[] | null
+    /** Setup on your own board: ships can be placed and moved. */
+    canPlace?: boolean
+    /** The ship being placed or moved. */
+    selected?: string | null
+    orientation?: Orientation
+    /** The viewer can fire into these waters right now. */
+    canFire?: boolean
+    bullets?: number
     /** Dev-only: pin every shot to this attack style instead of the seed-derived one. */
     forceAttackType?: AttackType | null
-    /** Newest shot from the game stream — replays its animation for observers. */
+    /** Newest shot from the game stream — replays its animation for everyone watching the target's board. */
     lastShotFired?: ShotFiredSignal | null
     /** `${attackerTeamId}:${coord}` of every shot still in flight page-wide. */
     hiddenShotKeys?: Set<string>
-    /** The OPPOSING team's fleet (from /getShipStatus): names, art and, once sunk, cells. */
-    enemyFleet?: ShipStatusShip[]
-    /** Parent owns the actual API call (and the board/shots refetch it triggers). */
-    onFire: (coord: string) => Promise<FireResponse>
+    /** A past shot to play again. `nonce` changes on every request, so the same shot can be replayed twice. */
+    replay?: { shot: Shot; nonce: number } | null
+    onFire?: (coord: string) => Promise<void>
+    /** Shields over these waters that are still up. Public. */
+    shields?: Shield[]
+    /** Sonar readings taken in these waters, oldest first. Public. */
+    sonars?: SonarReading[]
+    /** The owner's own decoys. Only passed on your own board. */
+    decoys?: Decoy[] | null
+    /**
+     * Aiming a Port Sarim item: hovering previews the cells it would touch, and
+     * a click on a target the server would accept emits `aim` instead of firing.
+     */
+    aim?: BoardAim | null
 }>()
 
-// Shared by every attack's AttackImpact reveal: the mast flag on the
-// ship-sunk scene, and the "<team>'s fleet takes a direct hit" caption.
-const attackerColor = computed(() => teamColor(props.teams, props.teamId ?? -1))
-
-function defenderName(shot: ActiveShot) {
-    return shot.fireResponse?.targetTeamName ?? null
-}
-
 const emit = defineEmits<{
-    'fire-result': [result: FireResponse]
+    /** One of this client's own shots landed. */
+    'fire-result': [shot: ShotFiredSignal]
     'fire-error': [error: unknown]
     /** An attack animation started (true) or the last one finished (false). */
     animating: [active: boolean]
@@ -187,215 +181,302 @@ const emit = defineEmits<{
     'shot-claimed': [key: string]
     /** The shell landed, or its animation was cancelled — its result may show. */
     'shot-landed': [key: string]
+    place: [ship: string, bow: string, orientation: Orientation]
+    select: [ship: string | null]
+    /** A target was picked for the item being aimed. */
+    aim: [coord: string]
 }>()
+
+const ownerName = computed(() => props.teams.find((t) => t.id === props.ownerId)?.name ?? 'This team')
+
+function colorOf(teamId: number) {
+    return teamColor(props.teams, teamId)
+}
 
 const gridEl = ref<HTMLElement>()
 
-const gridSize = computed(() => props.board?.boardSize ?? 10)
-const columns = computed(() => Array.from({ length: gridSize.value }, (_, i) => String.fromCharCode(65 + i)))
-const rows = computed(() => Array.from({ length: gridSize.value }, (_, i) => i + 1))
+const columns = computed(() => Array.from({ length: props.shape?.width ?? 10 }, (_, i) => String.fromCharCode(65 + i)))
+const rows = computed(() => Array.from({ length: props.shape?.height ?? 10 }, (_, i) => i + 1))
 
-const boardTeam = computed<BoardTeam | undefined>(() => {
-    if (!props.board?.layoutGenerated) return undefined
-    return props.board.teams.find((t) => t.teamId === props.teamId)
-})
+interface Cell {
+    coord: string
+    row: number
+    col: number
+    playable: boolean
+}
 
-const placeholderMessage = computed(() => {
-    if (!props.board) return 'Loading board…'
-    if (!props.board.layoutGenerated) return 'Waiting for both fleets to lock in…'
-    return 'No board data for this team yet.'
-})
-
-function tileGridStyle(coord: string) {
-    const { row, col } = parseCoord(coord)
-    return {
-        gridRow: `${row + 1} / span 1`,
-        gridColumn: `${col + 1} / span 1`,
+// Every grid position gets a cell so the layout holds its shape; the ones off
+// the board's outline are drawn as open space and do nothing.
+const cells = computed<Cell[]>(() => {
+    const shape = props.shape
+    if (!shape) return []
+    const out: Cell[] = []
+    for (let row = 0; row < shape.height; row++) {
+        for (let col = 0; col < shape.width; col++) {
+            out.push({ coord: formatCoord(row, col), row, col, playable: shape.rows[row]?.[col] === '#' })
+        }
     }
-}
-
-function tileClasses(tile: BoardTile) {
-    // A wreck covers its cells completely, so none of the task-state tints or
-    // the fireable ring should show around the hull.
-    if (isSunkCell(tile.coord)) return { 'sunk-cell': true }
-    return {
-        completed: tile.completed,
-        fireable: tile.completed && !tile.fired,
-        fired: tile.fired,
-    }
-}
-
-function progressPercent(tile: BoardTile) {
-    if (tile.target <= 0) return 0
-    return Math.min(100, Math.round((tile.progress / tile.target) * 100))
-}
-
-// Once a tile is fired, its marker shows the RESULT of the shot you took with
-// it (hit/miss/sunk on the enemy) — not enemy fire landing on you. Damage you've
-// taken is a team-wide stat shown in Team Ship Status, not per-tile here.
-const myShots = computed(() => {
-    const map = new Map<string, Shot>()
-    for (const shot of props.shots) {
-        if (shot.attackerTeamId === props.teamId) map.set(shot.coord, shot)
-    }
-    return map
+    return out
 })
 
-function outgoingClass(coord: string) {
-    const result = myShots.value.get(coord)?.result
-    if (result === 'miss') return 'miss'
-    if (result === 'sunk') return 'sunk'
-    return 'hit'
+function cellGridStyle(cell: Cell) {
+    return { gridRow: `${cell.row + 1} / span 1`, gridColumn: `${cell.col + 1} / span 1` }
 }
 
-function outgoingSymbol(coord: string) {
-    return myShots.value.get(coord)?.result === 'miss' ? '' : '✕'
-}
-
-// A ship you've fully sunk is drawn where it really lies: the backend sends its
-// cells once it's dead, and never before. Those cells stop showing their task
-// and get covered by one shape spanning the whole ship instead.
-const failedShipImages = ref<Set<string>>(new Set())
-
-function shipImageSrc(name: string): string {
-    // See TeamShipStatus.hullSrc: the shipped art is WebP, the backend says .png.
-    return /^(https?:)?\//.test(name) ? name : `/images/ships/${name.replace(/\.png$/i, '.webp')}`
-}
-
-function onShipImgError(name: string | null) {
-    if (name) failedShipImages.value = new Set(failedShipImages.value).add(name)
-}
-
-// This grid is a targeting view of the enemy's waters: the wrecks on it are the
-// enemy hulls THIS team destroyed. (Damage this team has taken lives on
-// `tile.incoming` and belongs to the enemy's own view, so it isn't drawn here.)
-const sunkShips = computed(() => {
-    if (props.teamId === null) return []
-    // A wreck whose finishing shot is still animating waits for the impact.
-    const hidden = new Set([...pendingReveal.value, ...inFlightCoords.value])
-    return (props.enemyFleet ?? []).flatMap((ship) => {
-        const wreck = wreckOf(ship)
-        if (!wreck || wreck.cells.some((c) => hidden.has(c))) return []
-        return [{ ...wreck, image: wreck.image && !failedShipImages.value.has(wreck.image) ? wreck.image : null }]
-    })
-})
-
-function enemyShipName(key: string | null): string {
-    if (!key) return 'ship'
-    return props.enemyFleet?.find((s) => s.key === key)?.displayName ?? key
-}
-
-const sunkCellCoords = computed(() => {
-    const coords = new Set<string>()
-    for (const ship of sunkShips.value) {
-        for (const coord of ship.cells) coords.add(coord)
-    }
-    return coords
-})
-
-function isSunkCell(coord: string) {
-    return sunkCellCoords.value.has(coord)
-}
-
-function sunkShipStyle(ship: { row: number; col: number; length: number; orientation: 'horizontal' | 'vertical' }) {
+function hullGridStyle(ship: Wreck) {
     return {
         gridRow: `${ship.row + 1} / span ${ship.orientation === 'vertical' ? ship.length : 1}`,
         gridColumn: `${ship.col + 1} / span ${ship.orientation === 'horizontal' ? ship.length : 1}`,
     }
 }
 
-// If our local mirror doesn't have this icon (yet), fall back to the wiki
-// URL the backend gave us directly. Guarded so a failing remote URL can't
-// loop back into itself.
-function onImageError(event: Event, remoteUrl: string | null) {
-    const img = event.target as HTMLImageElement
-    if (!remoteUrl || img.dataset.fallback === '1') return
-    img.dataset.fallback = '1'
-    img.src = remoteUrl
-}
+// ── What's in these waters ──
 
-// Clicking a tile opens a detail drawer rather than firing immediately — the
-// "Fire" button in that drawer is the actual trigger.
-const selectedCoord = ref<string | null>(null)
-
-const selectedTile = computed<BoardTile | null>(() => {
-    if (!selectedCoord.value) return null
-    return boardTeam.value?.tiles.find((t) => t.coord === selectedCoord.value) ?? null
+/** Shots fired into these waters, by coord. */
+const shotAt = computed(() => {
+    const map = new Map<string, Shot>()
+    for (const shot of props.shots) {
+        if (shot.targetTeamId === props.ownerId) map.set(shot.coord, shot)
+    }
+    return map
 })
 
-// Hovering a tile shows its coord and task description, so you don't have to
-// open the drawer just to read what it asks for. The card is teleported to
-// <body> with fixed positioning, so the board's clipping can't cut it off.
-const hoveredCoord = ref<string | null>(null)
-const hoverPos = ref<{ style: Record<string, string>; below: boolean } | null>(null)
+const attackerId = computed(() => props.teams.find((t) => t.id !== props.ownerId)?.id ?? null)
 
-const hoveredTile = computed(() =>
-    hoveredCoord.value ? (boardTeam.value?.tiles.find((t) => t.coord === hoveredCoord.value) ?? null) : null,
+function markerClass(coord: string) {
+    const r = shotAt.value.get(coord)?.result
+    return r === 'miss' ? 'miss' : r === 'sunk' ? 'sunk' : r === 'decoy' ? 'decoy' : 'hit'
+}
+
+function markerText(coord: string) {
+    const r = shotAt.value.get(coord)?.result
+    return r === 'miss' ? '' : r === 'decoy' ? '◇' : '✕'
+}
+
+// ── Port Sarim ──
+
+/** When the shield over each cell drops. */
+const shieldUntil = computed(() => {
+    const map = new Map<string, string>()
+    for (const s of props.shields ?? []) for (const c of s.cells) if ((map.get(c) ?? '') < s.until) map.set(c, s.until)
+    return map
+})
+
+const ownDecoyAt = computed(() => new Map((props.decoys ?? []).map((d) => [d.coord, d])))
+
+/** The newest sonar reading centred on each cell. */
+const sonarAt = computed(() => new Map((props.sonars ?? []).map((s) => [s.coord, s])))
+
+/** Cells inside any sonar patch, for a faint outline. */
+const sonarCells = computed(() => new Set((props.sonars ?? []).flatMap((s) => s.cells)))
+
+const timeFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+
+// Sunk according to the public (in-flight-masked) fleet, so your own ship
+// doesn't turn into a wreck before the shell that sinks it lands.
+const sunkKeys = computed(() => new Set(props.fleet.filter((s) => s.sunk).map((s) => s.key)))
+
+const placedOwn = computed(() => (props.ownShips ?? []).filter((s) => s.cells?.length))
+
+const ownHulls = computed(() =>
+    placedOwn.value.map((s) => ({
+        ...hullAt({ key: s.key, displayName: s.name, image: s.image }, s.cells!),
+        sunk: sunkKeys.value.has(s.key),
+    })),
 )
 
-const HOVER_TIP_HALF_WIDTH = 130 // half of .tile-hover-tip's max-width
+/** Which own ship covers each cell. */
+const ownShipAt = computed(() => {
+    const map = new Map<string, OwnShip>()
+    for (const s of placedOwn.value) for (const c of s.cells!) map.set(c, s)
+    return map
+})
 
-function onTileHover(e: MouseEvent, tile: BoardTile) {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
-    // Near the top of the screen there's no room above for a wrapped description.
-    const below = r.top < 150
-    // Keep the card on-screen when hovering the board's outer columns.
-    const x = Math.min(
-        Math.max(r.left + r.width / 2, HOVER_TIP_HALF_WIDTH + 8),
-        window.innerWidth - HOVER_TIP_HALF_WIDTH - 8,
+const failedShipImages = ref<Set<string>>(new Set())
+
+function onShipImgError(name: string | null) {
+    if (name) failedShipImages.value = new Set(failedShipImages.value).add(name)
+}
+
+const wrecks = computed(() => {
+    if (props.ownShips) return []
+    // A wreck whose finishing shot is still animating waits for the impact.
+    const hidden = new Set([...pendingReveal.value, ...inFlightCoords.value])
+    return props.fleet.flatMap((ship) => {
+        const wreck = wreckOf(ship)
+        if (!wreck || wreck.cells.some((c) => hidden.has(c))) return []
+        return [{ ...wreck, image: wreck.image && !failedShipImages.value.has(wreck.image) ? wreck.image : null }]
+    })
+})
+
+const hullCells = computed(() => {
+    const set = new Set<string>()
+    for (const h of [...ownHulls.value, ...wrecks.value]) for (const c of h.cells) set.add(c)
+    return set
+})
+
+// ── Placement ──
+
+const hovered = ref<string | null>(null)
+const selectedShip = computed(() => (props.canPlace ? props.ownShips?.find((s) => s.key === props.selected) : undefined))
+
+const preview = computed(() => {
+    if (props.aim && hovered.value) {
+        return { cells: new Set(props.aim.footprint(hovered.value)), problem: props.aim.problem(hovered.value) }
+    }
+    const ship = selectedShip.value
+    if (!ship || !hovered.value || !props.shape) return null
+    const orientation = props.orientation ?? 'h'
+    const problem = placementProblem(
+        props.shape,
+        placedOwn.value.map((s) => ({ key: s.key, cells: s.cells! })),
+        { key: ship.key, name: ship.name, length: ship.length },
+        hovered.value,
+        orientation,
     )
-    hoveredCoord.value = tile.coord
-    hoverPos.value = {
+    return { cells: new Set(shipCells(hovered.value, orientation, ship.length)), problem }
+})
+
+// ── Firing ──
+
+function isTargetable(cell: Cell) {
+    return (
+        !!props.canFire &&
+        !props.aim &&
+        cell.playable &&
+        !shotAt.value.has(cell.coord) &&
+        !isHidden(cell.coord) &&
+        !hullCells.value.has(cell.coord) &&
+        !shieldUntil.value.has(cell.coord)
+    )
+}
+
+function cellClasses(cell: Cell) {
+    if (!cell.playable) return { 'off-board': true }
+    const inPreview = preview.value?.cells.has(cell.coord)
+    return {
+        'sunk-cell': wrecks.value.some((w) => w.cells.includes(cell.coord)),
+        fired: shotAt.value.has(cell.coord),
+        targetable: isTargetable(cell),
+        'preview-ok': inPreview && !preview.value!.problem,
+        'preview-bad': inPreview && !!preview.value!.problem,
+        placeable: !!props.canPlace && (!!selectedShip.value || ownShipAt.value.has(cell.coord)),
+        aimable: !!props.aim,
+        shielded: shieldUntil.value.has(cell.coord),
+        'sonar-area': sonarCells.value.has(cell.coord),
+    }
+}
+
+// Clicks are actions: place the ship in hand, pick up a placed one, or aim.
+// Firing goes through a confirm dialog so a stray click never spends a bullet.
+const targetCoord = ref<string | null>(null)
+
+function onCellClick(cell: Cell) {
+    if (!cell.playable) return
+    if (props.aim) {
+        if (!props.aim.problem(cell.coord)) emit('aim', cell.coord)
+        return
+    }
+    if (props.canPlace) {
+        const ship = selectedShip.value
+        if (ship) {
+            if (preview.value && !preview.value.problem) emit('place', ship.key, cell.coord, props.orientation ?? 'h')
+            return
+        }
+        const own = ownShipAt.value.get(cell.coord)
+        if (own) emit('select', own.key)
+        return
+    }
+    if (!isTargetable(cell)) return
+    clearHover()
+    targetCoord.value = cell.coord
+}
+
+function closeModal() {
+    if (!firing.value) targetCoord.value = null
+}
+
+// ── Hover ──
+
+const tip = ref<{ coord: string; text: string; below: boolean; style: Record<string, string> } | null>(null)
+
+function attackerName() {
+    return props.teams.find((t) => t.id === attackerId.value)?.name ?? 'The enemy'
+}
+
+function cellText(coord: string): string | null {
+    const problem = preview.value?.problem
+    if (problem && preview.value?.cells.has(coord)) return problem
+    if (props.aim) return props.aim.label
+    if (selectedShip.value) return `Place the ${selectedShip.value.name} here`
+    if (isHidden(coord)) return 'Shot incoming…'
+    const lines = [baseText(coord)]
+    const until = shieldUntil.value.get(coord)
+    if (until) lines.push(`Shielded until ${timeFormat.format(new Date(until))}.`)
+    const sonar = sonarAt.value.get(coord)
+    if (sonar) lines.push(`Sonar: ${sonar.count} ship ${sonar.count === 1 ? 'cell' : 'cells'} in the ${sonar.cells.length} cells around here.`)
+    return lines.join(' ')
+}
+
+function baseText(coord: string): string {
+    const shot = shotAt.value.get(coord)
+    const own = ownShipAt.value.get(coord)
+    if (own) {
+        const status = sunkKeys.value.has(own.key) ? 'sunk' : shot ? 'hit here' : 'afloat'
+        return `Your ${own.name}: ${status}${props.canPlace ? '. Click to move it.' : ''}`
+    }
+    const decoy = ownDecoyAt.value.get(coord)
+    if (decoy) {
+        if (decoy.revealed) return 'Your decoy buoy, hit and revealed'
+        return decoy.hit ? 'Your decoy buoy: the enemy thinks it hit a ship' : 'Your decoy buoy: only your team knows'
+    }
+    const by = props.ownShips ? 'The enemy' : attackerName()
+    if (shot?.result === 'sunk') {
+        const name = props.fleet.find((s) => s.key === shot.sunkShipKey)?.displayName ?? 'ship'
+        return `${by} sank ${ownerName.value}’s ${name}`
+    }
+    if (shot?.result === 'hit') return `${by} hit a ship here`
+    if (shot?.result === 'decoy') return `${by} hit a decoy buoy here`
+    if (shot?.result === 'miss') return `${by} missed here`
+    if (hullCells.value.has(coord)) return 'Part of a sunk ship'
+    if (shieldUntil.value.has(coord)) return 'Frozen over'
+    if (props.canFire) return 'Not fired at yet. Click to aim here.'
+    return props.ownShips ? 'Open water' : 'Not fired at yet'
+}
+
+function onCellHover(e: MouseEvent, cell: Cell) {
+    hovered.value = cell.playable ? cell.coord : null
+    const text = cell.playable ? cellText(cell.coord) : null
+    if (!text) {
+        tip.value = null
+        return
+    }
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    // Near the top of the screen there's no room above for the card.
+    const below = r.top < 150
+    // Keep the card on-screen over the board's outer columns (half its max-width).
+    const x = Math.min(Math.max(r.left + r.width / 2, 138), window.innerWidth - 138)
+    tip.value = {
+        coord: cell.coord,
+        text,
         below,
         style: { left: `${Math.round(x)}px`, top: `${Math.round(below ? r.bottom + 8 : r.top - 8)}px` },
     }
 }
 
 function clearHover() {
-    hoveredCoord.value = null
-    hoverPos.value = null
+    hovered.value = null
+    tip.value = null
 }
 
 // A fixed-position card would otherwise stay put while the board scrolls away.
 onMounted(() => window.addEventListener('scroll', clearHover, true))
 onUnmounted(() => window.removeEventListener('scroll', clearHover, true))
 
-function onTileClick(tile: BoardTile) {
-    clearHover()
-    selectedCoord.value = tile.coord
-}
-
-function closeModal() {
-    selectedCoord.value = null
-}
-
-function canFire(tile: BoardTile) {
-    return tile.completed && !tile.fired
-}
-
-function statusText(tile: BoardTile): string {
-    if (!tile.completed) return 'Not completed yet.'
-    if (!tile.fired) return 'Completed — ready to fire!'
-    if (isHidden(tile.coord)) return 'Firing…'
-    const shot = myShots.value.get(tile.coord)
-    if (shot?.result === 'sunk') return `Fired — sank the enemy ${enemyShipName(shot.sunkShipKey)}!`
-    if (shot?.result === 'hit') return 'Fired — hit!'
-    if (shot?.result === 'miss') return 'Fired — missed.'
-    return 'Already fired.'
-}
-
-function statusClass(tile: BoardTile) {
-    if (!tile.completed) return 'pending'
-    if (!tile.fired) return 'ready'
-    if (isHidden(tile.coord)) return 'ready'
-    return myShots.value.get(tile.coord)?.result === 'miss' ? 'miss' : 'hit'
-}
-
-// Firing plays an animation, then reveals the outcome once BOTH the projectile
-// has visually landed and the network result is known (see CannonShot). The
-// attack style is derived from the backend's per-shot `animationSeed` (mod the
-// number of styles) so every client — the firer and every observer watching
-// that team's board — plays the exact same animation and sound.
+// ── Shots landing ──
+// Every client watching the target's waters plays the same animation at the
+// same moment: the style comes from the shot's seed, and it starts once the
+// warning window closes (see useGameData.announceAttack).
 
 interface ActiveShot {
     id: number
@@ -404,30 +485,27 @@ interface ActiveShot {
     targetEl: HTMLElement
     result: ShotResult | null
     attackType: AttackType
-    /** Held back until the animation's burst, so the toast isn't a spoiler. */
-    fireResponse: FireResponse | null
+    /** This client fired it: its outcome toast waits for the burst. */
+    signal: ShotFiredSignal | null
 }
 
 let nextShotId = 0
 const activeShots = ref<ActiveShot[]>([])
 
-// `${attackerTeamId}:${coord}` for shots already animated, so the local fire
-// call and the shot_fired stream echo (whichever lands first) don't double up.
+// Shots already animated, so a stream replay can't animate one twice.
 const seenShots = new Set<string>()
 
-// The tile's own hit/miss icon is driven by `props.shots`, which updates as
-// soon as the network call resolves — often well before the cannonball has
-// even landed. Suppress it for coords with an animation in flight so it pops
-// in sync with the animation's own impact instead of spoiling it early.
+// Coords this client fired at and whose result hasn't landed yet.
 const pendingReveal = ref<Set<string>>(new Set())
+const myPendingShots = new Set<string>()
 
-// This board team's shots still in flight page-wide. Covers teammates watching,
-// who never clicked Fire and so have no pendingReveal hold of their own.
+// Shots into these waters still in flight page-wide. Covers everyone watching
+// who never clicked Fire and so has no pendingReveal hold of their own.
 const inFlightCoords = computed(() => {
     const coords = new Set<string>()
     for (const key of props.hiddenShotKeys ?? []) {
         const [team, coord] = key.split(':')
-        if (coord && Number(team) === props.teamId) coords.add(coord)
+        if (coord && Number(team) === attackerId.value) coords.add(coord)
     }
     return coords
 })
@@ -436,46 +514,31 @@ function isHidden(coord: string) {
     return pendingReveal.value.has(coord) || inFlightCoords.value.has(coord)
 }
 
-function spawnShot(
-    coord: string,
-    attackerTeamId: number,
-    result: ShotResult,
-    attackType: AttackType,
-    fireResponse: FireResponse | null,
-): boolean {
-    const targetEl = gridEl.value?.querySelector<HTMLElement>(`[data-coord="${coord}"]`)
-    if (!targetEl) return false
-    pendingReveal.value.add(coord)
-    activeShots.value.push({ id: nextShotId++, coord, attackerTeamId, targetEl, result, attackType, fireResponse })
-    return true
-}
-
 const firing = ref(false)
 let fireTimer: ReturnType<typeof setTimeout> | undefined
-// Fire responses parked until their (delayed) animation bursts, so the outcome
-// toast still lands in sync with the reveal rather than 9s early.
-const pendingFireResponses = new Map<string, FireResponse>()
 
-async function fireSelectedTile() {
-    if (!selectedTile.value || props.teamId === null || firing.value) return
-    const coord = selectedTile.value.coord
+async function fireTarget() {
+    if (!targetCoord.value || !props.onFire || firing.value) return
+    const coord = targetCoord.value
     firing.value = true
     pendingReveal.value.add(coord)
+    myPendingShots.add(coord)
 
     try {
-        pendingFireResponses.set(coord, await props.onFire(coord))
+        await props.onFire(coord)
     } catch (err) {
         firing.value = false
         pendingReveal.value.delete(coord)
+        myPendingShots.delete(coord)
         emit('fire-error', err)
         return
     }
 
-    // Hold the modal open with the button spinning for the warning window, so
+    // Hold the dialog open with the button spinning for the warning window, so
     // the firer sees the same countdown everyone else is getting.
     fireTimer = setTimeout(() => {
         firing.value = false
-        selectedCoord.value = null
+        targetCoord.value = null
     }, ATTACK_WARNING_MS)
 }
 
@@ -483,29 +546,61 @@ function onShotBurst(coord: string) {
     pendingReveal.value.delete(coord)
     const shot = activeShots.value.find((s) => s.coord === coord)
     if (shot) emit('shot-landed', `${shot.attackerTeamId}:${coord}`)
-    if (shot?.fireResponse) emit('fire-result', shot.fireResponse)
+    if (shot?.signal) emit('fire-result', shot.signal)
 }
 
-// Fires once the warning window has closed (see useGameData.announceAttack), so
-// every client viewing this team's board animates the shot at the same moment.
 watch(
     () => props.lastShotFired,
     (evt) => {
-        if (!evt || props.teamId === null || evt.attackerTeamId !== props.teamId) return
+        if (!evt || props.ownerId === null || evt.targetTeamId !== props.ownerId) return
         const key = `${evt.attackerTeamId}:${evt.coord}`
         if (seenShots.has(key)) return
         seenShots.add(key)
         const attackType = props.forceAttackType ?? attackTypeForSeed(evt.animationSeed)
-        const response = pendingFireResponses.get(evt.coord) ?? null
-        pendingFireResponses.delete(evt.coord)
-        if (spawnShot(evt.coord, evt.attackerTeamId, evt.result, attackType, response)) {
+        const mine = myPendingShots.delete(evt.coord)
+        const targetEl = gridEl.value?.querySelector<HTMLElement>(`[data-coord="${evt.coord}"]`)
+        if (targetEl) {
+            pendingReveal.value.add(evt.coord)
+            activeShots.value.push({
+                id: nextShotId++,
+                coord: evt.coord,
+                attackerTeamId: evt.attackerTeamId,
+                targetEl,
+                result: evt.result,
+                attackType,
+                signal: mine ? evt : null,
+            })
             // Keep the result hidden page-wide until this animation lands.
             emit('shot-claimed', key)
         } else {
-            // No tile to aim at — surface the outcome rather than swallowing it.
+            // No cell to aim at — surface the outcome rather than swallowing it.
             pendingReveal.value.delete(evt.coord)
-            if (response) emit('fire-result', response)
+            if (mine) emit('fire-result', evt)
         }
+    },
+)
+
+// Replaying a past shot from the feed: the same animation, with its marker
+// (and wreck) hidden until the shell lands again. Nothing page-wide is held
+// back, because the result is already public.
+watch(
+    () => props.replay?.nonce,
+    () => {
+        const shot = props.replay?.shot
+        if (!shot || shot.targetTeamId !== props.ownerId) return
+        const targetEl = gridEl.value?.querySelector<HTMLElement>(`[data-coord="${shot.coord}"]`)
+        if (!targetEl || activeShots.value.some((s) => s.coord === shot.coord)) return
+        pendingReveal.value.add(shot.coord)
+        activeShots.value.push({
+            id: nextShotId++,
+            coord: shot.coord,
+            attackerTeamId: shot.attackerTeamId,
+            targetEl,
+            // A decoy landed as a hit; it plays as it did then.
+            result: shot.result === 'decoy' ? 'hit' : shot.result,
+            attackType: props.forceAttackType ?? attackTypeForSeed(shot.animationSeed),
+            signal: null,
+        })
     },
 )
 
@@ -527,20 +622,19 @@ watch(
     (active) => emit('animating', active),
 )
 
-// Switching boards: an open tile drawer would suddenly show the other team's
-// tile at the same coord, and a running animation would carry on over the new
-// board (tiles are reused by coord). Close the one, cancel the other.
+// Switching boards: an open dialog would aim at the other team's waters, and a
+// running animation would carry on over the new board (cells are reused by
+// coord). Close the one, cancel the other.
 watch(
-    () => props.teamId,
-    (teamId) => {
-        selectedCoord.value = null
-        const leaving = activeShots.value.filter((s) => s.attackerTeamId !== teamId)
-        if (!leaving.length) return
-        for (const s of leaving) {
+    () => props.ownerId,
+    () => {
+        if (!firing.value) targetCoord.value = null
+        if (!activeShots.value.length) return
+        for (const s of activeShots.value) {
             pendingReveal.value.delete(s.coord)
             emit('shot-landed', `${s.attackerTeamId}:${s.coord}`)
         }
-        activeShots.value = activeShots.value.filter((s) => s.attackerTeamId === teamId)
+        activeShots.value = []
     },
 )
 </script>

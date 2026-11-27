@@ -7,23 +7,28 @@
     --font-sans: 'Inter', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', 'Courier New', monospace;
 
-    --color-bg: #07101a;
-    --color-bg-alt: #060e18;
-    --color-bg-deep: #050d16;
-    --color-fg: #d0c5ad;
-    --color-fg-dim: #b8ad94;
-    --color-card: #0c1922;
-    --color-card-alt: #0e1a28;
+    /* Iced Tea: a cold night palette. Gold (the tea) stays for anything you can
+       act on; ice tones are for the board and decoration. */
+    --color-bg: #061220;
+    --color-bg-alt: #071524;
+    --color-bg-deep: #050f1b;
+    --color-fg: #dbe7ef;
+    --color-fg-dim: #a9bfcd;
+    --color-card: #0b1c2b;
+    --color-card-alt: #0d2031;
     --color-primary: #c9972a;
     --color-primary-soft: rgba(201, 151, 42, 0.15);
-    --color-secondary: #6a92b0;
-    --color-muted: #456080;
-    --color-muted-dim: #2a4a60;
-    --color-border: #172840;
-    --color-border-soft: #0e1e2e;
+    --color-secondary: #7fb2d4;
+    --color-muted: #5a7f9c;
+    --color-muted-dim: #2f5068;
+    --color-border: #1a3249;
+    --color-border-soft: #10243a;
 
-    --color-hit: #cc2222;
-    --color-miss: #3a7aaa;
+    --color-ice: #cdeeff;
+    --color-ice-soft: rgba(205, 238, 255, 0.12);
+
+    --color-hit: #e0302a;
+    --color-miss: #6fb7e0;
     --color-sunk: #8b0000;
     --color-complete: #5dcfb8;
     --color-progress: #4a9a4a;
@@ -94,6 +99,8 @@ main,
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
     padding: 16px;
+    /* A rim of frost along the top edge. */
+    box-shadow: inset 0 1px 0 var(--color-ice-soft);
 }
 
 .panel-title {
@@ -145,4 +152,9 @@ main,
         opacity: 1;
         transform: translate(-50%, 0) scale(1);
     }
+}
+
+/* OSRS item icons (ItemIcon.vue) are pixel art: keep the pixels crisp when scaled. */
+.item-icon {
+    image-rendering: pixelated;
 }

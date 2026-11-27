@@ -1,0 +1,303 @@
+.task-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 4px 2px 12px;
+    font-family: var(--font-sans);
+}
+
+.task-list-heading {
+    margin: 8px 0 0;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--color-primary);
+}
+
+.task-list-count {
+    margin-left: 4px;
+    font-family: var(--font-mono);
+    color: var(--color-fg-dim);
+}
+
+.task-list-note {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--color-fg-dim);
+}
+
+.task-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 9px 11px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-bg-alt);
+}
+
+.task-row.completed {
+    opacity: 0.7;
+}
+
+/* The row whose card is open, and a hint that rows have more to show. */
+.task-row:hover,
+.task-row.active {
+    border-color: rgba(201, 151, 42, 0.5);
+}
+
+.task-row.completed:hover,
+.task-row.completed.active {
+    opacity: 1;
+}
+
+.task-row-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.task-row-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-fg);
+}
+
+.task-row-count {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-fg-dim);
+}
+
+.task-row-track {
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+}
+
+.task-row-fill {
+    display: block;
+    height: 100%;
+    background: var(--color-progress);
+}
+
+/* The task's OSRS item, in an inventory-slot frame on the left of the row. */
+.task-row.has-icon {
+    position: relative;
+    padding-left: 58px;
+    min-height: 38px;
+    justify-content: center;
+}
+
+.task-icon {
+    position: absolute;
+    top: 9px;
+    left: 10px;
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius);
+    background: radial-gradient(circle, rgba(201, 151, 42, 0.12) 0%, rgba(0, 0, 0, 0.35) 75%);
+    border: 1px solid rgba(201, 151, 42, 0.25);
+}
+
+.task-icon img {
+    max-width: 32px;
+    max-height: 32px;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7));
+}
+
+.task-row.completed .task-icon img {
+    opacity: 0.6;
+}
+
+/* ── Hover card: one task in full ── */
+
+.task-card {
+    position: fixed;
+    z-index: 150;
+    box-sizing: border-box;
+    width: 300px;
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid rgba(201, 151, 42, 0.45);
+    border-radius: var(--radius);
+    background: #090f1a;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+    font-family: var(--font-sans);
+    pointer-events: none;
+}
+
+.task-card-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.task-card-head .task-icon {
+    position: static;
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+}
+
+.task-card-head .task-icon img {
+    max-width: 40px;
+    max-height: 40px;
+}
+
+.task-card-name {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--color-primary);
+}
+
+.task-card-desc {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--color-fg);
+}
+
+.task-card-progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.task-card-progress .task-row-track {
+    flex: 1;
+}
+
+.task-card-progress-text {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-fg-dim);
+}
+
+.task-card-sources {
+    margin: 0;
+    font-size: 12px;
+    color: var(--color-fg-dim);
+}
+
+.task-card-parts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.task-card-part {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 12px;
+    color: var(--color-fg-dim);
+}
+
+/* Inventory slot: what's still missing is greyed out, like an item you don't have yet. */
+.task-card-slot {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius);
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.task-card-slot .task-icon {
+    position: static;
+    width: auto;
+    height: auto;
+    background: none;
+    border: none;
+}
+
+.task-card-slot .task-icon img {
+    max-width: 26px;
+    max-height: 26px;
+}
+
+/* Only on each-of tasks; in an any-mix task every item is equally welcome. */
+.task-card-part.dim .task-card-slot img {
+    opacity: 0.35;
+    filter: grayscale(0.8);
+}
+
+.task-card-part.got {
+    color: var(--color-fg);
+}
+
+.task-card-part.dim {
+    color: var(--color-muted);
+}
+
+.task-card-part.got .task-card-slot {
+    background: radial-gradient(circle, rgba(201, 151, 42, 0.16) 0%, rgba(0, 0, 0, 0.35) 75%);
+    border-color: rgba(201, 151, 42, 0.35);
+}
+
+.task-card-glyph {
+    font-size: 13px;
+    color: var(--color-fg-dim);
+}
+
+.task-card-part-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.task-card-part-from {
+    font-size: 11px;
+    color: var(--color-muted);
+}
+
+.task-card-part-count {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--color-progress);
+}
+
+.task-card-done {
+    margin: 0;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-border);
+    font-size: 12px;
+    color: var(--color-progress);
+}
+
+/* The team picker sits flush with the list. */
+.task-list-teams {
+    padding: 0 0 8px;
+}
+
+/* A tally on a part that isn't finished (or can't be, in an any-mix task) stays quiet. */
+.task-card-part:not(.got) .task-card-part-count {
+    color: var(--color-fg-dim);
+}

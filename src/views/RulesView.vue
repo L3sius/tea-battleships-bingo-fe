@@ -16,8 +16,11 @@
 import '@/assets/rulesView.css'
 import { computed } from 'vue'
 import { ATTACK_WARNING_MS, useGameData } from '@/composables/useGameData'
+import type { ShopItemKey } from '@/api/types'
+import { playableCells } from '@/utils/board'
+import { ITEM_INFO } from '@/utils/portSarim'
 
-const { board, shipStatusTeams, bonusTasks } = useGameData()
+const { rules } = useGameData()
 
 interface RulesSection {
     title: string
@@ -25,17 +28,16 @@ interface RulesSection {
     items?: string[]
 }
 
-// The fleet, board size and challenge count are read from the live API rather
-// than written into the copy, so the rules can't drift from the real game the
-// way the old hardcoded 5-ship fleet did.
+// The fleet, board and task count are read from the live API rather than
+// written into the copy, so the rules can't drift from the real game.
 const fleet = computed(() => {
-    const ships = shipStatusTeams.value[0]?.ships ?? []
+    const ships = rules.value?.fleet ?? []
     const classes = new Map<string, { name: string; length: number; count: number }>()
     for (const s of ships) {
-        const key = `${s.displayName}|${s.length}`
+        const key = `${s.name}|${s.length}`
         const c = classes.get(key)
         if (c) c.count++
-        else classes.set(key, { name: s.displayName, length: s.length, count: 1 })
+        else classes.set(key, { name: s.name, length: s.length, count: 1 })
     }
     return {
         hulls: ships.length,
@@ -44,75 +46,127 @@ const fleet = computed(() => {
     }
 })
 
+// How Port Sarim's items combine. Each item's own card says what it does; this
+// is the fine print, and only for items this event actually sells.
+const portSarim = computed<RulesSection[]>(() => {
+    const shop = rules.value?.shop
+    const sold = new Set(shop?.items.map((i) => i.key) ?? [])
+    if (!shop || !sold.size) return []
+    const has = (...keys: ShopItemKey[]) => keys.every((k) => sold.has(k))
+    const name = (k: ShopItemKey) => ITEM_INFO[k].name
+    const items: string[] = []
+    if (has('frozen_powder', 'snow_blind'))
+        items.push(
+            `${name('frozen_powder')} and ${name('snow_blind')} can both be on a team at once. The powder is checked first: a misfire wastes the bullet, and ${name('snow_blind')} waits for the next shot that goes off.`,
+        )
+    if (has('snow_blind'))
+        items.push(
+            `A snow-blind shot can land on any cell that hasn’t been fired at and isn’t shielded, including the one that was picked or a decoy.`,
+        )
+    if (has('barrage')) {
+        const ignored = (['frozen_powder', 'snow_blind'] as const).filter((k) => sold.has(k)).map(name)
+        items.push(
+            `A ${name('barrage')} skips cells already fired at or shielded` +
+                (ignored.length ? `, and always goes off where it’s aimed: ${ignored.join(' and ')} don’t touch it.` : '.'),
+        )
+    }
+    if (has('shield')) items.push(`Nobody can fire at a cell under an ${name('shield')} until it melts.`)
+    if (has('sonar', 'decoy')) items.push(`${name('sonar')} counts a decoy as a ship until the decoy is revealed.`)
+    if (has('plunder'))
+        items.push(
+            `${name('plunder')} only takes a bullet earned after it was bought.` +
+                (has('double_down') ? ` On a ${name('double_down')} task it takes one of the two bullets.` : ''),
+        )
+
+    return [
+        {
+            title: 'Port Sarim',
+            paragraphs: [
+                `Gold comes from salvage (any shot may turn some up) and from losing a ship, and every team starts with ${shop.startingGold}. Spend it at Port Sarim. Each item can be bought once per game, and nothing restocks.`,
+                'Every purchase shows in the harbour gossip for both teams, except where a decoy was placed.',
+            ],
+            items,
+        },
+    ]
+})
+
+const END_FORMAT =new Intl.DateTimeFormat([], { dateStyle: 'full', timeStyle: 'short' })
+
 const sections = computed<RulesSection[]>(() => {
-    const size = board.value?.boardSize ?? 10
-    const lastCol = String.fromCharCode(64 + size)
+    const board = rules.value?.board
+    const cells = board ? playableCells(board).length : 0
+    const square = board && cells === board.width * board.height
     const warnSeconds = Math.round(ATTACK_WARNING_MS / 1000)
     const f = fleet.value
-    const hidden = bonusTasks.value.length
+    const tasks = rules.value?.tasks ?? 0
+    const endsAt = rules.value?.endsAt
 
     return [
         {
             title: 'Getting Started',
             paragraphs: [
                 'Progress is tracked automatically through the Dink RuneLite plugin. Hit Dink setup in the top-right corner and follow the steps before you start playing.',
-                'Your account and any alts must be on your team’s roster — drops on an alt count for you. If the live feed says you’re not in any team, ask an organiser to add you. Nothing counts before the event officially starts.',
+                'Your account and any alts must be on your team’s roster — drops on an alt count for you. If you’re not on a team, ask an organiser to add you. Nothing counts before the game starts.',
+            ],
+        },
+        {
+            title: 'Team Code',
+            paragraphs: [
+                'Each team has one code. Log in with it from the top-right corner to see your fleet, your tasks and your bullets.',
+                'Before the start, only captains have the code and use it to place the fleet. Once the game starts, captains share it with the team, and anyone with it can fire.',
+            ],
+        },
+        {
+            title: 'Tasks and Bullets',
+            paragraphs: [
+                `There ${tasks === 1 ? 'is 1 task' : `are ${tasks || 'a list of'} tasks`}, the same for both teams. Every task your team completes earns one bullet. Log in and open the Tasks tab in the Live Feed to see your list and progress.`,
+                'Loot, kill counts, slayer tasks, clue caskets, combat achievements and pets are picked up from Dink automatically. Each task counts once.',
+                'Bullets don’t expire. Spend them as they come in, or save a few, but both teams’ tasks and bullets are public, so the other side can see what you’re holding.',
             ],
         },
         {
             title: 'The Board',
             paragraphs: [
-                `The board is a ${size}×${size} grid (A–${lastCol} across, 1–${size} down) and every tile is an OSRS task. Both teams get the same task on each tile, but each team’s progress is its own.`,
-                'Some tiles need several drops or kills — the green bar on the tile shows how far along you are. Hover a tile to read its task, or click it for the full details.',
-            ],
-        },
-        {
-            title: 'Completing Tiles',
-            paragraphs: [
-                'Loot, kill counts, slayer tasks, clue caskets, combat achievements, pets and more are picked up from Dink automatically.',
-                'A single drop advances at most one tile: the most specific match wins, then whichever tile is closest to done. The same drop can still count towards a hidden challenge.',
+                board
+                    ? square
+                        ? `The board is a ${board.width}×${board.height} grid of water.`
+                        : `The board is ${cells} cells of water in a custom shape. Only the water can hold ships or be fired at.`
+                    : 'The board is a grid of water.',
+                'Both teams play on the same shape: you hide your fleet in your waters, and fire into theirs.',
             ],
         },
         {
             title: 'Firing',
             paragraphs: [
-                'Every completed tile earns one shot at the same coordinate in the enemy’s waters. Click the tile and press Fire — each tile can only be fired once.',
-                `When anyone fires, a ${warnSeconds}-second “Attack incoming” countdown plays for everyone, with a siren, and the attacking team’s card blinks in the Fleets panel. Switch to that team’s board to watch the shot land.`,
-                'A hit leaves a red ✕ on the tile; a miss leaves a blue dot.',
-            ],
-        },
-        {
-            title: 'Your Board',
-            paragraphs: [
-                'Select your team in the Fleets panel to view your board. It shows your team’s tiles and progress, the shots you’ve fired, and every enemy ship you’ve sunk, revealed with its artwork.',
-                'Damage the enemy has done to your own fleet isn’t shown on your board.',
+                'Pick the enemy in the Fleets panel to see their waters, then click any cell you haven’t fired at and confirm to spend a bullet there.',
+                `When anyone fires, a ${warnSeconds}-second “Attack incoming” countdown plays for everyone, with a siren, and the target’s card blinks in the Fleets panel. Switch to their waters to watch the shot land.`,
+                'A hit leaves a red ✕; a miss leaves a blue dot. A hit doesn’t say which ship it struck. Sink the whole ship and its shape is revealed.',
             ],
         },
         {
             title: 'The Fleets',
             paragraphs: [
-                f.hulls
-                    ? `Each team has ${f.hulls} ships covering ${f.cells} tiles:`
-                    : 'Each team has a secret fleet of ships.',
+                f.hulls ? `Each team has ${f.hulls} ships covering ${f.cells} cells:` : 'Each team has a secret fleet of ships.',
+                'Ships run straight across or down. They may touch each other but not overlap.',
             ],
-            items: f.classes.map((c) => `${c.count}× ${c.name} — ${c.length} ${c.length === 1 ? 'tile' : 'tiles'}`),
+            items: f.classes.map((c) => `${c.count}× ${c.name} — ${c.length} ${c.length === 1 ? 'cell' : 'cells'}`),
         },
         {
             title: 'Keeping Fleets Secret',
             paragraphs: [
-                'Captains place their fleet secretly in Discord and lock it in before the tasks are revealed. Ship positions stay hidden until a ship is sunk, and the Fleets panel only ever shows afloat or sunk — never how damaged a ship is.',
+                'Before the start, captains log in and place the fleet from their card in the Fleets panel. Your own waters show your ships and every enemy shot; nobody else sees them until a ship is sunk.',
+                'The Fleets panel only ever shows afloat or sunk — never how damaged a ship is.',
             ],
         },
-        {
-            title: 'Hidden Challenges',
-            paragraphs: [
-                `${hidden ? `${hidden} secret achievements are` : 'Secret achievements are'} hidden in the event. The first player to complete one claims it outright, and it closes for everyone else — including the other team.`,
-                'A claimed challenge is revealed on the board with the claimer’s name. They’re for glory — they don’t affect the battle.',
-            ],
-        },
+        ...portSarim.value,
         {
             title: 'Winning',
-            paragraphs: ['The first team to sink every ship in the enemy fleet wins.'],
+            paragraphs: [
+                'The first team to sink every ship in the enemy fleet wins.',
+                endsAt
+                    ? `If no fleet is sunk by ${END_FORMAT.format(new Date(endsAt))}, the team that sank more ships wins; then more cells hit; then whoever got there first.`
+                    : 'If the game has to end before a fleet is sunk, the team that sank more ships wins; then more cells hit; then whoever got there first.',
+            ],
         },
     ]
 })

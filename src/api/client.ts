@@ -1,23 +1,38 @@
 import type {
+    ActivityItem,
+    AdminAction,
+    AdminActionResult,
+    AdminOverview,
     ApiErrorBody,
-    FireRequest,
-    FireResponse,
-    GetBoardResponse,
-    GetBonusBoardResponse,
-    GetShipStatusResponse,
-    GetShotsResponse,
-    GetTeamsResponse,
+    MeResponse,
+    Orientation,
+    RulesResponse,
+    SeqResponse,
+    ShopItemKey,
+    StateResponse,
+    TaskView,
 } from './types'
 
-export const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '')
+export const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080').replace(/\/$/, '')
 
-const FIRE_API_KEY = import.meta.env.VITE_FIRE_API_KEY
-
-async function apiGet<T>(path: string): Promise<T> {
-    const res = await fetch(`${BASE_URL}${path}`)
-    if (!res.ok) {
-        throw new Error(await extractError(res))
+/** The server's refusal, with the HTTP status so callers can tell a bad code (401) from a rule (422). */
+export class ApiError extends Error {
+    constructor(
+        message: string,
+        readonly status: number,
+    ) {
+        super(message)
     }
+}
+
+async function request<T>(method: string, path: string, headers: Record<string, string> = {}, body?: unknown): Promise<T> {
+    const init: RequestInit = { method, headers: { ...headers } }
+    if (body !== undefined) {
+        init.headers = { ...init.headers, 'Content-Type': 'application/json' }
+        init.body = JSON.stringify(body)
+    }
+    const res = await fetch(`${BASE_URL}${path}`, init)
+    if (!res.ok) throw new ApiError(await extractError(res), res.status)
     return res.json() as Promise<T>
 }
 
@@ -31,50 +46,63 @@ async function extractError(res: Response): Promise<string> {
     return `Request failed (${res.status})`
 }
 
-export function getTeams() {
-    return apiGet<GetTeamsResponse>('/getTeams')
+const team = (code: string) => ({ 'X-Team-Code': code })
+const admin = (code: string) => ({ 'X-Admin-Code': code })
+
+export const getRules = () => request<RulesResponse>('GET', '/rules')
+export const getState = () => request<StateResponse>('GET', '/state')
+
+export const getMe = (code: string) => request<MeResponse>('GET', '/team/me', team(code))
+
+/** A team's whole task list with progress. Public. */
+export const getTeamTasks = (teamId: number) => request<TaskView[]>('GET', `/teams/${teamId}/tasks`)
+
+/** Every team's Dink activity, newest first; `team` narrows it to one, `counted` to what moved a task. */
+export function getFeed(filter: { team?: number | null; counted?: boolean; limit?: number } = {}) {
+    const q = new URLSearchParams()
+    if (filter.team !== undefined && filter.team !== null) q.set('team', String(filter.team))
+    if (filter.counted) q.set('counted', 'true')
+    q.set('limit', String(filter.limit ?? 200))
+    return request<ActivityItem[]>('GET', `/feed?${q}`)
 }
 
-export function getBoard() {
-    return apiGet<GetBoardResponse>('/getBoard')
-}
+export const placeShip = (code: string, ship: string, bow: string, orientation: Orientation) =>
+    request<SeqResponse>('PUT', `/team/ships/${encodeURIComponent(ship)}`, team(code), { bow, orientation })
 
-export function getShipStatus() {
-    return apiGet<GetShipStatusResponse>('/getShipStatus')
-}
+export const removeShip = (code: string, ship: string) =>
+    request<SeqResponse>('DELETE', `/team/ships/${encodeURIComponent(ship)}`, team(code))
 
-export function getBonusBoard() {
-    return apiGet<GetBonusBoardResponse>('/getBonusBoard')
-}
+export const fire = (code: string, coord: string) => request<SeqResponse>('POST', '/team/fire', team(code), { coord })
 
-export function getShots() {
-    return apiGet<GetShotsResponse>('/getShots')
-}
+/** Buys an item at Port Sarim and uses it at once. `target` only for items that aim. */
+export const buy = (code: string, item: ShopItemKey, target: string | null) =>
+    request<SeqResponse>('POST', `/team/shop/${item}`, team(code), target ? { target } : {})
 
-export async function fire(request: FireRequest): Promise<FireResponse> {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-    if (FIRE_API_KEY) headers['X-Api-Key'] = FIRE_API_KEY
+export const getAdminOverview = (code: string) => request<AdminOverview>('GET', '/admin/overview', admin(code))
 
-    const res = await fetch(`${BASE_URL}/fire`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(request),
-    })
-    if (!res.ok) {
-        throw new Error(await extractError(res))
-    }
-    return res.json() as Promise<FireResponse>
-}
+export const adminAction = (code: string, action: AdminAction) =>
+    request<AdminActionResult>('POST', '/admin/action', admin(code), action)
+
+export const adminRevert = (code: string, seq: number) =>
+    request<{ reverted: number[] }>('POST', `/admin/revert/${seq}`, admin(code))
+
+/** The URL players paste into Dink's "Dynamic Config URL". */
+export const DINK_CONFIG_URL = `${BASE_URL}/dink/config`
 
 type SSEListeners = Record<string, (ev: MessageEvent) => void>
 
 /**
- * Opens an EventSource with exponential backoff reconnection (the browser's
- * built-in retry is a fixed short interval; this avoids hammering the server
- * if it's down for a while). `onDrop` runs each time the connection is lost.
- * Returns a function that permanently closes it.
+ * Opens the game stream with exponential backoff reconnection (the browser's
+ * built-in retry is a fixed short interval; this avoids hammering the server if
+ * it's down for a while). Each reconnect passes the last seq seen, and the
+ * server replays everything after it. `onOpen` and `onDrop` run each time the
+ * connection opens or is lost. Returns a function that permanently closes it.
  */
-export function connectSSE(path: string, listeners: SSEListeners, onDrop?: () => void): () => void {
+export function connectStream(
+    listeners: SSEListeners,
+    lastSeq: () => number | null,
+    hooks: { onOpen?: () => void; onDrop?: () => void } = {},
+): () => void {
     let es: EventSource | null = null
     let stopped = false
     let delay = 1000
@@ -82,17 +110,19 @@ export function connectSSE(path: string, listeners: SSEListeners, onDrop?: () =>
 
     function open() {
         if (stopped) return
-        es = new EventSource(`${BASE_URL}${path}`)
+        const seen = lastSeq()
+        es = new EventSource(`${BASE_URL}/stream${seen === null ? '' : `?lastEventId=${seen}`}`)
         for (const [name, handler] of Object.entries(listeners)) {
             es.addEventListener(name, handler)
         }
         es.onopen = () => {
             delay = 1000
+            hooks.onOpen?.()
         }
         es.onerror = () => {
             es?.close()
             if (stopped) return
-            onDrop?.()
+            hooks.onDrop?.()
             setTimeout(open, delay)
             delay = Math.min(delay * 2, maxDelay)
         }
@@ -104,12 +134,4 @@ export function connectSSE(path: string, listeners: SSEListeners, onDrop?: () =>
         stopped = true
         es?.close()
     }
-}
-
-export function connectActionStream(listeners: SSEListeners, onDrop?: () => void): () => void {
-    return connectSSE('/getActionStream', listeners, onDrop)
-}
-
-export function connectGameStream(listeners: SSEListeners, onDrop?: () => void): () => void {
-    return connectSSE('/getGameStream', listeners, onDrop)
 }

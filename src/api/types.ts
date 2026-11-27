@@ -1,178 +1,409 @@
-export interface Player {
-    name: string
-    alts: string[]
-}
+// Hand-mirrored from tea-battleships-bingo-be: src/main/java/.../api/Views.java and docs/api.md.
 
-export interface Team {
-    id: number
-    name: string
-    players: Player[]
-}
-
-export interface GetTeamsResponse {
-    teams: Team[]
-}
-
-export interface Task {
-    id: number
-    name: string
-    description: string
-    category: string
-    type: string
-    difficulty: number
-    imageUrl: string | null
-}
-
+export type Phase = 'setup' | 'running' | 'finished'
+/** What a shot showed as it landed. A decoy hit lands as a plain `hit`. */
 export type ShotResult = 'hit' | 'miss' | 'sunk'
+/** A shot as the boards show it now: a decoy hit turns into `decoy` once it is revealed. */
+export type BoardShotResult = ShotResult | 'decoy'
+export type Orientation = 'h' | 'v'
+export type FinishReason = 'fleet_sunk' | 'time_up' | 'ended_by_admin'
 
-export interface IncomingShot {
-    result: ShotResult
-    sunkShipKey: string | null
-    firedAt: string
-    /** Backend-chosen seed; every client resolves it to the same attack animation. */
-    animationSeed: number
-}
-
-export interface BoardTile {
-    coord: string
-    task: Task | null
-    progress: number
-    target: number
-    completed: boolean
-    completedAt: string | null
-    completedBy: string | null
-    fired: boolean
-    firedAt: string | null
-    incoming: IncomingShot | null
-}
-
-export interface BoardTeam {
-    teamId: number
-    teamName: string
-    locked: boolean
-    tiles: BoardTile[]
-}
-
-export interface GetBoardResponse {
-    boardSize: number
-    layoutGenerated: boolean
-    teams: BoardTeam[]
-}
-
-export interface ShipStatusShip {
+export interface ShipSpec {
     key: string
-    displayName: string
+    name: string
     length: number
+    image: string | null
+}
+
+// GET /rules
+
+export interface BoardShape {
+    width: number
+    height: number
+    /** `#` is a playable cell, anything else is not. Rows can be shorter than `width`. */
+    rows: string[]
+}
+
+export interface RulesResponse {
+    board: BoardShape
+    fleet: ShipSpec[]
+    endsAt: string | null
+    tasks: number
+    shop: ShopRules
+}
+
+export type ShopItemKey =
+    | 'sonar'
+    | 'shield'
+    | 'decoy'
+    | 'frozen_powder'
+    | 'snow_blind'
+    | 'plunder'
+    | 'double_down'
+    | 'barrage'
+
+/** Which waters an item aims at. */
+export type ShopTarget = 'enemy' | 'own' | 'none'
+
+/** A find's odds per shot: `chance` from 0 to 1, gold uniform from `min` to `max`. */
+export interface Find {
+    chance: number
+    min: number
+    max: number
+}
+
+/** Port Sarim. `items` is empty when the event has no shop. */
+export interface ShopRules {
+    startingGold: number
+    salvage: { miss: Find; hit: Find }
+    /** Gold to the owner when a ship of this name sinks. */
+    sinkPayout: Record<string, number>
+    /** In shop order. */
+    items: ShopItem[]
+}
+
+/** One item for sale. The knobs are null when the item doesn't use them. */
+export interface ShopItem {
+    key: ShopItemKey
+    target: ShopTarget
+    /** It costs a bullet as well as the gold. */
+    bullet: boolean
+    price: number
+    /** How many a team may buy in the whole game. Nothing restocks. */
+    stock: number
+    size: number | null
+    hours: number | null
+    shots: number | null
+    chance: number | null
+}
+
+// GET /state
+
+export interface CompletedTask {
+    task: string
+    name: string
+    /** The member credited, or null when an admin completed it without naming one. */
+    by: string | null
+    at: string
+}
+
+/** Afloat or sunk, nothing in between: `cells` appear only once the ship is sunk. */
+export interface PublicShip {
+    key: string
+    name: string
+    length: number
+    image: string | null
     sunk: boolean
-    /** Art filename for this hull, from battleships.toml; omitted when unset. */
-    image?: string | null
-    /** Bow to stern. Only sent once the ship is sunk, never while it's afloat. */
-    cells?: string[]
+    cells: string[] | null
+    sunkAt: string | null
 }
 
-export interface ShipStatusTeam {
-    teamId: number
-    teamName: string
-    locked: boolean
-    fleetDestroyed: boolean
-    ships: ShipStatusShip[]
+export interface ShotView {
+    coord: string
+    result: BoardShotResult
+    /** Set only when the shot sank the ship. */
+    ship: string | null
+    at: string
+    /** Every client resolves it to the same attack animation. */
+    seed: number
 }
 
-export interface GetShipStatusResponse {
-    teams: ShipStatusTeam[]
+export interface PublicTeam {
+    id: number
+    name: string
+    members: string[]
+    /** Unspent. Public: anyone may count a team's bullets. */
+    bullets: number
+    bulletsEarned: number
+    gold: number
+    /** How many of this team's next shots may misfire (frozen powder). */
+    frozenShots: number
+    /** How many of this team's next shots land on a random open cell instead (snow blind). */
+    snowBlind: number
+    /** How many of this team's next earned bullets go to the enemy (plunder). */
+    plundered: number
+    /** How many of this team's next tasks give an extra bullet. */
+    doubleDown: number
+    /** Shields over this team's waters that are still up. */
+    shields: Shield[]
+    /** What the team may still buy of each item this game. Empty before the start. */
+    stock: StockLeft[]
+    completedTasks: CompletedTask[]
+    fleet: PublicShip[]
+    /** The enemy's shots at this team's board. */
+    shotsReceived: ShotView[]
+}
+
+export interface StateResponse {
+    seq: number
+    phase: Phase
+    startedAt: string | null
+    endsAt: string | null
+    finishedAt: string | null
+    /** A team id; null while playing and after a draw. */
+    winner: number | null
+    finishReason: FinishReason | null
+    teams: PublicTeam[]
+    /** Port Sarim's public log, oldest first. */
+    ledger: LedgerEntry[]
+}
+
+export interface Shield {
+    cells: string[]
+    until: string
+}
+
+export interface StockLeft {
+    item: ShopItemKey
+    left: number
 }
 
 /**
- * A hidden challenge. A challenge can only be claimed once, so the claimant is
- * flat on the task; every field past `revealed` is absent until it's claimed.
+ * One line of Port Sarim's log. `kind` says which fields are set:
+ * - `bought`: `item` and `gold` (the price), plus what it did: sonar sets
+ *   `coord`, `cells` and `count`; shield `cells` and `until`; barrage `coord`
+ *   and `cells`. A decoy's cell is never logged.
+ * - `salvage`: `gold` found on a shot at `coord`; `won` when that shot hit.
+ * - `sink_payout`: `gold` paid to `team` when its `ship` sank.
+ * - `misfire`: `team`'s shot at `coord` misfired.
+ * - `snow_blind`: `team` aimed at `coord` but fired at the one cell in `cells`
+ *   (possibly the same one). The shot itself follows as usual.
+ * - `decoy_revealed`: the hit at `coord` in `team`'s waters was a decoy.
+ * - `double_down`: a task gave `team` an extra bullet.
+ * - `plundered`: `team` took the bullet the enemy had just earned.
  */
-export interface BonusTask {
-    id: number
+export interface LedgerEntry {
+    kind:
+        | 'bought'
+        | 'salvage'
+        | 'sink_payout'
+        | 'misfire'
+        | 'snow_blind'
+        | 'decoy_revealed'
+        | 'double_down'
+        | 'plundered'
+        /** An admin gave (or took) `gold`. */
+        | 'admin_gold'
+        /** An admin cleared `team`'s `item` effect. */
+        | 'admin_cleared'
+    team: number
+    at: string
+    item: ShopItemKey | null
+    coord: string | null
+    cells: string[] | null
+    count: number | null
+    gold: number | null
+    won: boolean | null
+    ship: string | null
+    until: string | null
+    /** Every client picks the same flavour text from it. */
+    seed: number
+}
+
+// GET /team/me
+
+export interface OwnShip {
+    key: string
+    name: string
+    length: number
+    image: string | null
+    /** null until placed. */
+    bow: string | null
+    orientation: Orientation | null
+    cells: string[] | null
+    hits: string[]
+    sunk: boolean
+}
+
+export interface TaskView {
+    id: string
+    name: string
+    description: string
+    /** An image URL (the OSRS wiki's), or null. */
+    icon: string | null
+    tags: string[]
+    target: number
+    done: number
+    /** Progress per key: item, boss, or part of a compound task. */
+    counts: Record<string, number>
+    /** Everything that would move the task, dropped yet or not. Empty for open-ended tasks. */
+    parts: TaskPart[]
+    completed: boolean
+    completedBy: string | null
+    completedAt: string | null
+}
+
+export interface TaskPart {
+    name: string
+    kind: 'item' | 'boss' | 'monster' | 'pet' | 'combat_achievement' | 'part'
+    /** Where it has to come from; null when any source counts. */
+    sources: string[] | null
+    count: number
+    /**
+     * How many of this part the task wants on its own ("each of the three
+     * shards"), or null when any mix counts towards the task's target ("any 5
+     * uniques", repeats included).
+     */
+    need: number | null
+}
+
+export interface MeResponse {
+    seq: number
+    team: number
+    name: string
+    phase: Phase
+    canPlaceShips: boolean
+    canFire: boolean
+    bullets: number
+    bulletsEarned: number
+    gold: number
+    ships: OwnShip[]
+    /** Private to the team until one is hit and revealed. */
+    decoys: Decoy[]
+    shotsFired: ShotView[]
+    tasks: TaskView[]
+}
+
+export interface Decoy {
+    coord: string
+    /** The enemy fired at it. */
+    hit: boolean
+    /** Everyone can now see it was a decoy. */
     revealed: boolean
-    title?: string
-    caption?: string
-    description?: string
-    completedBy?: string
-    teamId?: number
-    teamName?: string
-    completedAt?: string
 }
 
-export interface GetBonusBoardResponse {
-    tasks: BonusTask[]
+// GET /team/feed
+
+export interface Drop {
+    name: string
+    quantity: number
+    priceEach: number
 }
 
-export interface Shot {
-    attackerTeamId: number
-    targetTeamId: number
-    coord: string
-    result: ShotResult
-    sunkShipKey: string | null
-    firedBy: string | null
-    firedAt: string
-    /** Backend-chosen seed; every client resolves it to the same attack animation. */
-    animationSeed: number
+export type Observation =
+    | { kind: 'loot'; source: string; items: Drop[] }
+    | { kind: 'clue'; tier: string; items: Drop[] }
+    | { kind: 'kill_count'; boss: string; seconds: number | null }
+    | { kind: 'slayer'; task: string }
+    | { kind: 'pet'; name: string }
+    | { kind: 'combat_achievement'; task: string }
+    | { kind: 'death'; killer: string | null; pvp: boolean }
+
+/** One of the team's own Dink events. */
+export interface ActivityItem {
+    id: number
+    at: string
+    team: number
+    rsn: string
+    /** The roster name behind `rsn`; null if the account has since been removed. */
+    member: string | null
+    observation: Observation
+    /** It moved one of the team's tasks. */
+    counted: boolean
 }
 
-export interface GetShotsResponse {
-    shots: Shot[]
+export interface SeqResponse {
+    seq: number
 }
 
-export interface FireRequest {
-    teamId: number
-    coord: string
-    firedBy?: string
+// Admin
+
+export interface AdminMember {
+    /** Empty for an RSN Dink posted for that nobody registered. */
+    name: string
+    accounts: string[]
+    lastDinkPost: string | null
+    dinkPosts: number
 }
 
-export interface FireResponse {
-    attackerTeamId: number
-    attackerTeamName: string
-    targetTeamId: number
-    targetTeamName: string
-    coord: string
-    result: 'miss' | 'hit' | 'sunk'
-    sunkShipKey: string | null
-    gameWon: boolean
-    /** Backend-chosen seed; every client resolves it to the same attack animation. */
-    animationSeed: number
+export interface AdminTeam {
+    id: number
+    name: string
+    members: AdminMember[]
+    /** The whole fleet, as the team itself sees it. */
+    ships: OwnShip[]
+    decoys: Decoy[]
+    bullets: number
+    bulletsEarned: number
+    /** Task ids. */
+    completedTasks: string[]
+}
+
+export interface TaskRef {
+    id: string
+    name: string
+}
+
+export interface JournalEntry {
+    seq: number
+    at: string
+    /** The journaled command as JSON. */
+    command: string
+}
+
+export interface AdminOverview {
+    seq: number
+    state: StateResponse
+    /** Every task, for the manual completion form. */
+    tasks: TaskRef[]
+    teams: AdminTeam[]
+    unknownAccounts: AdminMember[]
+    journal: JournalEntry[]
+}
+
+export type AdminAction =
+    | { type: 'create_team'; name: string }
+    | { type: 'rename_team'; team: number; name: string }
+    | { type: 'reset_team_code'; team: number }
+    | { type: 'add_member'; team: number; name: string }
+    | { type: 'remove_member'; team: number; name: string }
+    | { type: 'add_account'; team: number; member: string; rsn: string }
+    | { type: 'remove_account'; team: number; rsn: string }
+    | { type: 'place_ship'; team: number; ship: string; bow: string; orientation: Orientation }
+    | { type: 'remove_ship'; team: number; ship: string }
+    | { type: 'start_game' }
+    | { type: 'end_game' }
+    | { type: 'complete_task'; team: number; task: string; member?: string }
+    | { type: 'adjust_gold'; team: number; amount: number }
+    | { type: 'give_item'; team: number; item: ShopItemKey; target?: string }
+    | { type: 'reset_shop'; team: number; what: ShopReset }
+
+/** What an admin can clear from a team's Port Sarim state. `plunder` is one waiting for this team's next bullet. */
+export type ShopReset = 'shields' | 'decoys' | 'frozen_powder' | 'snow_blind' | 'plunder' | 'double_down'
+
+export interface AdminActionResult {
+    seq: number
+    /** Only for create_team and reset_team_code: the new code, shown this once. */
+    code: string | null
 }
 
 export interface ApiErrorBody {
     error: string
 }
 
-export interface ActionMessage {
-    /** Assigned client-side on arrival — stable identity for list keys. */
-    id: number
-    timestamp: string
-    isSuccessAction: boolean
-    message: string
-}
+// GET /stream
 
-export type GameStreamEvent =
-    | { event: 'tile_progress'; teamId: number; coord: string; progress: number; target: number }
-    | { event: 'tile_completed'; teamId: number; teamName: string; coord: string; taskName: string; completedBy: string }
+export type GameEvent =
+    | { type: 'roster_changed'; team: number }
+    | { type: 'team_updated'; team: number }
+    | { type: 'game_started'; at: string }
+    | { type: 'task_completed'; team: number; task: string; name: string; by: string | null; at: string }
     | {
-          event: 'shot_fired'
-          attackerTeamId: number
-          targetTeamId: number
+          type: 'shot_fired'
+          attacker: number
+          target: number
           coord: string
           result: ShotResult
-          sunkShipKey: string | null
-          firedBy: string
-          /** Backend-chosen seed; every client resolves it to the same attack animation. */
-          animationSeed: number
+          ship: string | null
+          cells: string[] | null
+          seed: number
+          at: string
       }
-    | {
-          event: 'bonus_completed'
-          taskId: number
-          title: string
-          caption: string
-          description: string
-          teamId: number
-          teamName: string
-          completedBy: string
-          newlyRevealed: boolean
-      }
-    | { event: 'board_locked'; teamId: number; teamName: string; locked: boolean }
-    | { event: 'game_won'; winnerTeamId: number; winnerTeamName: string }
+    | { type: 'game_finished'; winner: number | null; reason: FinishReason; at: string }
+    | { type: 'port_sarim'; entry: LedgerEntry }
+
+export interface StreamUpdate {
+    seq: number
+    at: string
+    events: GameEvent[]
+}

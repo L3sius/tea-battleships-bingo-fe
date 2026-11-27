@@ -1,0 +1,298 @@
+.admin-view {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 20px 60px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    font-family: var(--font-sans);
+    color: var(--color-fg);
+}
+
+.admin-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 22px;
+    color: var(--color-primary);
+}
+
+.admin-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 18px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-bg-alt);
+}
+
+.admin-login {
+    max-width: 360px;
+}
+
+.admin-toolbar,
+.admin-inline,
+.admin-team-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.admin-spacer {
+    flex: 1;
+}
+
+.admin-phase {
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--color-border);
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.admin-phase.running {
+    border-color: #5cb85c;
+    color: #8fd68f;
+}
+
+.admin-phase.finished {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+.admin-label {
+    font-size: 13px;
+    color: var(--color-fg-dim);
+}
+
+.admin-input {
+    padding: 7px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-bg-deep);
+    color: var(--color-fg);
+    font: inherit;
+    font-size: 13px;
+}
+
+.admin-btn {
+    padding: 6px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--color-fg);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.admin-btn:hover:not(:disabled) {
+    border-color: var(--color-primary);
+}
+
+.admin-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.admin-btn.primary {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+.admin-btn.danger {
+    border-color: var(--color-sunk);
+    color: #ffb3b3;
+}
+
+.admin-link {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-primary);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.admin-link.danger {
+    color: #ff8a8a;
+}
+
+.admin-error {
+    margin: 0;
+    padding: 8px 12px;
+    border: 1px solid var(--color-sunk);
+    border-radius: var(--radius);
+    background: rgba(139, 0, 0, 0.18);
+    color: #ffb3b3;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.admin-code-reveal {
+    border-color: var(--color-primary);
+}
+
+.admin-code-reveal p {
+    margin: 0;
+    font-size: 14px;
+}
+
+.admin-code {
+    align-self: flex-start;
+    padding: 8px 14px;
+    border-radius: var(--radius);
+    background: var(--color-bg-deep);
+    font-family: var(--font-mono);
+    font-size: 20px;
+    letter-spacing: 0.08em;
+    color: var(--color-primary);
+    user-select: all;
+}
+
+.admin-team-name,
+.admin-section-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 17px;
+    color: var(--color-primary);
+}
+
+.admin-team-stat {
+    font-size: 13px;
+    color: var(--color-fg-dim);
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.admin-table th {
+    text-align: left;
+    font-weight: 600;
+    color: var(--color-fg-dim);
+}
+
+.admin-table th,
+.admin-table td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: middle;
+}
+
+.admin-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 2px 6px 2px 0;
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.admin-chip-x {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-fg-dim);
+    font-size: 10px;
+    cursor: pointer;
+}
+
+.admin-warn {
+    color: #e0a83c;
+}
+
+.admin-mono {
+    font-family: var(--font-mono);
+}
+
+.admin-command {
+    color: var(--color-fg-dim);
+    word-break: break-word;
+}
+
+.admin-hint {
+    margin: 0;
+    font-size: 13px;
+    color: var(--color-fg-dim);
+}
+
+.admin-list {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13px;
+}
+
+.admin-fleet {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius);
+}
+
+.admin-fleet-ships {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.admin-ship {
+    border: 1px dashed var(--color-border);
+    color: var(--color-fg);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.admin-ship.placed {
+    border-style: solid;
+}
+
+.admin-ship.selected {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+/* The board sizes its cells from these, as the home page's centre column does. */
+.admin-fleet-board {
+    --cell: 34px;
+    --label-col: 30px;
+    display: flex;
+    justify-content: center;
+}
+
+.admin-fleet-badge {
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid #e0a83c;
+    color: #e0a83c;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.admin-fleet-badge.ready {
+    border-color: #5cb85c;
+    color: #8fd68f;
+}
+
+/* Port Sarim levers under each team. */
+.admin-shop {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-border-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.admin-narrow {
+    width: 110px;
+}

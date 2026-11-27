@@ -39,6 +39,11 @@
     line-height: 1;
 }
 
+.mobile-nav-icon img {
+    display: block;
+    height: 18px;
+}
+
 .mobile-nav-label {
     font-size: 10px;
     font-weight: 600;

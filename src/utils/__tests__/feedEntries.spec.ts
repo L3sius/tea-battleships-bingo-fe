@@ -1,0 +1,65 @@
+import { describe as group, expect, it } from 'vitest'
+import type { ActivityItem } from '@/api/types'
+import { describe, feedEntries, type TeamCompletion } from '@/utils/feedEntries'
+
+group('describe', () => {
+    it('lists loot with its source and total value', () => {
+        expect(
+            describe({
+                kind: 'loot',
+                source: 'Zulrah',
+                items: [
+                    { name: "Zulrah's scales", quantity: 200, priceEach: 150 },
+                    { name: 'Tanzanite fang', quantity: 1, priceEach: 1_500_000 },
+                ],
+            }),
+        ).toEqual({
+            icon: '◆',
+            tone: 'loot',
+            text: "got 200× Zulrah's scales, Tanzanite fang from Zulrah",
+            detail: '1.5M gp',
+        })
+    })
+
+    it('shortens long drops and leaves out a worthless value', () => {
+        const items = ['A', 'B', 'C', 'D', 'E'].map((name) => ({ name, quantity: 1, priceEach: 0 }))
+        expect(describe({ kind: 'loot', source: 'Barrows', items })).toMatchObject({
+            text: 'got A, B, C +2 more from Barrows',
+            detail: null,
+        })
+    })
+
+    it('shows a timed kill as minutes and seconds', () => {
+        expect(describe({ kind: 'kill_count', boss: 'TzTok-Jad', seconds: 1560 }).detail).toBe('26:00')
+        expect(describe({ kind: 'kill_count', boss: 'Vorkath', seconds: null }).detail).toBeNull()
+    })
+
+    it('names the killer of a death when Dink knows it', () => {
+        expect(describe({ kind: 'death', killer: 'Vorkath', pvp: false }).text).toBe('was killed by Vorkath')
+        expect(describe({ kind: 'death', killer: null, pvp: false }).text).toBe('died')
+    })
+})
+
+group('feedEntries', () => {
+    const activity: ActivityItem = {
+        id: 7,
+        at: '2027-01-01T11:00:00Z',
+        team: 1,
+        rsn: 'Alice',
+        member: 'Alice',
+        observation: { kind: 'pet', name: 'Olmlet' },
+        counted: true,
+    }
+    const completion: TeamCompletion = { team: 0, task: 'raid-pet', name: 'Raid Pet', by: 'Bob', at: '2027-01-01T11:00:01Z' }
+
+    it('merges every team’s activity and completed tasks newest first', () => {
+        const entries = feedEntries([activity], [completion])
+        expect(entries.map((e) => e.key)).toEqual(['task:0:raid-pet', 'act:7'])
+        expect(entries.map((e) => e.team)).toEqual([0, 1])
+    })
+
+    it('keeps two teams completing the same task apart', () => {
+        const entries = feedEntries([], [completion, { ...completion, team: 1 }])
+        expect(new Set(entries.map((e) => e.key)).size).toBe(2)
+    })
+})

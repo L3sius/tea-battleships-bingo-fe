@@ -1,0 +1,96 @@
+// The Live Feed: every team's Dink activity and task completions, merged
+// newest first. Shots have their own tab (Battles), so they don't drown here.
+
+import type { ActivityItem, CompletedTask, Observation } from '@/api/types'
+
+export type FeedEntry =
+    | { type: 'activity'; key: string; at: string; team: number; item: ActivityItem; line: ActivityLine }
+    | { type: 'task'; key: string; at: string; team: number; name: string; by: string | null }
+
+/** A completed task and the team that completed it. */
+export interface TeamCompletion extends CompletedTask {
+    team: number
+}
+
+/** A Dink event as a sentence: "<who> <text> <detail>". */
+export interface ActivityLine {
+    /** The feed marker and the class that tints it. */
+    icon: string
+    tone: 'loot' | 'clue' | 'kill' | 'slayer' | 'pet' | 'ca' | 'death'
+    text: string
+    detail: string | null
+}
+
+const GP = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
+
+function gp(value: number): string | null {
+    return value > 0 ? `${GP.format(value)} gp` : null
+}
+
+function itemsText(items: { name: string; quantity: number }[]): string {
+    if (!items.length) return 'nothing'
+    const named = items.slice(0, 3).map((i) => (i.quantity > 1 ? `${i.quantity}× ${i.name}` : i.name))
+    return items.length > 3 ? `${named.join(', ')} +${items.length - 3} more` : named.join(', ')
+}
+
+function duration(seconds: number): string {
+    const m = Math.floor(seconds / 60)
+    const s = seconds % 60
+    return m ? `${m}:${String(s).padStart(2, '0')}` : `${s}s`
+}
+
+export function describe(o: Observation): ActivityLine {
+    switch (o.kind) {
+        case 'loot': {
+            const value = o.items.reduce((n, i) => n + i.priceEach * i.quantity, 0)
+            return { icon: '◆', tone: 'loot', text: `got ${itemsText(o.items)} from ${o.source}`, detail: gp(value) }
+        }
+        case 'clue': {
+            const value = o.items.reduce((n, i) => n + i.priceEach * i.quantity, 0)
+            return { icon: '◇', tone: 'clue', text: `opened a ${o.tier} casket`, detail: gp(value) }
+        }
+        case 'kill_count':
+            return {
+                icon: '☠',
+                tone: 'kill',
+                text: `killed ${o.boss}`,
+                detail: o.seconds === null ? null : duration(o.seconds),
+            }
+        case 'slayer':
+            return { icon: '⚔', tone: 'slayer', text: `finished a ${o.task} slayer task`, detail: null }
+        case 'pet':
+            return { icon: '❖', tone: 'pet', text: `got a pet: ${o.name}!`, detail: null }
+        case 'combat_achievement':
+            return { icon: '✦', tone: 'ca', text: `completed the combat achievement ${o.task}`, detail: null }
+        case 'death':
+            return {
+                icon: '✕',
+                tone: 'death',
+                text: o.killer ? `was killed by ${o.killer}` : 'died',
+                detail: o.pvp ? 'PvP' : null,
+            }
+    }
+}
+
+export function feedEntries(activity: ActivityItem[], completions: TeamCompletion[]): FeedEntry[] {
+    const entries: FeedEntry[] = [
+        ...activity.map((item) => ({
+            type: 'activity' as const,
+            key: `act:${item.id}`,
+            at: item.at,
+            team: item.team,
+            item,
+            line: describe(item.observation),
+        })),
+        ...completions.map((c) => ({
+            type: 'task' as const,
+            key: `task:${c.team}:${c.task}`,
+            at: c.at,
+            team: c.team,
+            name: c.name,
+            by: c.by,
+        })),
+    ]
+    // Newest first. Parsed, not compared as strings: the API drops trailing zero fractions of a second.
+    return entries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+}

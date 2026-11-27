@@ -9,7 +9,7 @@
 
 .battle-board-top-labels {
     display: grid;
-    grid-template-columns: var(--label-col) repeat(10, var(--cell));
+    grid-template-columns: var(--label-col) repeat(var(--cols, 10), var(--cell));
 }
 
 .battle-board-corner {
@@ -26,13 +26,13 @@
 
 .battle-board-main {
     display: grid;
-    grid-template-columns: var(--label-col) repeat(10, var(--cell));
+    grid-template-columns: var(--label-col) repeat(var(--cols, 10), var(--cell));
     align-items: start;
 }
 
 .battle-board-left-labels {
     display: grid;
-    grid-template-rows: repeat(10, var(--cell));
+    grid-template-rows: repeat(var(--rows, 10), var(--cell));
     align-items: center;
     margin-top: 2px;
 }
@@ -41,12 +41,26 @@
     grid-column: 2 / -1;
     position: relative;
     display: grid;
-    grid-template-columns: repeat(10, var(--cell));
-    grid-template-rows: repeat(10, var(--cell));
-    background: #0a1826;
-    border: 1px solid var(--color-border);
+    grid-template-columns: repeat(var(--cols, 10), var(--cell));
+    grid-template-rows: repeat(var(--rows, 10), var(--cell));
+    /* An ice sheet: frosted cells, a cold rim and a faint glow off the ice. */
+    background: #0d2a40;
+    border: 1px solid rgba(170, 220, 255, 0.28);
     border-radius: var(--radius);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 0 28px rgba(140, 200, 255, 0.08);
     overflow: hidden;
+}
+
+/* Hairline cracks across the whole sheet. Above the cells, below markers and
+   ships (z-index 2+), and never in the way of a click. */
+.battle-board-grid::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23e6f6ff' stroke-opacity='.09' stroke-width='1'%3E%3Cpath d='M0 70 L60 95 L110 80 L170 120 L230 105'/%3E%3Cpath d='M110 80 L120 30 L150 0'/%3E%3Cpath d='M400 240 L330 230 L290 270 L240 260 L200 300 L190 400'/%3E%3Cpath d='M290 270 L310 330 L360 360'/%3E%3Cpath d='M260 0 L275 50 L320 75 L400 60'/%3E%3Cpath d='M0 300 L50 290 L80 330 L130 335'/%3E%3C/g%3E%3C/svg%3E") no-repeat;
+    background-size: 100% 100%;
 }
 
 .battle-board-cell {
@@ -57,8 +71,10 @@
     box-sizing: border-box;
     width: var(--cell);
     height: var(--cell);
-    background: linear-gradient(145deg, #0c1a28 0%, #07101a 100%);
-    border: 1px solid #132030;
+    background:
+        linear-gradient(145deg, rgba(205, 238, 255, 0.11) 0%, rgba(205, 238, 255, 0.03) 42%, rgba(0, 0, 0, 0.12) 100%),
+        #0f2c44;
+    border: 1px solid rgba(170, 215, 245, 0.11);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -67,7 +83,7 @@
 }
 
 .battle-board-cell:hover {
-    border-color: rgba(201, 151, 42, 0.35);
+    border-color: rgba(205, 238, 255, 0.35);
 }
 
 .battle-board-cell.completed {
@@ -83,15 +99,18 @@
     box-shadow: inset 0 0 0 2px rgba(201, 151, 42, 0.8);
 }
 
+/* Fired at: the ice is broken, darker water shows through. */
 .battle-board-cell.fired {
-    background: linear-gradient(145deg, #0a1420 0%, #060d16 100%);
+    background:
+        linear-gradient(145deg, rgba(205, 238, 255, 0.05) 0%, rgba(0, 0, 0, 0.2) 100%),
+        #0a2236;
 }
 
 /* Under a revealed wreck: no task tint, no fireable ring, and no internal grid
    lines, so the hull reads as one object instead of a row of cells. */
 .battle-board-cell.sunk-cell,
 .battle-board-cell.sunk-cell:hover {
-    background: linear-gradient(145deg, #0a1420 0%, #060d16 100%);
+    background: #0b2337;
     border-color: transparent;
     box-shadow: none;
 }
@@ -195,13 +214,29 @@
     z-index: 4;
 }
 
+/* A hit cracks the ice around it: a starburst behind the mark. */
+.shot-marker.hit::before,
+.shot-marker.sunk::before {
+    content: '';
+    position: absolute;
+    inset: 6%;
+    z-index: -1;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='%23e6f6ff' stroke-opacity='.55' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath d='M20 20 L8 6 M20 20 L33 4 M20 20 L38 22 M20 20 L29 37 M20 20 L9 34 M20 20 L2 19'/%3E%3Cpath d='M12 11 L7 14 M29 10 L34 13 M30 30 L35 27 M13 28 L9 25' stroke-opacity='.35'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.shot-marker.over-wreck::before {
+    display: none;
+}
+
+/* A miss punches a hole through the ice: dark water inside a white rim. */
 .shot-marker.miss::before {
     content: '';
-    width: 16px;
-    height: 16px;
+    width: 42%;
+    height: 42%;
     border-radius: 50%;
-    background: rgba(58, 122, 170, 0.5);
-    border: 1.5px solid rgba(120, 180, 220, 0.7);
+    background: radial-gradient(circle, #031019 0 45%, #0b3352 70%, #164a70 100%);
+    border: 1.5px solid rgba(225, 245, 255, 0.7);
+    box-shadow: 0 0 0 3px rgba(205, 238, 255, 0.12), inset 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 
 /* Hover card for a tile: coord + task description. Teleported to <body> with
@@ -291,6 +326,18 @@
     object-fit: contain;
     display: block;
     opacity: 0.8;
+    filter: saturate(0.6) brightness(1.05);
+}
+
+/* Sunk ships lie frozen into the ice: a frosted pane over the hull. */
+.sunk-ship-reveal::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(160deg, rgba(225, 245, 255, 0.26) 0%, rgba(160, 215, 245, 0.06) 45%, rgba(225, 245, 255, 0.18) 100%);
+    box-shadow: inset 0 0 0 1px rgba(205, 238, 255, 0.3);
 }
 
 /* A horizontally-placed hull's box is wide & short, so size the image to the
@@ -551,4 +598,161 @@
     .tile-modal-fire-spinner {
         animation-duration: 2.4s;
     }
+}
+
+/* ── Board shape ── */
+
+/* Grid positions outside the board's outline: open space, not water. */
+.battle-board-cell.off-board,
+.battle-board-cell.off-board:hover {
+    background: transparent;
+    border-color: transparent;
+    cursor: default;
+}
+
+.battle-board-cell:not(.targetable):not(.placeable) {
+    cursor: default;
+}
+
+/* The logged-in team can fire here: crosshair, and a ring on hover only, so a
+   board full of open water doesn't light up all at once. */
+.battle-board-cell.targetable {
+    cursor: crosshair;
+}
+
+.battle-board-cell.targetable:hover {
+    z-index: 1;
+    border-color: rgba(201, 151, 42, 0.7);
+    box-shadow: inset 0 0 0 2px rgba(201, 151, 42, 0.8);
+}
+
+/* ── Own fleet and placement ── */
+
+.own-ship {
+    position: relative;
+    z-index: 3;
+    pointer-events: none;
+    margin: 3px;
+    border-radius: var(--radius);
+    background: rgba(74, 158, 255, 0.12);
+    border: 1px solid rgba(74, 158, 255, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 11px;
+    color: var(--color-fg);
+    container-type: size;
+}
+
+.own-ship.selected {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 2px var(--color-primary);
+}
+
+.own-ship.sunk {
+    background: rgba(139, 0, 0, 0.14);
+    border-color: var(--color-sunk);
+}
+
+.own-ship-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.own-ship:not(.vertical) .own-ship-img {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 100cqh;
+    height: 100cqw;
+    transform: rotate(90deg);
+}
+
+.battle-board-cell.placeable {
+    cursor: pointer;
+}
+
+.battle-board-cell.preview-ok {
+    z-index: 1;
+    background: rgba(92, 184, 92, 0.28);
+    border-color: rgba(92, 184, 92, 0.8);
+}
+
+.battle-board-cell.preview-bad {
+    z-index: 1;
+    background: rgba(255, 74, 74, 0.22);
+    border-color: rgba(255, 74, 74, 0.7);
+    cursor: not-allowed;
+}
+
+/* ── Port Sarim ── */
+
+/* Aiming a shop item: every cell is a candidate, the preview says which work. */
+.battle-board-cell.aimable:not(.off-board) {
+    cursor: crosshair;
+}
+
+/* A shield freezes the patch over: frosted, and closed to fire. */
+.battle-board-cell.shielded {
+    background:
+        repeating-linear-gradient(135deg, rgba(205, 238, 255, 0.16) 0 3px, transparent 3px 9px),
+        linear-gradient(145deg, rgba(205, 238, 255, 0.22) 0%, rgba(127, 178, 212, 0.12) 100%),
+        #12324a;
+    border-color: rgba(205, 238, 255, 0.55);
+    box-shadow: inset 0 0 6px rgba(205, 238, 255, 0.35);
+}
+
+/* Inside a sonar patch: a faint dashed ring, so the reading's area stays legible. */
+.battle-board-cell.sonar-area {
+    outline: 1px dashed rgba(127, 178, 212, 0.45);
+    outline-offset: -3px;
+}
+
+.sonar-count {
+    position: absolute;
+    top: 2px;
+    right: 3px;
+    z-index: 5;
+    min-width: 1.4em;
+    padding: 0 3px;
+    border-radius: 8px;
+    background: rgba(6, 18, 32, 0.85);
+    border: 1px solid var(--color-secondary);
+    color: var(--color-ice);
+    font-family: var(--font-mono);
+    font-size: calc(var(--cell) * 0.22);
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+    pointer-events: none;
+}
+
+.decoy-marker {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--cell) * 0.42);
+    opacity: 0.85;
+    pointer-events: none;
+}
+
+.decoy-marker img {
+    max-width: calc(var(--cell) * 0.55);
+    max-height: calc(var(--cell) * 0.55);
+}
+
+/* A revealed decoy: the "hit" turns out to be a holed buoy. */
+.shot-marker.decoy {
+    color: var(--color-ice);
+    font-size: calc(var(--cell) * 0.42);
+    font-weight: 900;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
 }

@@ -1,0 +1,158 @@
+import { describe, expect, it } from 'vitest'
+import type { BoardShape, LedgerEntry, ShopItem, ShopItemKey } from '@/api/types'
+import { aimProblem, barrageCells, buyProblem, footprint, goldDelta, ledgerText, type AimContext } from '../portSarim'
+
+const board: BoardShape = { width: 6, height: 6, rows: Array(6).fill('######') }
+
+function item(key: ShopItemKey, over: Partial<ShopItem> = {}): ShopItem {
+    return {
+        key,
+        target: 'none',
+        bullet: key === 'barrage',
+        price: 10,
+        stock: 1,
+        size: null,
+        hours: null,
+        shots: null,
+        chance: null,
+        ...over,
+    }
+}
+
+function ctx(over: Partial<AimContext> = {}): AimContext {
+    return { shape: board, firedAt: new Set(), shielded: new Set(), ownShipCells: new Set(), decoys: new Set(), ...over }
+}
+
+const names = { team: (id: number) => (id === 0 ? 'Red' : 'Blue'), ship: () => 'Dingy' }
+
+function entry(over: Partial<LedgerEntry>): LedgerEntry {
+    return {
+        kind: 'bought',
+        team: 0,
+        at: '2027-01-01T12:00:00Z',
+        item: null,
+        coord: null,
+        cells: null,
+        count: null,
+        gold: null,
+        won: null,
+        ship: null,
+        until: null,
+        seed: 0,
+        ...over,
+    }
+}
+
+describe('footprint', () => {
+    it('centres a sonar on its target and clips it at the edge', () => {
+        expect(footprint(item('sonar', { size: 3 }), 'B2', board)).toHaveLength(9)
+        expect(footprint(item('sonar', { size: 3 }), 'A1', board).sort()).toEqual(['A1', 'A2', 'B1', 'B2'])
+    })
+
+    it('hangs a shield from its top-left cell', () => {
+        expect(footprint(item('shield', { size: 2 }), 'C3', board).sort()).toEqual(['C3', 'C4', 'D3', 'D4'])
+    })
+
+    it('fires a barrage in a plus', () => {
+        expect(footprint(item('barrage'), 'C3', board).sort()).toEqual(['B3', 'C2', 'C3', 'C4', 'D3'])
+        expect(footprint(item('barrage'), 'A1', board).sort()).toEqual(['A1', 'A2', 'B1'])
+    })
+
+    it('leaves out cells off a shaped board', () => {
+        const notched: BoardShape = { width: 3, height: 2, rows: ['#.#', '###'] }
+        expect(footprint(item('barrage'), 'B2', notched).sort()).toEqual(['A2', 'B2', 'C2'])
+    })
+})
+
+describe('aimProblem', () => {
+    it('refuses a shield that would hang off the board', () => {
+        expect(aimProblem(item('shield', { size: 2 }), 'F6', ctx())).toMatch(/fit/)
+        expect(aimProblem(item('shield', { size: 2 }), 'E5', ctx())).toBeNull()
+    })
+
+    it('keeps a decoy off ships, fired cells and other decoys', () => {
+        const d = item('decoy')
+        expect(aimProblem(d, 'A1', ctx({ ownShipCells: new Set(['A1']) }))).toMatch(/ships/)
+        expect(aimProblem(d, 'A1', ctx({ firedAt: new Set(['A1']) }))).toMatch(/fired/)
+        expect(aimProblem(d, 'A1', ctx({ decoys: new Set(['A1']) }))).toMatch(/already a decoy/)
+        expect(aimProblem(d, 'A1', ctx())).toBeNull()
+    })
+
+    it('refuses a barrage with nothing left to hit, and skips fired and shielded cells', () => {
+        const b = item('barrage')
+        const spent = ctx({ firedAt: new Set(['A1', 'A2']), shielded: new Set(['B1']) })
+        expect(aimProblem(b, 'A1', spent)).toMatch(/Nothing left/)
+        expect(barrageCells(b, 'B2', spent).sort()).toEqual(['B2', 'B3', 'C2'])
+    })
+})
+
+describe('buyProblem', () => {
+    const purse = { gold: 20, bullets: 1, stock: [{ item: 'sonar' as const, left: 1 }] }
+
+    it('allows a purchase the server would accept', () => {
+        expect(buyProblem(item('sonar'), purse)).toBeNull()
+    })
+
+    it('says what is missing', () => {
+        expect(buyProblem(item('sonar', { price: 25 }), purse)).toBe('Need 5 more gold')
+        expect(buyProblem(item('sonar'), { ...purse, stock: [{ item: 'sonar', left: 0 }] })).toBe('Already bought')
+        expect(buyProblem(item('barrage'), { ...purse, stock: [{ item: 'barrage', left: 1 }], bullets: 0 })).toMatch(
+            /bullet/,
+        )
+    })
+
+    it('sells a plunder even when the enemy holds no bullets, since it waits for the next one', () => {
+        expect(buyProblem(item('plunder'), { ...purse, stock: [{ item: 'plunder', left: 1 }] })).toBeNull()
+    })
+})
+
+describe('the ledger', () => {
+    it('picks the same flavour for the same seed', () => {
+        const find = entry({ kind: 'salvage', coord: 'C4', gold: 6, won: false, seed: 12345 })
+        expect(ledgerText(find, names)).toBe(ledgerText({ ...find }, names))
+        expect(ledgerText(find, names)).toContain('6 gold')
+    })
+
+    it('names the sunk ship in a payout', () => {
+        expect(ledgerText(entry({ kind: 'sink_payout', ship: 'dingy_1', gold: 30 }), names)).toMatch(/Dingy/)
+    })
+
+    it('never says where a decoy was set', () => {
+        expect(ledgerText(entry({ item: 'decoy', gold: 25 }), names)).not.toMatch(/[A-J]\d/)
+    })
+
+    it('reads a sonar result and the enemy for targeted items', () => {
+        expect(ledgerText(entry({ item: 'sonar', coord: 'H8', count: 1 }), names)).toBe('sounded around H8: 1 ship cell below')
+        expect(ledgerText(entry({ item: 'plunder', team: 1 }), names)).toBe('lay in wait for Red’s next bullet')
+    })
+
+    it('says where a snow-blind shot was aimed and where it went', () => {
+        for (let seed = 0; seed < 8; seed++) {
+            const astray = ledgerText(entry({ kind: 'snow_blind', coord: 'B4', cells: ['G7'], seed }), names)
+            expect(astray).toContain('B4')
+            expect(astray).toContain('G7')
+            // Landing where it was aimed reads as luck, not as going astray.
+            expect(ledgerText(entry({ kind: 'snow_blind', coord: 'B4', cells: ['B4'], seed }), names)).toMatch(/luck|all the same/)
+        }
+        expect(ledgerText(entry({ item: 'snow_blind', team: 1 }), names)).toBe('blew snow in Red’s gunners’ eyes')
+    })
+
+    it('names the plundered team when the bullet is taken', () => {
+        expect(ledgerText(entry({ kind: 'plundered', team: 0, seed: 3 }), names)).toMatch(/Blue/)
+    })
+
+    it('marks an admin gift and reads admin changes', () => {
+        expect(ledgerText(entry({ item: 'double_down', gold: 0 }), names)).toMatch(/on the house/)
+        expect(ledgerText(entry({ item: 'double_down', gold: 30 }), names)).not.toMatch(/on the house/)
+        expect(ledgerText(entry({ kind: 'admin_gold', gold: -5 }), names)).toMatch(/handed 5 gold/)
+        expect(ledgerText(entry({ kind: 'admin_cleared', item: 'shield' }), names)).toMatch(/Ice Shield cleared/)
+        expect(goldDelta(entry({ kind: 'admin_gold', gold: 50 }))).toBe(50)
+    })
+
+    it('counts gold in and out', () => {
+        expect(goldDelta(entry({ item: 'sonar', gold: 15 }))).toBe(-15)
+        expect(goldDelta(entry({ kind: 'salvage', gold: 4 }))).toBe(4)
+        expect(goldDelta(entry({ kind: 'misfire' }))).toBe(0)
+    })
+})
+

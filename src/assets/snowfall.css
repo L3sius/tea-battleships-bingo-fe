@@ -1,0 +1,71 @@
+/* CSS-only snow: each layer is a tile of flakes (radial gradients) that slides
+   down exactly one tile height per loop, so it repeats seamlessly. Three layers
+   at different sizes and speeds give a bit of depth. No JS, no per-flake DOM. */
+.snowfall {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.snow {
+    position: absolute;
+    top: calc(-1 * var(--tile));
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background-size: var(--tile) var(--tile);
+    animation: snow-fall var(--speed) linear infinite;
+    will-change: transform;
+}
+
+.snow-far {
+    --tile: 220px;
+    --speed: 38s;
+    opacity: 0.35;
+    background-image:
+        radial-gradient(circle at 20px 40px, #fff 0 1px, transparent 1.6px),
+        radial-gradient(circle at 90px 150px, #fff 0 1px, transparent 1.6px),
+        radial-gradient(circle at 160px 70px, #fff 0 1px, transparent 1.6px),
+        radial-gradient(circle at 60px 200px, #fff 0 1px, transparent 1.6px),
+        radial-gradient(circle at 190px 180px, #fff 0 1px, transparent 1.6px),
+        radial-gradient(circle at 130px 15px, #fff 0 1px, transparent 1.6px);
+}
+
+.snow-mid {
+    --tile: 320px;
+    --speed: 26s;
+    opacity: 0.45;
+    background-image:
+        radial-gradient(circle at 40px 60px, #fff 0 1.5px, transparent 2.2px),
+        radial-gradient(circle at 210px 30px, #fff 0 1.5px, transparent 2.2px),
+        radial-gradient(circle at 130px 190px, #fff 0 1.5px, transparent 2.2px),
+        radial-gradient(circle at 280px 250px, #fff 0 1.5px, transparent 2.2px),
+        radial-gradient(circle at 70px 290px, #fff 0 1.5px, transparent 2.2px);
+}
+
+.snow-near {
+    --tile: 460px;
+    --speed: 18s;
+    opacity: 0.5;
+    filter: blur(0.6px);
+    background-image:
+        radial-gradient(circle at 80px 120px, #fff 0 2.2px, transparent 3px),
+        radial-gradient(circle at 330px 60px, #fff 0 2.2px, transparent 3px),
+        radial-gradient(circle at 240px 340px, #fff 0 2.2px, transparent 3px),
+        radial-gradient(circle at 420px 260px, #fff 0 2.2px, transparent 3px);
+}
+
+@keyframes snow-fall {
+    to {
+        transform: translate3d(0, var(--tile), 0);
+    }
+}
+
+/* Falling snow is exactly the kind of motion this setting asks to drop. */
+@media (prefers-reduced-motion: reduce) {
+    .snowfall {
+        display: none;
+    }
+}

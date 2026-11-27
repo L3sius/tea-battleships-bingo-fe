@@ -43,11 +43,11 @@
 <script setup lang="ts">
 import '@/assets/dinkSetupModal.css'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
-import { BASE_URL } from '@/api/client'
+import { DINK_CONFIG_URL } from '@/api/client'
 
 const SEEN_KEY = 'bb:dink-guide-seen'
 
-const configUrl = `${BASE_URL}/config`
+const configUrl = DINK_CONFIG_URL
 const open = ref(false)
 /** true only when auto-shown on first visit: dismissable by button / ✕ only */
 const forced = ref(false)

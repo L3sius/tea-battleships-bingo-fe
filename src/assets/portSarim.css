@@ -1,0 +1,351 @@
+.port-sarim {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 24px 20px 60px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.ps-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.ps-title h1 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 26px;
+    color: var(--color-primary);
+    margin: 0;
+    letter-spacing: 0.04em;
+}
+
+.ps-tagline {
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: var(--color-fg-dim);
+}
+
+.ps-purses {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ps-purse {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-card);
+    font-size: 13px;
+}
+
+.ps-purse.mine {
+    border-color: rgba(201, 151, 42, 0.6);
+}
+
+.ps-purse-name {
+    font-family: var(--font-display);
+    font-weight: 700;
+}
+
+.ps-purse-gold {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: #f2cf5b;
+}
+
+.ps-purse-bullets {
+    font-family: var(--font-mono);
+    color: var(--color-fg-dim);
+}
+
+.ps-effect {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--color-ice-soft);
+    color: var(--color-ice);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    cursor: help;
+}
+
+.ps-effect img {
+    max-height: 16px;
+}
+
+.ps-closed,
+.ps-note {
+    margin: 0;
+    padding: 10px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-bg-alt);
+    color: var(--color-fg-dim);
+    font-size: 14px;
+}
+
+.ps-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+    gap: 16px;
+    align-items: start;
+}
+
+@media (max-width: 900px) {
+    .ps-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ── The stalls ── */
+
+.ps-shop {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+}
+
+.ps-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(160deg, var(--color-card-alt) 0%, var(--color-card) 100%);
+}
+
+.ps-item.aiming {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.ps-item-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.ps-item-icon {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ps-item-icon img {
+    max-width: 32px;
+    max-height: 32px;
+}
+
+.ps-modal-icon {
+    max-height: 28px;
+}
+
+.ps-item-name {
+    flex: 1;
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--color-fg);
+}
+
+.ps-item-price {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 13px;
+    color: #f2cf5b;
+    white-space: nowrap;
+}
+
+.ps-item-blurb {
+    flex: 1;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--color-fg-dim);
+}
+
+.ps-item-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 30px;
+}
+
+.ps-item-stock {
+    font-size: 12px;
+    color: var(--color-muted);
+}
+
+.ps-item-why {
+    font-size: 12px;
+    color: var(--color-fg-dim);
+    font-style: italic;
+    text-align: right;
+}
+
+.ps-btn {
+    padding: 6px 14px;
+    border: 1px solid var(--color-primary);
+    border-radius: var(--radius);
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.ps-btn:hover {
+    background: rgba(201, 151, 42, 0.28);
+}
+
+.ps-btn.ghost {
+    border-color: var(--color-border);
+    background: transparent;
+    color: var(--color-fg-dim);
+}
+
+.ps-btn.small {
+    padding: 3px 10px;
+    font-size: 12px;
+}
+
+/* ── The side column ── */
+
+.ps-side {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ps-board,
+.ps-earn,
+.ps-ledger {
+    padding: 14px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-alt);
+}
+
+/* The board sizes its cells from these, as the home page's centre column does. */
+.ps-board {
+    --cell: 34px;
+    --label-col: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.ps-board-caption {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    width: 100%;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.ps-board-hint {
+    flex: 1;
+    font-family: var(--font-sans);
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--color-fg-dim);
+}
+
+.ps-earn h3,
+.ps-ledger h3 {
+    margin: 0 0 8px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--color-primary);
+}
+
+.ps-earn ul {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--color-fg);
+}
+
+.ps-earn-note {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: var(--color-muted);
+}
+
+.ps-ledger ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 420px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ps-ledger-empty {
+    margin: 0;
+    font-size: 13px;
+    color: var(--color-muted);
+}
+
+.ps-ledger-line {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: baseline;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.ps-ledger-time {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--color-muted);
+    white-space: nowrap;
+}
+
+.ps-ledger-text {
+    color: var(--color-fg-dim);
+}
+
+.ps-ledger-gold {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 12px;
+}
+
+.ps-ledger-gold.in {
+    color: #f2cf5b;
+}
+
+.ps-ledger-gold.out {
+    color: var(--color-muted);
+}

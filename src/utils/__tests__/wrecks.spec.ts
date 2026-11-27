@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { ShipStatusShip, ShipStatusTeam } from '@/api/types'
+import type { Fleet, FleetShip } from '@/utils/gameModel'
 import { shipDisplayName, wreckOf } from '@/utils/wrecks'
 
-const ship = (over: Partial<ShipStatusShip>): ShipStatusShip => ({
+const ship = (over: Partial<FleetShip>): FleetShip => ({
     key: 'destroyer_1',
     displayName: 'Destroyer',
     length: 3,
@@ -38,16 +38,15 @@ describe('wreckOf', () => {
     })
 
     it('falls back to no art when the hull has none', () => {
-        expect(wreckOf(ship({ image: undefined, cells: ['A1', 'A2', 'A3'] }))?.image).toBeNull()
+        expect(wreckOf(ship({ image: null, cells: ['A1', 'A2', 'A3'] }))?.image).toBeNull()
     })
 })
 
 describe('shipDisplayName', () => {
-    const fleets: ShipStatusTeam[] = [
+    const fleets: Fleet[] = [
         {
             teamId: 2,
             teamName: 'Chickens',
-            locked: true,
             fleetDestroyed: false,
             ships: [ship({ key: 'cargo_ship_1', displayName: 'Cargo ship', length: 7 })],
         },
