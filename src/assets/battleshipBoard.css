@@ -252,8 +252,8 @@
     max-width: 260px;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 5px;
+    align-items: stretch;
+    gap: 6px;
     padding: 8px 11px;
     border-radius: var(--radius);
     background: var(--color-bg-deep);
@@ -267,8 +267,15 @@
     transform: translate(-50%, 0);
 }
 
+/* Coordinate and status on one line. */
+.tile-hover-tip-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
 .tile-hover-tip-coord {
-    align-self: center;
+    flex-shrink: 0;
     font-family: var(--font-mono);
     font-weight: 700;
     font-size: 11px;
@@ -278,11 +285,52 @@
     color: var(--color-bg);
 }
 
-.tile-hover-tip-desc {
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.4;
+.tile-hover-tip-status {
+    flex: 1;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
     color: var(--color-fg);
+}
+
+.tile-hover-tip-status.hit {
+    color: var(--color-hit);
+}
+
+.tile-hover-tip-status.sunk {
+    color: #ff6a5c;
+}
+
+.tile-hover-tip-status.miss {
+    color: var(--color-miss);
+}
+
+.tile-hover-tip-status.own {
+    color: var(--color-primary);
+}
+
+/* One Port Sarim effect per row, behind its item icon. */
+.tile-hover-tip-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--color-fg);
+}
+
+.tile-hover-tip-row img {
+    flex-shrink: 0;
+    max-width: 20px;
+    max-height: 20px;
+}
+
+.tile-hover-tip-hint {
+    margin: 0;
+    padding-top: 5px;
+    border-top: 1px solid var(--color-border);
+    font-size: 12px;
+    color: var(--color-fg-dim);
 }
 
 .sunk-ship-reveal {

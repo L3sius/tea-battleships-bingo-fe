@@ -101,8 +101,15 @@
 
         <Teleport to="body">
             <div v-if="tip" class="tile-hover-tip" :class="{ below: tip.below }" :style="tip.style">
-                <span class="tile-hover-tip-coord">{{ tip.coord }}</span>
-                <p class="tile-hover-tip-desc">{{ tip.text }}</p>
+                <div class="tile-hover-tip-head">
+                    <span class="tile-hover-tip-coord">{{ tip.coord }}</span>
+                    <span class="tile-hover-tip-status" :class="tip.card.tone">{{ tip.card.status }}</span>
+                </div>
+                <div v-for="row in tip.card.rows" :key="row.text" class="tile-hover-tip-row">
+                    <ItemIcon v-if="row.icon" :src="row.icon" alt="" />
+                    <span>{{ row.text }}</span>
+                </div>
+                <p v-if="tip.card.hint" class="tile-hover-tip-hint">{{ tip.card.hint }}</p>
             </div>
         </Teleport>
     </div>
@@ -120,6 +127,7 @@ import { hullAt, shipImageSrc, wreckOf, type Wreck } from '@/utils/wrecks'
 import { attackTypeForSeed, type AttackType } from '@/utils/attackTypes'
 import { teamColor } from '@/utils/teamColors'
 import { ITEM_INFO, type BoardAim, type SonarReading } from '@/utils/portSarim'
+import { cellTip, plainTip, type CellTip } from '@/utils/cellTip'
 import ItemIcon from './ItemIcon.vue'
 import CannonShot from './CannonShot.vue'
 import NukeDrop from './NukeDrop.vue'
@@ -398,56 +406,46 @@ function closeModal() {
 
 // ── Hover ──
 
-const tip = ref<{ coord: string; text: string; below: boolean; style: Record<string, string> } | null>(null)
+const tip = ref<{ coord: string; card: CellTip; below: boolean; style: Record<string, string> } | null>(null)
 
-function attackerName() {
-    return props.teams.find((t) => t.id === attackerId.value)?.name ?? 'The enemy'
-}
+const formatTime = (iso: string) => timeFormat.format(new Date(iso))
 
-function cellText(coord: string): string | null {
+function cellCard(cell: Cell): CellTip {
+    const coord = cell.coord
     const problem = preview.value?.problem
-    if (problem && preview.value?.cells.has(coord)) return problem
-    if (props.aim) return props.aim.label
-    if (selectedShip.value) return `Place the ${selectedShip.value.name} here`
-    if (isHidden(coord)) return 'Shot incoming…'
-    const lines = [baseText(coord)]
-    const until = shieldUntil.value.get(coord)
-    if (until) lines.push(`Shielded until ${timeFormat.format(new Date(until))}.`)
-    const sonar = sonarAt.value.get(coord)
-    if (sonar) lines.push(`Sonar: ${sonar.count} ship ${sonar.count === 1 ? 'cell' : 'cells'} in the ${sonar.cells.length} cells around here.`)
-    return lines.join(' ')
-}
-
-function baseText(coord: string): string {
+    if (problem && preview.value?.cells.has(coord)) return plainTip(problem)
+    if (props.aim) return plainTip(props.aim.label)
+    if (selectedShip.value) return plainTip(`Place the ${selectedShip.value.name} here`)
+    if (isHidden(coord)) return plainTip('Shot incoming…')
     const shot = shotAt.value.get(coord)
     const own = ownShipAt.value.get(coord)
-    if (own) {
-        const status = sunkKeys.value.has(own.key) ? 'sunk' : shot ? 'hit here' : 'afloat'
-        return `Your ${own.name}: ${status}${props.canPlace ? '. Click to move it.' : ''}`
-    }
     const decoy = ownDecoyAt.value.get(coord)
-    if (decoy) {
-        if (decoy.revealed) return 'Your decoy buoy, hit and revealed'
-        return decoy.hit ? 'Your decoy buoy: the enemy thinks it hit a ship' : 'Your decoy buoy: only your team knows'
-    }
-    const by = props.ownShips ? 'The enemy' : attackerName()
-    if (shot?.result === 'sunk') {
-        const name = props.fleet.find((s) => s.key === shot.sunkShipKey)?.displayName ?? 'ship'
-        return `${by} sank ${ownerName.value}’s ${name}`
-    }
-    if (shot?.result === 'hit') return `${by} hit a ship here`
-    if (shot?.result === 'decoy') return `${by} hit a decoy buoy here`
-    if (shot?.result === 'miss') return `${by} missed here`
-    if (hullCells.value.has(coord)) return 'Part of a sunk ship'
-    if (shieldUntil.value.has(coord)) return 'Frozen over'
-    if (props.canFire) return 'Not fired at yet. Click to aim here.'
-    return props.ownShips ? 'Open water' : 'Not fired at yet'
+    const sonar = sonarAt.value.get(coord)
+    const until = shieldUntil.value.get(coord)
+    return cellTip(
+        {
+            shot: shot
+                ? {
+                      result: shot.result,
+                      sunkShipName: props.fleet.find((s) => s.key === shot.sunkShipKey)?.displayName ?? null,
+                  }
+                : null,
+            own: own ? { name: own.name, sunk: sunkKeys.value.has(own.key) } : null,
+            decoy: decoy ? { hit: decoy.hit, revealed: decoy.revealed } : null,
+            wreck: hullCells.value.has(coord),
+            shieldUntil: until ?? null,
+            sonar: sonar ? { count: sonar.count, cells: sonar.cells.length } : null,
+            ownBoard: !!props.ownShips,
+            canFire: isTargetable(cell),
+            canMove: !!props.canPlace && !!own,
+        },
+        formatTime,
+    )
 }
 
 function onCellHover(e: MouseEvent, cell: Cell) {
     hovered.value = cell.playable ? cell.coord : null
-    const text = cell.playable ? cellText(cell.coord) : null
-    if (!text) {
+    if (!cell.playable) {
         tip.value = null
         return
     }
@@ -458,7 +456,7 @@ function onCellHover(e: MouseEvent, cell: Cell) {
     const x = Math.min(Math.max(r.left + r.width / 2, 138), window.innerWidth - 138)
     tip.value = {
         coord: cell.coord,
-        text,
+        card: cellCard(cell),
         below,
         style: { left: `${Math.round(x)}px`, top: `${Math.round(below ? r.bottom + 8 : r.top - 8)}px` },
     }
