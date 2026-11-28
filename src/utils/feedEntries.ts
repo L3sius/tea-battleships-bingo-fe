@@ -80,6 +80,32 @@ export function rewardText(c: Pick<CompletedTask, 'bullets' | 'plundered'>): str
     return kept ? `${kept}, ${c.plundered} plundered` : 'plundered'
 }
 
+/**
+ * The same event in as few words as fit one feed line: what happened, and
+ * (for a drop) where, which the feed shows dimmer instead of joining them with
+ * punctuation. The icon already says what kind of event it is; the full
+ * sentence from describe() stays for the tooltip and the unfolded row.
+ */
+export function compactLine(o: Observation): { what: string; where: string | null } {
+    switch (o.kind) {
+        case 'loot':
+            return { what: itemsText(o.items), where: o.source }
+        case 'clue':
+            return { what: `${o.tier} casket`, where: null }
+        case 'kill_count':
+            // An agility lap comes as a kill count with the course as the boss.
+            return { what: o.lap ? `${o.boss} lap` : `${o.boss} kill`, where: null }
+        case 'slayer':
+            return { what: `${o.task} slayer task`, where: null }
+        case 'pet':
+            return { what: `pet: ${o.name}!`, where: null }
+        case 'combat_achievement':
+            return { what: `CA: ${o.task}`, where: null }
+        case 'death':
+            return { what: o.killer ? `killed by ${o.killer}` : 'died', where: null }
+    }
+}
+
 export function feedEntries(activity: ActivityItem[], completions: TeamCompletion[]): FeedEntry[] {
     const entries: FeedEntry[] = [
         ...activity.map((item) => ({

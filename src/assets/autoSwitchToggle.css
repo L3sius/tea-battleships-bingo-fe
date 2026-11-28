@@ -3,9 +3,10 @@
     align-items: center;
     gap: 7px;
     flex-shrink: 0;
-    font-family: var(--font-display);
+    font-family: var(--font-menu);
+    font-weight: 700;
     font-size: 12px;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--color-muted);
     background: transparent;

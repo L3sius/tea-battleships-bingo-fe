@@ -2,6 +2,9 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    /* Keep the scrollbar's room even when the list is short, so picking a
+       short category doesn't make the cards and chips jump wider. */
+    scrollbar-gutter: stable;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -33,13 +36,55 @@
 }
 
 .task-row {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 5px;
     padding: 9px 11px;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     background: var(--color-bg-alt);
+    overflow: hidden;
+}
+
+/* Progress: frost creeping across the row from the left, with a bright edge
+   where it stops. --fill is set on rows that have started (.filled). */
+.task-row.filled::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--fill, 0%);
+    background: linear-gradient(90deg, rgba(var(--color-primary-rgb), 0.04), rgba(var(--color-primary-rgb), 0.16));
+    border-right: 1px solid rgba(var(--color-primary-rgb), 0.5);
+    pointer-events: none;
+    transition: width 0.4s ease;
+}
+
+/* Above the frost (the icon is positioned already). */
+.task-row-head {
+    position: relative;
+}
+
+/* Half done or more: a glowing edge and a "Close" tag. */
+.task-row.close {
+    border-color: rgba(var(--color-primary-rgb), 0.55);
+    box-shadow: 0 0 12px rgba(var(--color-primary-rgb), 0.12);
+}
+
+.task-row-close {
+    margin-left: 7px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--color-primary);
+    color: var(--color-bg-deep);
+    font-family: var(--font-menu);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    vertical-align: 2px;
 }
 
 .task-row.completed {
@@ -49,7 +94,7 @@
 /* The row whose card is open, and a hint that rows have more to show. */
 .task-row:hover,
 .task-row.active {
-    border-color: rgba(201, 151, 42, 0.5);
+    border-color: rgba(var(--color-primary-rgb), 0.5);
 }
 
 .task-row.completed:hover,
@@ -113,7 +158,7 @@
 }
 
 .task-row.pinned:not(:hover):not(.active) {
-    border-color: rgba(201, 151, 42, 0.35);
+    border-color: rgba(var(--color-primary-rgb), 0.35);
 }
 
 .task-row-count {
@@ -153,9 +198,10 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: var(--radius);
-    background: radial-gradient(circle, rgba(201, 151, 42, 0.12) 0%, rgba(0, 0, 0, 0.35) 75%);
-    border: 1px solid rgba(201, 151, 42, 0.25);
+    /* Round, like a coin or a token. */
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(var(--color-primary-rgb), 0.12) 0%, rgba(0, 0, 0, 0.35) 75%);
+    border: 1px solid rgba(var(--color-primary-rgb), 0.25);
 }
 
 .task-icon img {
@@ -182,7 +228,7 @@
     flex-direction: column;
     gap: 10px;
     padding: 12px 14px;
-    border: 1px solid rgba(201, 151, 42, 0.45);
+    border: 1px solid rgba(var(--color-primary-rgb), 0.45);
     border-radius: var(--radius);
     background: #090f1a;
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
@@ -197,20 +243,79 @@
     gap: 12px;
 }
 
+/* The task's icon inside its progress ring, with the count on a badge. */
+.task-card-ring {
+    position: relative;
+    flex-shrink: 0;
+    width: 64px;
+    height: 64px;
+    display: grid;
+    place-items: center;
+}
+
+.task-card-ring.no-icon {
+    width: 0;
+}
+
+.task-card-ring svg {
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg);
+}
+
+.task-card-ring-track {
+    fill: rgba(0, 0, 0, 0.35);
+    stroke: var(--color-border);
+    stroke-width: 5;
+}
+
+.task-card-ring-fill {
+    fill: none;
+    stroke: var(--color-progress);
+    stroke-width: 5;
+    stroke-linecap: round;
+    transition: stroke-dasharray 0.4s ease;
+}
+
+.task-card-ring-fill.close {
+    stroke: var(--color-complete);
+}
+
 .task-card-head .task-icon {
     position: static;
-    flex-shrink: 0;
-    width: 48px;
-    height: 48px;
+    width: 44px;
+    height: 44px;
 }
 
 .task-card-head .task-icon img {
-    max-width: 40px;
-    max-height: 40px;
+    max-width: 36px;
+    max-height: 36px;
+}
+
+.task-card-ring-count {
+    position: absolute;
+    right: -6px;
+    bottom: -4px;
+    padding: 1px 6px;
+    border: 1px solid rgba(var(--color-primary-rgb), 0.45);
+    border-radius: 999px;
+    background: #090f1a;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--color-primary);
+}
+
+.task-card-title {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
 }
 
 .task-card-name {
     font-family: var(--font-display);
+    text-transform: uppercase;
     font-size: 16px;
     font-weight: 700;
     color: var(--color-primary);
@@ -279,7 +384,8 @@ ol.task-card-riddles {
 .task-card-desc {
     margin: 0;
     font-size: 13px;
-    line-height: 1.45;
+    font-weight: 600;
+    line-height: 1.4;
     color: var(--color-fg);
 }
 
@@ -305,21 +411,64 @@ ol.task-card-riddles {
     color: var(--color-fg-dim);
 }
 
+/* The parts as chips that wrap; a part made of several items takes a full row. */
 .task-card-parts {
     list-style: none;
     margin: 0;
     padding: 0;
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    flex-wrap: wrap;
+    gap: 5px;
 }
 
 .task-card-part {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 9px;
-    font-size: 12px;
+    gap: 6px;
+    max-width: 100%;
+    padding: 2px 9px 2px 3px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-bg-alt);
+    font-size: 11px;
     color: var(--color-fg-dim);
+}
+
+.task-card-part.got {
+    border-color: rgba(93, 207, 184, 0.6);
+    background: rgba(93, 207, 184, 0.1);
+}
+
+/* Inside a chip: a small round icon, greyed until you have one. */
+.task-card-part:not(.compound) .task-card-slot,
+.task-card-part.got:not(.compound) .task-card-slot {
+    width: 20px;
+    height: 20px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.35);
+}
+
+.task-card-part:not(.compound) .task-card-slot .task-icon img {
+    max-width: 17px;
+    max-height: 17px;
+}
+
+.task-card-part:not(.compound):not(.got) .task-card-slot .task-icon img {
+    filter: grayscale(1) brightness(0.65);
+}
+
+.task-card-part:not(.compound) .task-card-part-count {
+    margin-left: -2px;
+}
+
+.task-card-part.compound {
+    flex-basis: 100%;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 5px 9px 5px 5px;
+    border-radius: var(--radius-lg);
+    font-size: 12px;
 }
 
 /* Inventory slot: what's still missing is greyed out, like an item you don't have yet. */
@@ -367,7 +516,7 @@ ol.task-card-riddles {
 }
 
 .task-card-part-item.picked {
-    background: rgba(201, 151, 42, 0.16);
+    background: rgba(var(--color-primary-rgb), 0.16);
 }
 
 .task-card-part-item .task-icon {
@@ -395,8 +544,8 @@ ol.task-card-riddles {
 }
 
 .task-card-part.got .task-card-slot {
-    background: radial-gradient(circle, rgba(201, 151, 42, 0.16) 0%, rgba(0, 0, 0, 0.35) 75%);
-    border-color: rgba(201, 151, 42, 0.35);
+    background: radial-gradient(circle, rgba(var(--color-primary-rgb), 0.16) 0%, rgba(0, 0, 0, 0.35) 75%);
+    border-color: rgba(var(--color-primary-rgb), 0.35);
 }
 
 .task-card-glyph {
@@ -434,37 +583,113 @@ ol.task-card-riddles {
 }
 
 .task-category {
-    padding: 2px 8px;
+    padding: 3px 9px;
     border: 1px solid var(--color-border);
     border-radius: 999px;
     background: transparent;
-    font-family: var(--font-sans);
+    font-family: var(--font-menu);
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
     color: var(--color-fg-dim);
     cursor: pointer;
 }
 
 .task-category:hover {
-    border-color: rgba(201, 151, 42, 0.5);
+    border-color: rgba(var(--color-primary-rgb), 0.5);
 }
 
 .task-category[aria-pressed='true'] {
     border-color: var(--color-primary);
-    background: rgba(201, 151, 42, 0.16);
+    background: rgba(var(--color-primary-rgb), 0.16);
     color: var(--color-fg);
 }
 
 .task-category-count {
     margin-left: 2px;
     font-family: var(--font-mono);
-    font-weight: 400;
+    font-weight: 600;
+    letter-spacing: 0;
     color: var(--color-fg-dim);
 }
 
-/* The team picker sits flush with the list. */
-.task-list-teams {
-    padding: 0 0 8px;
+/* Team picker: a card per team, side by side, each a little scoreboard. */
+.task-team-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 8px;
+    padding-bottom: 4px;
+}
+
+.task-team-card {
+    --chip-color: var(--color-primary);
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    padding: 7px 9px 8px;
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--chip-color);
+    border-radius: var(--radius);
+    background: transparent;
+    text-align: left;
+    color: var(--color-fg-dim);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.task-team-card:hover {
+    border-color: color-mix(in srgb, var(--chip-color) 55%, var(--color-border));
+    border-left-color: var(--chip-color);
+}
+
+.task-team-card[aria-pressed='true'] {
+    border-color: var(--chip-color);
+    background: color-mix(in srgb, var(--chip-color) 14%, transparent);
+    color: var(--color-fg);
+}
+
+.task-team-name {
+    font-family: var(--font-menu);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+}
+
+.task-team-you {
+    margin-left: 6px;
+    padding: 0 4px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--chip-color) 30%, transparent);
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    vertical-align: 1px;
+}
+
+.task-team-progress {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-fg-dim);
+}
+
+.task-team-track {
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+}
+
+.task-team-fill {
+    display: block;
+    height: 100%;
+    background: var(--chip-color);
+    transition: width 0.3s;
 }
 
 /* A tally on a part that isn't finished (or can't be, in an any-mix task) stays quiet. */

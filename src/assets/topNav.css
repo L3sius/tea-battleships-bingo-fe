@@ -9,6 +9,10 @@
     grid-template-columns: 1fr auto 1fr;
     align-items: stretch;
     gap: 16px;
+    /* The height the old 52px logo gave the bar; the text title alone would shrink it
+       and push the frost fringe into the page headings below. */
+    min-height: 68px;
+    box-sizing: border-box;
     padding: 0 20px;
     background: var(--color-bg-deep);
     border-bottom: 1px solid var(--color-border);
@@ -28,35 +32,44 @@
     gap: 12px;
 }
 
-/* Icicles hanging off the bar's bottom edge. */
+/* Rime crust on the bar's bottom edge: fine frost grains and a faint icy glow
+   inside the bar (::before), and a jagged frost fringe hanging below it (::after).
+   Both tiles are 300px wide and seamless; regenerate them together if they change. */
+.top-nav::before,
 .top-nav::after {
     content: '';
     position: absolute;
     left: 0;
     right: 0;
-    top: 100%;
-    height: 12px;
-    z-index: 10;
+    height: 16px;
     pointer-events: none;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='12' viewBox='0 0 120 12'%3E%3Cdefs%3E%3ClinearGradient id='i' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23cdeeff' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='%23cdeeff' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23i)' d='M0 0h120v1.5H0zM6 1l2 8 2-8zM19 1l1.5 5 1.5-5zM33 1l2.5 11 2.5-11zM50 1l1.5 4 1.5-4zM61 1l2 7 2-7zM79 1l2 9.5 2-9.5zM95 1l1.5 5 1.5-5zM107 1l2 7.5 2-7.5z'/%3E%3C/svg%3E") repeat-x;
 }
 
-/* The Battleships logo with this edition's name beside it. */
-.top-nav-lockup {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+.top-nav::before {
+    bottom: 0;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='16' viewBox='0 0 300 16'%3E%3Cg fill='%23e8f6ff'%3E%3Ccircle cx='202.1' cy='15.6' r='0.59' opacity='0.52'/%3E%3Ccircle cx='126.9' cy='1.2' r='0.94' opacity='0.71'/%3E%3Ccircle cx='125.1' cy='14' r='0.45' opacity='0.39'/%3E%3Ccircle cx='291.4' cy='6.6' r='0.52' opacity='0.81'/%3E%3Ccircle cx='37.4' cy='12.6' r='0.57' opacity='0.61'/%3E%3Ccircle cx='24.3' cy='15.7' r='0.62' opacity='0.64'/%3E%3Ccircle cx='144.2' cy='11.9' r='1.20' opacity='0.30'/%3E%3Ccircle cx='94.7' cy='13.9' r='0.40' opacity='0.25'/%3E%3Ccircle cx='28.2' cy='13.9' r='0.59' opacity='0.80'/%3E%3Ccircle cx='228.7' cy='7.4' r='0.75' opacity='0.76'/%3E%3Ccircle cx='239.7' cy='2.2' r='0.93' opacity='0.59'/%3E%3Ccircle cx='122.3' cy='14.5' r='0.80' opacity='0.55'/%3E%3Ccircle cx='216.1' cy='11.7' r='0.93' opacity='0.63'/%3E%3Ccircle cx='264.6' cy='8.5' r='1.08' opacity='0.84'/%3E%3Ccircle cx='146.1' cy='13.6' r='1.17' opacity='0.84'/%3E%3Ccircle cx='24.6' cy='14.4' r='0.67' opacity='0.78'/%3E%3Ccircle cx='220.9' cy='9' r='1.16' opacity='0.72'/%3E%3Ccircle cx='72' cy='15.5' r='1.04' opacity='0.31'/%3E%3Ccircle cx='239.5' cy='3.6' r='0.91' opacity='0.68'/%3E%3Ccircle cx='133' cy='12.2' r='1.10' opacity='0.59'/%3E%3Ccircle cx='81.6' cy='4.9' r='0.95' opacity='0.51'/%3E%3Ccircle cx='56.9' cy='14.1' r='0.87' opacity='0.39'/%3E%3Ccircle cx='246' cy='4.1' r='0.67' opacity='0.66'/%3E%3Ccircle cx='35.5' cy='4.8' r='0.65' opacity='0.80'/%3E%3Ccircle cx='40.3' cy='16' r='0.72' opacity='0.26'/%3E%3Ccircle cx='268.6' cy='9.3' r='0.54' opacity='0.38'/%3E%3Ccircle cx='209.6' cy='2.7' r='0.54' opacity='0.32'/%3E%3Ccircle cx='5.7' cy='10.6' r='1.05' opacity='0.60'/%3E%3Ccircle cx='39.2' cy='8' r='0.67' opacity='0.68'/%3E%3Ccircle cx='164.3' cy='2.4' r='0.87' opacity='0.72'/%3E%3Ccircle cx='219.6' cy='9.1' r='0.88' opacity='0.31'/%3E%3Ccircle cx='183.8' cy='16' r='0.58' opacity='0.60'/%3E%3Ccircle cx='67.5' cy='15.3' r='0.90' opacity='0.63'/%3E%3Ccircle cx='72.4' cy='6.5' r='1.12' opacity='0.28'/%3E%3Ccircle cx='122.2' cy='9.4' r='1.03' opacity='0.65'/%3E%3Ccircle cx='32.2' cy='6.7' r='1.14' opacity='0.55'/%3E%3Ccircle cx='127.6' cy='6.2' r='1.09' opacity='0.72'/%3E%3Ccircle cx='271.5' cy='8.6' r='1.09' opacity='0.36'/%3E%3Ccircle cx='47.1' cy='8.7' r='0.50' opacity='0.82'/%3E%3Ccircle cx='17.8' cy='2.5' r='0.46' opacity='0.41'/%3E%3Ccircle cx='260.2' cy='2.9' r='1.17' opacity='0.42'/%3E%3Ccircle cx='9.9' cy='15.6' r='0.78' opacity='0.59'/%3E%3Ccircle cx='97.3' cy='15.8' r='0.78' opacity='0.39'/%3E%3Ccircle cx='14.2' cy='16' r='0.47' opacity='0.63'/%3E%3Ccircle cx='241.8' cy='13.2' r='0.98' opacity='0.56'/%3E%3Ccircle cx='116.6' cy='9.1' r='0.89' opacity='0.83'/%3E%3Ccircle cx='287.7' cy='7.5' r='0.97' opacity='0.61'/%3E%3Ccircle cx='52' cy='6.8' r='0.45' opacity='0.69'/%3E%3Ccircle cx='129.5' cy='10.3' r='0.84' opacity='0.48'/%3E%3Ccircle cx='37.3' cy='12.8' r='0.45' opacity='0.30'/%3E%3Ccircle cx='103.7' cy='14.5' r='0.56' opacity='0.63'/%3E%3Ccircle cx='16.5' cy='15.8' r='0.40' opacity='0.75'/%3E%3Ccircle cx='14.2' cy='5' r='1.01' opacity='0.44'/%3E%3Ccircle cx='271.6' cy='14' r='1.04' opacity='0.26'/%3E%3Ccircle cx='62.2' cy='1.2' r='0.91' opacity='0.51'/%3E%3Ccircle cx='52.5' cy='16' r='1.00' opacity='0.70'/%3E%3Ccircle cx='256.5' cy='15.3' r='1.05' opacity='0.44'/%3E%3Ccircle cx='90.1' cy='13.3' r='0.60' opacity='0.78'/%3E%3Ccircle cx='203.1' cy='5' r='0.80' opacity='0.77'/%3E%3Ccircle cx='243.3' cy='6.3' r='1.01' opacity='0.83'/%3E%3Ccircle cx='86' cy='9.3' r='0.97' opacity='0.44'/%3E%3Ccircle cx='49.6' cy='5.1' r='1.08' opacity='0.65'/%3E%3Ccircle cx='140.1' cy='6.4' r='1.04' opacity='0.75'/%3E%3Ccircle cx='70.1' cy='16' r='0.56' opacity='0.26'/%3E%3Ccircle cx='242.9' cy='11.5' r='0.90' opacity='0.76'/%3E%3Ccircle cx='243.4' cy='5.1' r='0.57' opacity='0.59'/%3E%3Ccircle cx='116' cy='13.3' r='0.83' opacity='0.70'/%3E%3Ccircle cx='115.4' cy='12.5' r='0.80' opacity='0.40'/%3E%3Ccircle cx='231' cy='9.1' r='0.64' opacity='0.40'/%3E%3Ccircle cx='165.4' cy='10.9' r='1.15' opacity='0.59'/%3E%3C/g%3E%3C/svg%3E") repeat-x,
+        linear-gradient(180deg, transparent, rgba(205, 238, 255, 0.16));
 }
 
-.top-nav-edition {
+.top-nav::after {
+    top: 100%;
+    z-index: 10;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='16' viewBox='0 0 300 16'%3E%3Crect width='300' height='1.5' fill='%23e8f6ff' opacity='.8'/%3E%3Cpath d='M0 0L2 0.5L3 13.4L4.1 0.5L5.9 0.5L7 2.9L8.1 0.5L12.1 0.5L13.5 2.9L15 0.5L18.5 0.5L19.6 1.8L20.7 0.5L24.6 0.5L26 1.2L27.4 0.5L30.3 0.5L31.2 3.8L32.1 0.5L35.1 0.5L36.5 3.4L37.9 0.5L41.2 0.5L42.3 4.2L43.5 0.5L45.8 0.5L46.7 2.2L47.6 0.5L49.8 0.5L51.5 2L53.2 0.5L56.4 0.5L57.2 4.1L58 0.5L60.1 0.5L61.3 2.8L62.5 0.5L64.2 0.5L65.3 1.2L66.5 0.5L68.8 0.5L70.1 4.2L71.4 0.5L73 0.5L74.1 2L75.3 0.5L78 0.5L79.3 2.9L80.7 0.5L82.6 0.5L84.2 2.6L85.8 0.5L89.4 0.5L90.6 2.8L91.9 0.5L95.6 0.5L97.1 2.4L98.6 0.5L100.6 0.5L101.6 2.2L102.7 0.5L105.3 0.5L106.2 4.1L107 0.5L111.3 0.5L112.2 9.3L113.1 0.5L114.4 0.5L115.8 1.8L117.2 0.5L118.8 0.5L119.6 3.1L120.5 0.5L125.2 0.5L126.8 4.1L128.5 0.5L133.1 0.5L133.9 2L134.6 0.5L136.6 0.5L138 6L139.4 0.5L141.3 0.5L142.7 2.7L144.2 0.5L146.1 0.5L147.2 1.8L148.4 0.5L152.9 0.5L153.7 9.9L154.4 0.5L159.1 0.5L159.9 4.2L160.6 0.5L165.2 0.5L166.6 4.4L167.9 0.5L171.6 0.5L172.5 1.8L173.5 0.5L176.8 0.5L178.2 12.2L179.7 0.5L183.5 0.5L184.4 1.1L185.2 0.5L189.9 0.5L191.6 11.5L193.2 0.5L194.4 0.5L196.1 4L197.8 0.5L202.7 0.5L203.7 2.5L204.7 0.5L208.6 0.5L209.5 2.4L210.5 0.5L213.2 0.5L214.3 3L215.4 0.5L218.8 0.5L220.3 2.2L221.8 0.5L224.5 0.5L226.2 2.1L228 0.5L232.9 0.5L234.6 4.1L236.3 0.5L238.1 0.5L239.3 1.5L240.6 0.5L243.8 0.5L245 4.3L246.3 0.5L248 0.5L249.4 1.6L250.8 0.5L253.9 0.5L255.4 2.8L256.9 0.5L259.4 0.5L260.4 1.1L261.5 0.5L264.6 0.5L265.7 3.5L266.7 0.5L268.7 0.5L269.5 2.5L270.3 0.5L274.4 0.5L276.1 4.2L277.7 0.5L281.5 0.5L283 1.1L284.5 0.5L287.9 0.5L288.7 4.1L289.5 0.5L291 0.5L291.8 6.9L292.7 0.5L293.7 0.5L294.6 4.3L295.6 0.5L300 0Z' fill='%23e8f6ff' opacity='.85'/%3E%3C/svg%3E") repeat-x;
+}
+
+/* The event's name as icy lettering, in place of the old raster logo. */
+.top-nav-title {
     display: flex;
-    flex-direction: column;
-    font-family: var(--font-display);
+    align-items: baseline;
+    column-gap: 0.4em;
+    font-family: var(--font-title);
     font-weight: 900;
-    font-size: clamp(12px, 1.25vw, 16px);
-    line-height: 1;
-    letter-spacing: 0.16em;
+    font-size: 24px;
+    line-height: 1.1;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
+    white-space: nowrap;
     background: linear-gradient(180deg, #ffffff 0%, #cdeeff 45%, #6fb7e0 100%);
     -webkit-background-clip: text;
     background-clip: text;
@@ -64,11 +77,12 @@
     filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.8)) drop-shadow(0 0 6px rgba(140, 205, 255, 0.35));
 }
 
-.top-nav-logo {
-    display: block;
-    height: clamp(34px, 4.4vw, 52px);
-    width: auto;
-    object-fit: contain;
+/* The one-line title needs ~1550px of bar; below 1600 stack the two names. */
+@media (max-width: 1600px) {
+    .top-nav-title {
+        flex-direction: column;
+        font-size: clamp(14px, 1.5vw, 19px);
+    }
 }
 
 .top-nav-divider {
@@ -116,39 +130,60 @@
     position: relative;
     display: flex;
     align-items: center;
-    font-family: var(--font-display);
+    font-family: var(--font-menu);
+    font-weight: 700;
     font-size: 14px;
-    letter-spacing: 0.09em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--color-muted);
     text-decoration: none;
     padding: 14px 16px 12px;
     white-space: nowrap;
-    transition: color 0.15s;
-}
-
-.nav-link::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 16px;
-    right: 16px;
-    height: 2px;
-    background: var(--color-primary);
-    transform: scaleX(0);
-    transition: transform 0.2s ease;
+    transition: color 0.2s, text-shadow 0.2s;
 }
 
 .nav-link:hover {
     color: var(--color-fg);
 }
 
+/* The open page glows like a lantern. No underline: down at the bar's edge it
+   got lost in the rime crust. */
 .nav-link.active {
-    color: var(--color-primary);
+    color: var(--color-primary-light);
+    text-shadow: 0 0 2px rgba(var(--color-primary-rgb), 0.9), 0 0 10px rgba(var(--color-primary-rgb), 0.75), 0 0 22px rgba(var(--color-primary-rgb), 0.35);
 }
 
-.nav-link.active::after {
-    transform: scaleX(1);
+/* Between the stacked layout and a roomy screen, the bar holds everything but is
+   ~80px short at the narrow end, which clipped the section links. Tighten the
+   spacing instead of dropping anything. */
+@media (min-width: 1181px) and (max-width: 1600px) {
+    .top-nav {
+        gap: 12px;
+    }
+
+    .top-nav-links {
+        gap: 2px;
+    }
+
+    .nav-link {
+        padding-left: 8px;
+        padding-right: 8px;
+        letter-spacing: 0.1em;
+    }
+
+    .top-nav-aside {
+        gap: 8px;
+    }
+
+    .top-nav-aside .auto-switch,
+    .top-nav-aside .dink-setup-trigger,
+    .top-nav-aside .team-login-btn {
+        letter-spacing: 0.06em;
+    }
+
+    .top-nav-aside .sound-slider {
+        width: 52px;
+    }
 }
 
 /* Once the page stacks (homeView.css), the nav row is too tight for the links
@@ -169,10 +204,87 @@
 
 @media (max-width: 640px) {
     .top-nav {
-        grid-template-columns: auto 1fr auto;
+        /* Two columns: the links are hidden here, so a third would only add an empty gap. */
+        grid-template-columns: auto 1fr;
+        gap: 10px;
+        padding: 0 12px;
     }
 
     .top-nav-stats {
         display: none;
+    }
+
+    /* It only separated the title from the counters, which are gone here. */
+    .top-nav-divider {
+        display: none;
+    }
+
+    /* The controls were ~160px wider than a phone and scrolled the whole page
+       sideways. Two-word labels stack like the title does, and everything tightens.
+       If a very narrow phone still can't fit them, they wrap to a second row. */
+    .top-nav-aside {
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 6px 0;
+    }
+
+    .top-nav-aside .team-login-btn,
+    .top-nav-aside .dink-setup-trigger {
+        white-space: normal;
+        width: min-content;
+        padding: 5px 8px;
+        font-size: 11px;
+        line-height: 1.15;
+        letter-spacing: 0.06em;
+        text-align: center;
+    }
+
+    .top-nav-aside .team-login {
+        gap: 6px;
+    }
+
+    .top-nav-aside .team-login-name {
+        font-size: 13px;
+        max-width: 64px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .top-nav-aside .auto-switch {
+        padding: 6px;
+    }
+
+    .top-nav-aside .sound-btn {
+        width: 28px;
+    }
+}
+
+@media (max-width: 360px) {
+    .top-nav {
+        gap: 6px;
+        padding: 0 8px;
+    }
+
+    .top-nav-title {
+        font-size: 12px;
+    }
+
+    .top-nav-aside {
+        gap: 4px;
+    }
+
+    .top-nav-aside .team-login-btn,
+    .top-nav-aside .dink-setup-trigger {
+        padding: 4px 6px;
+        letter-spacing: 0.04em;
+    }
+
+    .top-nav-aside .auto-switch {
+        padding: 5px 4px;
+    }
+
+    .top-nav-aside .sound-btn {
+        width: 24px;
     }
 }

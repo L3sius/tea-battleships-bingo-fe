@@ -1,6 +1,6 @@
 import { describe as group, expect, it } from 'vitest'
 import type { ActivityItem } from '@/api/types'
-import { describe, feedEntries, rewardText, type TeamCompletion } from '@/utils/feedEntries'
+import { compactLine, describe, feedEntries, rewardText, type TeamCompletion } from '@/utils/feedEntries'
 
 group('describe', () => {
     it('lists loot with its source and total value', () => {
@@ -43,6 +43,27 @@ group('describe', () => {
     it('names the killer of a death when Dink knows it', () => {
         expect(describe({ kind: 'death', killer: 'Vorkath', pvp: false }).text).toBe('was killed by Vorkath')
         expect(describe({ kind: 'death', killer: null, pvp: false }).text).toBe('died')
+    })
+})
+
+group('compactLine', () => {
+    it('splits a drop into the item and where it came from', () => {
+        const items = [{ name: 'Zenyte shard', quantity: 1, priceEach: 1_500_000 }]
+        expect(compactLine({ kind: 'loot', source: 'Demonic gorilla', items })).toEqual({
+            what: 'Zenyte shard',
+            where: 'Demonic gorilla',
+        })
+    })
+
+    it('keeps each other kind of event to a few words, with no place', () => {
+        expect(compactLine({ kind: 'combat_achievement', task: 'Perfect Olm (Solo)' })).toEqual({ what: 'CA: Perfect Olm (Solo)', where: null })
+        expect(compactLine({ kind: 'death', killer: "Vet'ion", pvp: false }).what).toBe("killed by Vet'ion")
+        expect(compactLine({ kind: 'death', killer: null, pvp: false }).what).toBe('died')
+        expect(compactLine({ kind: 'kill_count', boss: 'Vorkath', seconds: null, lap: false }).what).toBe('Vorkath kill')
+    })
+
+    it('calls an agility lap a lap, not a kill', () => {
+        expect(compactLine({ kind: 'kill_count', boss: 'Ardougne Rooftop', seconds: null, lap: true }).what).toBe('Ardougne Rooftop lap')
     })
 })
 

@@ -13,8 +13,9 @@
     flex-wrap: wrap;
     gap: 8px 10px;
     padding: 12px 16px;
-    border-bottom: 1px solid var(--color-border);
     flex-shrink: 0;
+    /* Title and tabs share one darker band, set apart from the feed below. */
+    background: var(--color-bg-deep);
 }
 
 .live-feed-head-left {
@@ -34,8 +35,10 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-family: var(--font-mono);
-    font-size: 13px;
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.1em;
     color: var(--color-muted-dim);
     white-space: nowrap;
 }
@@ -53,12 +56,15 @@
     box-shadow: none;
 }
 
+/* Pop out: a square icon button (the tooltip says what it does). */
 .live-feed-popout {
     flex-shrink: 0;
-    font-family: var(--font-sans);
-    font-size: 12px;
-    font-weight: 600;
-    padding: 5px 11px;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    padding: 0;
     border-radius: var(--radius);
     background: var(--color-card);
     color: var(--color-secondary);
@@ -76,8 +82,12 @@
 /* ── two tabs ── */
 .live-feed-tabs {
     display: flex;
-    border-bottom: 1px solid var(--color-border);
     flex-shrink: 0;
+    background: var(--color-bg-deep);
+    border-bottom: 1px solid rgba(var(--color-primary-rgb), 0.22);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+    position: relative;
+    z-index: 1;
 }
 
 .live-feed-tab {
@@ -87,9 +97,10 @@
     justify-content: center;
     gap: 7px;
     padding: 11px 8px;
-    font-family: var(--font-display);
+    font-family: var(--font-menu);
+    font-weight: 700;
     font-size: 12px;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
     white-space: nowrap;
     color: var(--color-muted);
@@ -130,6 +141,8 @@
 .feed-list {
     flex: 1;
     overflow-y: auto;
+    /* Same as the Tasks list: no width jump when a filter makes it short. */
+    scrollbar-gutter: stable;
 }
 
 .feed-item {
@@ -151,7 +164,7 @@
     font-family: var(--font-mono);
     font-size: 16px;
     font-weight: 700;
-    background: rgba(201, 151, 42, 0.12);
+    background: rgba(var(--color-primary-rgb), 0.12);
     color: var(--color-primary);
 }
 
@@ -200,6 +213,7 @@
 .fseg-player,
 .fseg-team {
     font-family: var(--font-display);
+    text-transform: uppercase;
     font-weight: 600;
     color: var(--color-fg);
 }
@@ -214,7 +228,7 @@
 .fseg-tip:focus-visible {
     text-decoration-color: var(--color-primary);
     border-radius: 2px;
-    box-shadow: 0 0 0 2px rgba(201, 151, 42, 0.4);
+    box-shadow: 0 0 0 2px rgba(var(--color-primary-rgb), 0.4);
 }
 
 .fseg-loot {
@@ -280,7 +294,7 @@
 .feed-act.clue .feed-marker,
 .feed-act.ca .feed-marker,
 .feed-act.slayer .feed-marker {
-    background: rgba(201, 151, 42, 0.14);
+    background: rgba(var(--color-primary-rgb), 0.14);
     color: var(--color-primary);
 }
 
@@ -311,6 +325,7 @@
 
 .feed-shot-team {
     font-family: var(--font-display);
+    text-transform: uppercase;
     font-weight: 600;
 }
 
@@ -436,6 +451,7 @@
 
 .feed-tip-value {
     font-family: var(--font-display);
+    text-transform: uppercase;
     font-weight: 600;
     color: var(--color-fg);
 }
@@ -454,6 +470,125 @@
     flex-shrink: 0;
 }
 
+/* ── One-line feed rows ── */
+
+/* Icon, message, time on one line. A message too long for the panel ends in
+   "…"; the row's tooltip has all of it, and a click / tap unfolds it (.open). */
+.feed-item.feed-line {
+    /* Anchors the row's hidden screen-reader note (.sr-only). Without it the
+       note sat relative to the whole page, so notes far down the feed list
+       made the page itself scroll into empty space. */
+    position: relative;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 14px;
+    cursor: pointer;
+    outline: none;
+}
+
+.feed-item.feed-line:hover {
+    background: rgba(var(--color-primary-rgb), 0.04);
+}
+
+.feed-item.feed-line:focus-visible {
+    box-shadow: inset 0 0 0 2px rgba(var(--color-primary-rgb), 0.5);
+}
+
+/* A plain coloured icon instead of a box. */
+.feed-item.feed-line .feed-marker {
+    width: 14px;
+    height: auto;
+    background: none;
+    font-size: 12px;
+}
+
+/* Counted towards a task: the icon goes green (it replaces the old tag). */
+.feed-item.feed-line.counted .feed-marker {
+    color: var(--color-progress);
+}
+
+/* A completed task (a bullet earned) stands out with a soft green wash. */
+.feed-item.feed-line.completion {
+    background: rgba(74, 154, 74, 0.08);
+}
+
+.feed-item.feed-line.completion:hover {
+    background: rgba(74, 154, 74, 0.14);
+}
+
+.feed-line .feed-message {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.feed-line.open .feed-message {
+    white-space: normal;
+}
+
+.feed-line.open {
+    align-items: flex-start;
+}
+
+.feed-line .feed-time {
+    flex-shrink: 0;
+    margin-left: auto;
+    font-size: 11px;
+}
+
+.feed-line .feed-detail {
+    font-size: 12px;
+}
+
+/* What happened, bright; where it came from, dimmer. No punctuation between. */
+.feed-what {
+    margin-left: 4px;
+    color: var(--color-fg);
+}
+
+.feed-where {
+    margin-left: 5px;
+    color: var(--color-muted);
+}
+
+/* A bullet earned: a small green badge, the most important thing in the feed. */
+.feed-bullet {
+    display: inline-block;
+    margin: 0 4px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--color-complete);
+    color: var(--color-bg-deep);
+    font-family: var(--font-menu);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1.5;
+    vertical-align: 1px;
+    box-shadow: 0 0 8px rgba(93, 207, 184, 0.45);
+}
+
+/* The enemy's Plunder took the whole reward: red, not green. */
+.feed-bullet.plundered {
+    background: var(--color-hit);
+    color: #fff;
+    box-shadow: 0 0 8px rgba(224, 48, 42, 0.45);
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
 /* ── v2 feed additions ── */
 
 .feed-message strong {
@@ -464,7 +599,8 @@
     margin-left: 4px;
     font-family: var(--font-mono);
     font-size: 13px;
-    color: var(--color-primary);
+    /* A drop's value in gp: money, so gold. */
+    color: var(--color-gold);
 }
 
 .feed-counted {
@@ -500,9 +636,9 @@
 
 /* ── Filters: team chips, shared with the Tasks tab's team picker ── */
 
+/* Team segments and the task-progress button share one row. */
 .feed-filters {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
     padding: 10px 12px;
@@ -515,9 +651,11 @@
     border-radius: 999px;
     border: 1px solid var(--color-border);
     background: transparent;
-    font-family: var(--font-sans);
+    font-family: var(--font-menu);
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     color: var(--color-fg-dim);
     cursor: pointer;
 }
@@ -532,18 +670,50 @@
     color: var(--color-fg);
 }
 
-.feed-toggle {
-    margin-left: auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    color: var(--color-fg-dim);
-    cursor: pointer;
-    user-select: none;
+/* Live feed's team filter: one row split evenly, a long name wraps within its share. */
+.feed-segments {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    overflow: hidden;
 }
 
-.feed-toggle input {
-    accent-color: var(--color-primary);
-    margin: 0;
+.feed-segment {
+    --chip-color: var(--color-primary);
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 6px 6px 5px;
+    border: none;
+    /* Each team's colour, faint until it's the one picked. */
+    border-top: 3px solid color-mix(in srgb, var(--chip-color) 30%, transparent);
+    background: transparent;
+    font-family: var(--font-menu);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    color: var(--color-fg-dim);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
 }
+
+.feed-segment + .feed-segment {
+    border-left: 1px solid var(--color-border);
+}
+
+.feed-segment:hover {
+    color: var(--color-fg);
+    border-top-color: color-mix(in srgb, var(--chip-color) 45%, transparent);
+}
+
+.feed-segment[aria-pressed='true'] {
+    border-top-color: var(--chip-color);
+    background: color-mix(in srgb, var(--chip-color) 16%, transparent);
+    color: var(--color-fg);
+}
+

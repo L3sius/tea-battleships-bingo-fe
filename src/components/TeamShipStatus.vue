@@ -9,7 +9,7 @@
                     :class="{ active: team.teamId === selectedTeamId }"
                     :style="{ '--team-color': teamColor(teams, team.teamId) }"
                     :aria-selected="team.teamId === selectedTeamId"
-                    :title="team.teamId === myTeamId ? 'Your team' : `See ${team.teamName}’s waters`"
+                    :title="team.teamId === myTeamId ? 'Your team' : `See ${possessive(team.teamName)} waters`"
                     @click="emit('update:selectedTeamId', team.teamId)">
                     <span class="fleet-tab-name">
                         <span class="fleet-tab-label">{{ team.teamName }}</span>
@@ -130,6 +130,7 @@ import { ITEM_INFO } from '@/utils/portSarim'
 import ItemIcon from '@/components/ItemIcon.vue'
 import { teamColor } from '@/utils/teamColors'
 import { shipImageSrc } from '@/utils/wrecks'
+import { possessive } from '@/utils/possessive'
 
 const props = defineProps<{
     teams: Team[]
@@ -188,28 +189,28 @@ const effects = computed(() => {
     const n = (count: number, one: string, many: string) => (count === 1 ? one : `${count} ${many}`)
     const out: { icon: string; count: number; title: string }[] = []
     if (t.shields.length)
-        out.push({ icon: ITEM_INFO.shield.icon, count: t.shields.length, title: `${n(t.shields.length, 'A shield', 'shields')} up over ${t.name}’s waters` })
+        out.push({ icon: ITEM_INFO.shield.icon, count: t.shields.length, title: `${n(t.shields.length, 'A shield', 'shields')} up over ${possessive(t.name)} waters` })
     if (t.frozenShots)
-        out.push({ icon: ITEM_INFO.frozen_powder.icon, count: t.frozenShots, title: `${t.name}’s next ${n(t.frozenShots, 'shot', 'shots')} may misfire` })
+        out.push({ icon: ITEM_INFO.frozen_powder.icon, count: t.frozenShots, title: `${possessive(t.name)} next ${n(t.frozenShots, 'shot', 'shots')} may misfire` })
     if (t.snowBlind)
-        out.push({ icon: ITEM_INFO.snow_blind.icon, count: t.snowBlind, title: `${t.name}’s next ${n(t.snowBlind, 'shot lands', 'shots land')} on a random cell` })
+        out.push({ icon: ITEM_INFO.snow_blind.icon, count: t.snowBlind, title: `${possessive(t.name)} next ${n(t.snowBlind, 'shot lands', 'shots land')} on a random cell` })
     if (t.plundered)
-        out.push({ icon: ITEM_INFO.plunder.icon, count: t.plundered, title: `Pirates are waiting for ${t.name}’s next ${n(t.plundered, 'bullet', 'bullets')}` })
+        out.push({ icon: ITEM_INFO.plunder.icon, count: t.plundered, title: `Pirates are waiting for ${possessive(t.name)} next ${n(t.plundered, 'bullet', 'bullets')}` })
     if (t.doubleDown)
-        out.push({ icon: ITEM_INFO.double_down.icon, count: t.doubleDown, title: `${t.name}’s next ${n(t.doubleDown, 'task pays', 'tasks pay')} two bullets` })
+        out.push({ icon: ITEM_INFO.double_down.icon, count: t.doubleDown, title: `${possessive(t.name)} next ${n(t.doubleDown, 'task pays', 'tasks pay')} two bullets` })
     if (t.lifeboats)
-        out.push({ icon: ITEM_INFO.lifeboat.icon, count: t.lifeboats, title: `A lifeboat waits to escape ${t.name}’s next sunk ship` })
+        out.push({ icon: ITEM_INFO.lifeboat.icon, count: t.lifeboats, title: `A lifeboat waits to escape ${possessive(t.name)} next sunk ship` })
     if (t.whiteouts?.length)
         out.push({
             icon: ITEM_INFO.whiteout.icon,
             count: t.whiteouts.length,
-            title: `${t.name}’s ${t.whiteouts.map((w) => w.category).join(' and ')} tasks are whited out`,
+            title: `${possessive(t.name)} ${t.whiteouts.map((w) => w.category).join(' and ')} tasks are whited out`,
         })
     if (t.sabotaged?.length)
         out.push({
             icon: ITEM_INFO.sabotage.icon,
             count: t.sabotaged.length,
-            title: `${n(t.sabotaged.length, 'task', 'tasks')} of ${t.name}’s were sabotaged and need twice as much`,
+            title: `${n(t.sabotaged.length, 'task', 'tasks')} of ${possessive(t.name)} were sabotaged and need twice as much`,
         })
     return out
 })

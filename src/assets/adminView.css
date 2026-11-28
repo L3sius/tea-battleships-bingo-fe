@@ -12,6 +12,7 @@
 .admin-title {
     margin: 0;
     font-family: var(--font-display);
+    text-transform: uppercase;
     font-weight: 700;
     font-size: 22px;
     color: var(--color-primary);
@@ -49,6 +50,7 @@
     border-radius: 999px;
     border: 1px solid var(--color-border);
     font-family: var(--font-display);
+    text-transform: uppercase;
     font-weight: 600;
     font-size: 13px;
 }
@@ -147,7 +149,7 @@
     padding: 8px 14px;
     border-radius: var(--radius);
     background: var(--color-bg-deep);
-    font-family: var(--font-mono);
+    font-family: var(--font-code);
     font-size: 20px;
     letter-spacing: 0.08em;
     color: var(--color-primary);
@@ -158,6 +160,7 @@
 .admin-section-title {
     margin: 0;
     font-family: var(--font-display);
+    text-transform: uppercase;
     font-size: 17px;
     color: var(--color-primary);
 }
@@ -210,7 +213,7 @@
 }
 
 .admin-mono {
-    font-family: var(--font-mono);
+    font-family: var(--font-code);
 }
 
 .admin-command {

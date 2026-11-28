@@ -13,7 +13,7 @@
             <div class="layout-center" :style="{ '--cols': rules?.board.width ?? 10, '--rows': rules?.board.height ?? 10 }">
                 <div v-if="viewedTeam !== null" class="board-caption">
                     <span class="board-caption-title" :style="{ color: teamColorOf(viewedTeam) }">
-                        {{ teamNameOf(viewedTeam) }}’s waters
+                        {{ possessive(teamNameOf(viewedTeam)) }} waters
                     </span>
                     <span class="board-caption-hint">{{ boardHint }}</span>
                     <span v-if="me && state?.phase === 'running'" class="board-bullets" :class="{ empty: me.bullets === 0 }"
@@ -88,6 +88,7 @@ import { useSession } from '@/composables/useSession'
 import { autoSwitch } from '@/utils/autoSwitch'
 import { teamColor } from '@/utils/teamColors'
 import { shipDisplayName } from '@/utils/wrecks'
+import { possessive } from '@/utils/possessive'
 import { ATTACK_TYPES, type AttackType } from '@/utils/attackTypes'
 
 // Shots and fleets are the in-flight-masked versions (see useGameData), so no
