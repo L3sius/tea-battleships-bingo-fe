@@ -8,24 +8,45 @@
             </button>
         </div>
 
+        <div v-if="categories.length" class="task-list-categories" role="group" aria-label="Filter tasks by group">
+            <button type="button" class="task-category" :aria-pressed="category === null" @click="category = null">
+                All <span class="task-category-count">{{ tasks.length }}</span>
+            </button>
+            <button v-for="c in categories" :key="c.name" type="button" class="task-category"
+                :aria-pressed="category === c.name" @click="category = category === c.name ? null : c.name">
+                {{ c.name }} <span class="task-category-count">{{ c.count }}</span>
+            </button>
+        </div>
+
         <p v-if="state?.phase === 'setup'" class="task-list-note">
             Progress starts counting when the game starts. Until then, this is the list to plan around.
         </p>
 
         <template v-if="tasks.length">
-            <h4 class="task-list-heading">To do <span class="task-list-count">{{ todo.length }}</span></h4>
-            <p v-if="!todo.length" class="task-list-note">Every task is done. Nice.</p>
-            <div v-for="t in todo" :key="t.id" class="task-row" :class="{ 'has-icon': t.icon, active: card?.id === t.id }"
-                v-bind="hoverHandlers(t)">
-                <TaskIcon :icon="t.icon" :name="t.name" />
-                <div class="task-row-head">
-                    <span class="task-row-name">{{ t.name }}</span>
-                    <span v-if="t.target > 1" class="task-row-count">{{ t.done }}/{{ t.target }}</span>
+            <template v-for="section in openSections" :key="section.title">
+                <h4 class="task-list-heading">{{ section.title }} <span class="task-list-count">{{ section.tasks.length }}</span></h4>
+                <p v-if="!todo.length" class="task-list-note">
+                    {{ category ? `Every ${category} task is done.` : 'Every task is done. Nice.' }}
+                </p>
+                <div v-for="t in section.tasks" :key="t.id" class="task-row"
+                    :class="{ 'has-icon': t.icon, active: card?.id === t.id, pinned: isPinned(t) }" v-bind="hoverHandlers(t)">
+                    <TaskIcon :icon="t.icon" :name="t.name" />
+                    <div class="task-row-head">
+                        <span class="task-row-name">
+                            {{ t.name }}<span v-if="t.riddles.length" class="task-row-tag">Clue</span>
+                        </span>
+                        <span v-if="t.target > 1" class="task-row-count">{{ t.done }}/{{ t.target }}</span>
+                        <!-- Stops the tap from also opening the card on touch screens. -->
+                        <button v-if="canPin" type="button" class="task-pin" :aria-pressed="isPinned(t)"
+                            :title="isPinned(t) ? 'Unpin' : 'Pin to the top'" @pointerup.stop @click.stop="togglePinned(t)">
+                            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 1.5 14.5 5.5 12 6.5 9.5 9l.5 3.5-1.5 1.5-3-3L2 14.5 1.5 14 5 10.5l-3-3L3.5 6 7 6.5 9.5 4z" /></svg>
+                        </button>
+                    </div>
+                    <span v-if="showsBar(t)" class="task-row-track">
+                        <span class="task-row-fill" :style="{ width: taskPercent(t) + '%' }" />
+                    </span>
                 </div>
-                <span v-if="t.target > 1" class="task-row-track">
-                    <span class="task-row-fill" :style="{ width: percent(t) + '%' }" />
-                </span>
-            </div>
+            </template>
 
             <h4 class="task-list-heading">Completed <span class="task-list-count">{{ done.length }}</span></h4>
             <p v-if="!done.length" class="task-list-note">Nothing yet. Each completed task is one bullet.</p>
@@ -33,7 +54,9 @@
                 :class="{ 'has-icon': t.icon, active: card?.id === t.id }" v-bind="hoverHandlers(t)">
                 <TaskIcon :icon="t.icon" :name="t.name" />
                 <div class="task-row-head">
-                    <span class="task-row-name">✓ {{ t.name }}</span>
+                    <span class="task-row-name">
+                        ✓ {{ t.name }}<span v-if="t.riddles.length" class="task-row-tag">Clue</span>
+                    </span>
                     <span class="task-row-count">{{ t.completedBy ?? 'admin' }}</span>
                 </div>
             </div>
@@ -42,35 +65,52 @@
         <!-- The full picture of one task, on hover (or tap). Teleported so the
              feed column's scrolling can't clip it. -->
         <Teleport to="body">
-            <div v-if="card && cardTask" ref="cardEl" class="task-card" :style="card.style">
+            <div v-if="card && cardTask" ref="cardEl" class="task-card" :style="card.style" v-bind="cardHandlers">
                 <div class="task-card-head">
                     <TaskIcon :key="cardTask.id" :icon="cardTask.icon" :name="cardTask.name" />
                     <span class="task-card-name">{{ cardTask.name }}</span>
                 </div>
 
+                <!-- The puzzle apart from the steps, so it's clear which is which. -->
+                <div v-if="cardTask.riddles.length" class="task-card-clue">
+                    <span class="task-card-clue-label">{{ cardTask.riddles.length > 1 ? 'Cryptic clues' : 'Cryptic clue' }}</span>
+                    <component :is="cardTask.riddles.length > 1 ? 'ol' : 'div'" class="task-card-riddles">
+                        <component :is="cardTask.riddles.length > 1 ? 'li' : 'p'" v-for="r in cardTask.riddles" :key="r"
+                            class="task-card-riddle" :class="{ cipher: isCipher(r) }">“{{ r }}”</component>
+                    </component>
+                </div>
+
                 <p class="task-card-desc">{{ cardTask.description }}</p>
 
-                <div v-if="!cardTask.completed && cardTask.target > 1" class="task-card-progress">
-                    <span class="task-row-track"><span class="task-row-fill" :style="{ width: percent(cardTask) + '%' }" /></span>
+                <div v-if="!cardTask.completed && cardTask.target > 1 && !isAlternatives(cardTask)" class="task-card-progress">
+                    <span class="task-row-track"><span class="task-row-fill" :style="{ width: taskPercent(cardTask) + '%' }" /></span>
                     <span class="task-card-progress-text">{{ cardTask.done }} / {{ cardTask.target }}</span>
                 </div>
 
                 <template v-if="cardTask.parts.length">
-                    <p class="task-card-sources">
-                        <template v-if="anyMix(cardTask)">Any of these count, repeats included.</template>
-                        <template v-if="sharedSources(cardTask)"> From {{ sharedSources(cardTask)!.join(', ') }}.</template>
-                    </p>
+                    <p v-if="isAlternatives(cardTask)" class="task-card-sources">Any one of these finishes it.</p>
+                    <p v-else-if="anyMix(cardTask)" class="task-card-sources">Any of these count, repeats included.</p>
+                    <!-- No sources: the description names any that aren't obvious. -->
                     <ul class="task-card-parts">
-                        <li v-for="p in cardTask.parts" :key="p.name" class="task-card-part"
-                            :class="{ got: partDone(p), dim: p.need !== null && !partDone(p) }">
+                        <li v-for="p in cardTask.parts" :key="p.name" class="task-card-part" :class="{ got: partDone(p) }">
                             <span class="task-card-slot">
-                                <TaskIcon v-if="hasImage(p)" :key="p.name" :icon="wikiImageUrl(p.name)" :name="p.name" />
+                                <TaskIcon v-if="partIcon(p, cardTask)" :key="p.name" :icon="partIcon(p, cardTask)" :name="p.name" />
                                 <span v-else class="task-card-glyph">{{ glyph(p) }}</span>
                             </span>
                             <span class="task-card-part-text">
                                 <span class="task-card-part-name">{{ p.name }}</span>
-                                <span v-if="!sharedSources(cardTask) && p.sources" class="task-card-part-from">
-                                    from {{ p.sources.join(', ') }}
+                                <!-- What the part takes; hover (or tap) an icon for its name. -->
+                                <span v-if="partItems(p).length" class="task-card-part-items">
+                                    <span v-for="item in partItems(p)" :key="item" class="task-card-part-item"
+                                        :class="{ picked: pickedItem === p.name + '|' + item }"
+                                        @pointerenter="pickItem($event, p.name, item)" @pointerleave="dropItem"
+                                        @pointerup="pickItem($event, p.name, item)">
+                                        <TaskIcon :icon="wikiImageUrl(item)" :name="item" />
+                                    </span>
+                                </span>
+                                <!-- Always there, so a name appearing doesn't push the card around. -->
+                                <span v-if="partItems(p).length" class="task-card-part-item-name">
+                                    {{ pickedItem?.startsWith(p.name + '|') ? pickedItem.slice(p.name.length + 1) : '' }}
                                 </span>
                             </span>
                             <span v-if="partTally(p)" class="task-card-part-count">{{ partTally(p) }}</span>
@@ -95,7 +135,10 @@ import { useGameData } from '@/composables/useGameData'
 import { useSession } from '@/composables/useSession'
 import { useTeamTasks } from '@/composables/useTeamTasks'
 import { teamColor } from '@/utils/teamColors'
-import { wikiImageUrl } from '@/utils/itemImage'
+import { partIcon, partItems, wikiImageUrl } from '@/utils/itemImage'
+import { isAlternatives, isCipher, showsBar, taskPercent } from '@/utils/taskProgress'
+import { pins, splitPinned, togglePin } from '@/utils/pinnedTasks'
+import { inCategory, taskCategories } from '@/utils/taskCategories'
 import TaskIcon from '@/components/TaskIcon.vue'
 
 const { state, teams } = useGameData()
@@ -111,20 +154,48 @@ const viewedTeam = computed(() => {
 const { tasks } = useTeamTasks(viewedTeam)
 
 // Closest to done first, so the tasks worth pushing are at the top.
-const todo = computed(() => tasks.value.filter((t) => !t.completed).sort((a, b) => percent(b) - percent(a)))
+// One group at a time ("Raids", "Slayer"), or everything. Kept when you switch
+// teams, so you can compare the two sides' raids.
+const categories = computed(() => taskCategories(tasks.value))
+const picked = ref<string | null>(null)
+const category = computed({
+    get: () => (categories.value.some((c) => c.name === picked.value) ? picked.value : null),
+    set: (v) => (picked.value = v),
+})
+const shown = computed(() => inCategory(tasks.value, category.value))
+
+const todo = computed(() => shown.value.filter((t) => !t.completed).sort((a, b) => taskPercent(b) - taskPercent(a)))
+// Pins are your own, so only on your own team's list. Pinned tasks sit above
+// the rest until they're completed, then fall in with Completed as usual.
+const canPin = computed(() => me.value !== null && viewedTeam.value === me.value.team)
+const pinnedIds = computed(() => (canPin.value && me.value ? (pins.value[me.value.team] ?? []) : []))
+const openSections = computed(() => {
+    const { pinned, rest } = splitPinned(todo.value, pinnedIds.value)
+    if (!pinned.length) return [{ title: 'To do', tasks: rest }]
+    return rest.length
+        ? [{ title: 'Pinned', tasks: pinned }, { title: 'To do', tasks: rest }]
+        : [{ title: 'Pinned', tasks: pinned }]
+})
+
+function isPinned(t: TaskView) {
+    return pinnedIds.value.includes(t.id)
+}
+
+function togglePinned(t: TaskView) {
+    if (me.value) pins.value = togglePin(pins.value, me.value.team, t.id)
+}
+
 const done = computed(() =>
-    tasks.value
+    shown.value
         .filter((t) => t.completed)
         .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? '')),
 )
 
-function percent(t: TaskView) {
-    return t.target > 0 ? Math.min(100, Math.round((t.done / t.target) * 100)) : 0
-}
-
 // "Any 5 uniques": no part has a target of its own, so none is ever ticked off.
+// Only worth saying when the task wants several: for one, the description
+// already says any of them will do.
 function anyMix(t: TaskView) {
-    return t.parts.length > 1 && t.parts.every((p) => p.need === null)
+    return t.target > 1 && t.parts.length > 1 && t.parts.every((p) => p.need === null)
 }
 
 function partDone(p: TaskPart) {
@@ -139,22 +210,21 @@ function partTally(p: TaskPart): string | null {
     return partDone(p) ? '✓' : null
 }
 
-// When every part comes from the same place (DT2's four bosses for each clue
-// tier), say it once instead of on every line.
-function sharedSources(t: TaskView): string[] | null {
-    const first = t.parts[0]?.sources
-    if (!first) return null
-    const key = JSON.stringify(first)
-    return t.parts.every((p) => JSON.stringify(p.sources) === key) ? first : null
+// The item under a compound part whose name is showing: hovered with a mouse,
+// or the last one tapped. As "part|item", so the same item in two parts differs.
+const pickedItem = ref<string | null>(null)
+
+function pickItem(e: PointerEvent, part: string, item: string) {
+    if ((e.type === 'pointerenter') === (e.pointerType === 'mouse')) pickedItem.value = `${part}|${item}`
 }
 
-// Items and pets have inventory art on the wiki; bosses and the rest don't.
-function hasImage(p: TaskPart) {
-    return p.kind === 'item' || p.kind === 'pet'
+// A tapped name stays until the next tap; a finger "leaves" as soon as it lifts.
+function dropItem(e: PointerEvent) {
+    if (e.pointerType === 'mouse') pickedItem.value = null
 }
 
 function glyph(p: TaskPart) {
-    return p.kind === 'combat_achievement' ? '★' : p.kind === 'part' ? '◆' : '⚔'
+    return p.kind === 'combat_achievement' ? '★' : p.kind === 'part' || p.kind === 'option' ? '◆' : '⚔'
 }
 
 const TIME_FORMAT = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' })
@@ -189,6 +259,7 @@ async function show(task: TaskView, row: HTMLElement) {
         left = Math.max(8, Math.min(r.left, vw - CARD_WIDTH - 8))
         top = r.bottom + 6
     }
+    if (card.value?.id !== task.id) pickedItem.value = null
     card.value = { id: task.id, row, style: { left: `${Math.round(left)}px`, top: `${Math.round(top)}px` } }
     // Once it's drawn, nudge it up if it runs off the bottom of the screen.
     await nextTick()
@@ -199,16 +270,43 @@ async function show(task: TaskView, row: HTMLElement) {
 }
 
 function hide() {
+    cancelHide()
     card.value = null
+}
+
+// A long card scrolls, so the mouse may cross the gap from the row onto it.
+// Leaving either waits a moment, and entering the card (or a row) cancels it.
+let hideTimer: ReturnType<typeof setTimeout> | undefined
+
+function hideSoon() {
+    cancelHide()
+    hideTimer = setTimeout(hide, 150)
+}
+
+function cancelHide() {
+    clearTimeout(hideTimer)
+    hideTimer = undefined
+}
+
+const cardHandlers = {
+    onPointerenter: (e: PointerEvent) => {
+        if (e.pointerType === 'mouse') cancelHide()
+    },
+    onPointerleave: (e: PointerEvent) => {
+        if (e.pointerType === 'mouse') hideSoon()
+    },
 }
 
 function hoverHandlers(task: TaskView) {
     return {
         onPointerenter: (e: PointerEvent) => {
-            if (e.pointerType === 'mouse') void show(task, e.currentTarget as HTMLElement)
+            if (e.pointerType === 'mouse') {
+                cancelHide()
+                void show(task, e.currentTarget as HTMLElement)
+            }
         },
         onPointerleave: (e: PointerEvent) => {
-            if (e.pointerType === 'mouse') hide()
+            if (e.pointerType === 'mouse') hideSoon()
         },
         onPointerup: (e: PointerEvent) => {
             if (e.pointerType === 'mouse') return
@@ -218,11 +316,15 @@ function hoverHandlers(task: TaskView) {
     }
 }
 
-// A tap outside the open card's row closes it.
+// A tap outside the open card and its row closes it; inside the card it scrolls.
 function onDocPointerDown(e: PointerEvent) {
-    if (card.value && !card.value.row.contains(e.target as Node)) hide()
+    const target = e.target as Node
+    if (card.value && !card.value.row.contains(target) && !cardEl.value?.contains(target)) hide()
 }
 
 onMounted(() => document.addEventListener('pointerdown', onDocPointerDown))
-onUnmounted(() => document.removeEventListener('pointerdown', onDocPointerDown))
+onUnmounted(() => {
+    document.removeEventListener('pointerdown', onDocPointerDown)
+    cancelHide()
+})
 </script>

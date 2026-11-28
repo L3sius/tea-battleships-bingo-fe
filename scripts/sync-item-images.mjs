@@ -133,8 +133,22 @@ async function resolveOnWiki(filename) {
     const name = filename.replace(/\.png$/i, '').replace(/_/g, ' ')
     const query = await wikiQuery({ titles: name })
     const page = Object.values(query.pages ?? {})[0]
-    if (!page || page.missing !== undefined || page.title === name) return null
-    return fileUrl(`${page.title}.png`)
+    if (!page || page.missing !== undefined) return null
+    if (page.title !== name) {
+        const renamed = await fileUrl(`${page.title}.png`)
+        if (renamed) return renamed
+    }
+    return variantUrl(page.title)
+}
+
+/**
+ * Some pets only have pictures of their forms ("Ikkle Hydra (serpentine)"),
+ * which share the plain one's look closely enough for an icon.
+ */
+async function variantUrl(title) {
+    const query = await wikiQuery({ list: 'allimages', aiprefix: `${title.replace(/ /g, '_')}_(`, ailimit: '10' })
+    const image = (query.allimages ?? []).find((i) => !/detail|chathead|follower/i.test(i.name))
+    return image?.url ?? null
 }
 
 async function download(url) {

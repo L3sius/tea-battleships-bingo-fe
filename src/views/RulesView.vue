@@ -121,6 +121,7 @@ const sections = computed<RulesSection[]>(() => {
             paragraphs: [
                 `There ${tasks === 1 ? 'is 1 task' : `are ${tasks || 'a list of'} tasks`}, the same for both teams. Every task your team completes earns one bullet. Log in and open the Tasks tab in the Live Feed to see your list and progress.`,
                 'Loot, kill counts, slayer tasks, clue caskets, combat achievements and pets are picked up from Dink automatically. Each task counts once.',
+                'Each kill, casket and item counts towards one task. When it fits several, the most specific task takes it: a Twisted bow fills “Dex, buckler, Dinh’s, maul or tbow” before “CoX unique”, and the broader task waits for the next purple. A boss pet goes to “Any boss pet” first; after that it counts as one of its boss’s uniques.',
                 'Bullets don’t expire. Spend them as they come in, or save a few, but both teams’ tasks and bullets are public, so the other side can see what you’re holding.',
             ],
         },

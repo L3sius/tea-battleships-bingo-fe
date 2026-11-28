@@ -219,8 +219,12 @@ export interface TaskView {
     id: string
     name: string
     description: string
+    /** A cryptic clue task's riddles, one per casket, apart from the description's steps. Empty otherwise. */
+    riddles: string[]
     /** An image URL (the OSRS wiki's), or null. */
     icon: string | null
+    /** The task list's group ("Bosses", "Raids", "Slayer"…), or null. */
+    category: string | null
     tags: string[]
     target: number
     done: number
@@ -235,7 +239,8 @@ export interface TaskView {
 
 export interface TaskPart {
     name: string
-    kind: 'item' | 'boss' | 'monster' | 'pet' | 'combat_achievement' | 'part'
+    /** `part` of a task that needs every part; `option` of one that any one option finishes. */
+    kind: 'item' | 'boss' | 'monster' | 'pet' | 'combat_achievement' | 'part' | 'option'
     /** Where it has to come from; null when any source counts. */
     sources: string[] | null
     count: number
@@ -245,6 +250,13 @@ export interface TaskPart {
      * uniques", repeats included).
      */
     need: number | null
+    /**
+     * An image URL (the OSRS wiki's) for the part of a compound or alternatives
+     * task, whose name is only a label; null otherwise.
+     */
+    icon: string | null
+    /** The items (and pets) such a part takes, when it takes items; null otherwise. */
+    items: string[] | null
 }
 
 export interface MeResponse {

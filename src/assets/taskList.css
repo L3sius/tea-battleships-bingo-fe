@@ -70,6 +70,52 @@
     color: var(--color-fg);
 }
 
+.task-row-name {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Pin: shows on hover (always on touch screens) and stays once pinned. */
+.task-pin {
+    flex-shrink: 0;
+    align-self: center;
+    display: inline-flex;
+    padding: 2px;
+    border: none;
+    background: none;
+    color: var(--color-fg-dim);
+    cursor: pointer;
+    opacity: 0;
+}
+
+.task-pin svg {
+    width: 13px;
+    height: 13px;
+    fill: currentColor;
+}
+
+.task-row:hover .task-pin,
+.task-row.active .task-pin,
+.task-pin:focus-visible,
+.task-pin[aria-pressed='true'] {
+    opacity: 1;
+}
+
+.task-pin:hover,
+.task-pin[aria-pressed='true'] {
+    color: var(--color-primary);
+}
+
+@media (hover: none) {
+    .task-pin {
+        opacity: 1;
+    }
+}
+
+.task-row.pinned:not(:hover):not(.active) {
+    border-color: rgba(201, 151, 42, 0.35);
+}
+
 .task-row-count {
     flex-shrink: 0;
     font-family: var(--font-mono);
@@ -141,7 +187,8 @@
     background: #090f1a;
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
     font-family: var(--font-sans);
-    pointer-events: none;
+    /* Scrolling the card doesn't scroll the page behind it. */
+    overscroll-behavior: contain;
 }
 
 .task-card-head {
@@ -167,6 +214,66 @@
     font-size: 16px;
     font-weight: 700;
     color: var(--color-primary);
+}
+
+/* A cryptic clue: the riddle set apart from the steps, like a clue scroll's text. */
+.task-card-clue {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 10px;
+    border-left: 2px solid var(--color-ice);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: var(--color-ice-soft);
+}
+
+.task-card-clue-label {
+    font-family: var(--font-display);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--color-ice);
+}
+
+.task-card-riddles {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+ol.task-card-riddles {
+    padding-left: 18px;
+}
+
+.task-card-riddle {
+    margin: 0;
+    font-size: 13px;
+    font-style: italic;
+    line-height: 1.45;
+    color: var(--color-fg);
+}
+
+.task-card-riddle.cipher {
+    font-family: var(--font-mono);
+    font-style: normal;
+    letter-spacing: 0.08em;
+}
+
+/* Marks the cryptic clue tasks in the list. */
+.task-row-tag {
+    margin-left: 6px;
+    padding: 0 5px;
+    border-radius: 3px;
+    background: var(--color-ice-soft);
+    color: var(--color-ice);
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    vertical-align: 1px;
 }
 
 .task-card-desc {
@@ -241,18 +348,50 @@
     max-height: 26px;
 }
 
-/* Only on each-of tasks; in an any-mix task every item is equally welcome. */
-.task-card-part.dim .task-card-slot img {
-    opacity: 0.35;
-    filter: grayscale(0.8);
-}
-
 .task-card-part.got {
     color: var(--color-fg);
 }
 
-.task-card-part.dim {
-    color: var(--color-muted);
+/* What a compound part takes, as a row of small item icons. */
+.task-card-part-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-top: 3px;
+}
+
+.task-card-part-item {
+    display: flex;
+    border-radius: 3px;
+    cursor: default;
+}
+
+.task-card-part-item.picked {
+    background: rgba(201, 151, 42, 0.16);
+}
+
+.task-card-part-item .task-icon {
+    position: static;
+    width: 22px;
+    height: 22px;
+    background: none;
+    border: none;
+}
+
+.task-card-part-item .task-icon img {
+    max-width: 20px;
+    max-height: 20px;
+}
+
+.task-card-part-item-name {
+    /* One reserved line; a long name is cut short rather than wrapping. */
+    min-height: 1.4em;
+    line-height: 1.4;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 11px;
+    color: var(--color-fg-dim);
 }
 
 .task-card-part.got .task-card-slot {
@@ -272,11 +411,6 @@
     flex-direction: column;
 }
 
-.task-card-part-from {
-    font-size: 11px;
-    color: var(--color-muted);
-}
-
 .task-card-part-count {
     flex-shrink: 0;
     font-family: var(--font-mono);
@@ -290,6 +424,42 @@
     border-top: 1px solid var(--color-border);
     font-size: 12px;
     color: var(--color-progress);
+}
+
+/* Group filter: small chips under the team picker. */
+.task-list-categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.task-category {
+    padding: 2px 8px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: transparent;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-fg-dim);
+    cursor: pointer;
+}
+
+.task-category:hover {
+    border-color: rgba(201, 151, 42, 0.5);
+}
+
+.task-category[aria-pressed='true'] {
+    border-color: var(--color-primary);
+    background: rgba(201, 151, 42, 0.16);
+    color: var(--color-fg);
+}
+
+.task-category-count {
+    margin-left: 2px;
+    font-family: var(--font-mono);
+    font-weight: 400;
+    color: var(--color-fg-dim);
 }
 
 /* The team picker sits flush with the list. */
