@@ -18,6 +18,8 @@
                         :title="`Pirates are waiting to take ${p.name}’s next ${p.plundered === 1 ? 'bullet' : p.plundered + ' bullets'}`"><ItemIcon :src="ITEM_INFO.plunder.icon" alt="" />{{ p.plundered }}</span>
                     <span v-if="p.doubleDown" class="ps-effect"
                         :title="`${p.name}’s next ${p.doubleDown === 1 ? 'task pays' : p.doubleDown + ' tasks pay'} two bullets`"><ItemIcon :src="ITEM_INFO.double_down.icon" alt="" />{{ p.doubleDown }}</span>
+                    <span v-if="p.lifeboats" class="ps-effect"
+                        :title="`A lifeboat waits to escape ${p.name}’s next sunk ship`"><ItemIcon :src="ITEM_INFO.lifeboat.icon" alt="" />{{ p.lifeboats }}</span>
                     <span v-if="p.shields" class="ps-effect" :title="`${p.name} has ${p.shields} shield${p.shields === 1 ? '' : 's'} up`"><ItemIcon :src="ITEM_INFO.shield.icon" alt="" />{{ p.shields }}</span>
                     <span v-for="w in p.whiteouts" :key="w.category" class="ps-effect"
                         :title="`${p.name}’s ${w.category} tasks count for nothing until ${timeOf(w.until)}`"><ItemIcon :src="ITEM_INFO.whiteout.icon" alt="" />{{ w.category }}</span>
@@ -214,6 +216,7 @@ const purses = computed(() =>
         snowBlind: t.snowBlind,
         plundered: t.plundered,
         doubleDown: t.doubleDown,
+        lifeboats: t.lifeboats ?? 0,
         shields: t.shields.length,
         whiteouts: t.whiteouts ?? [],
         sabotaged: t.sabotaged?.length ?? 0,
@@ -362,6 +365,8 @@ const confirmLine = computed(() => {
             return `Lie in wait for the next bullet ${enemy} earns?`
         case 'double_down':
             return 'Double down on your next task?'
+        case 'lifeboat':
+            return `Stock a lifeboat, so your next sunk ship’s crew escape within ${c.item.size} cells of the wreck?`
         case 'whiteout':
             return `Which of ${enemy}’s task categories goes under the snow for ${c.item.hours}h?`
         case 'sabotage':

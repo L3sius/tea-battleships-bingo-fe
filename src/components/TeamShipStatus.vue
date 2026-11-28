@@ -197,6 +197,8 @@ const effects = computed(() => {
         out.push({ icon: ITEM_INFO.plunder.icon, count: t.plundered, title: `Pirates are waiting for ${t.name}’s next ${n(t.plundered, 'bullet', 'bullets')}` })
     if (t.doubleDown)
         out.push({ icon: ITEM_INFO.double_down.icon, count: t.doubleDown, title: `${t.name}’s next ${n(t.doubleDown, 'task pays', 'tasks pay')} two bullets` })
+    if (t.lifeboats)
+        out.push({ icon: ITEM_INFO.lifeboat.icon, count: t.lifeboats, title: `A lifeboat waits to escape ${t.name}’s next sunk ship` })
     if (t.whiteouts?.length)
         out.push({
             icon: ITEM_INFO.whiteout.icon,

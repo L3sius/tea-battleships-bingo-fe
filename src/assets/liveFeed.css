@@ -354,6 +354,23 @@
     background: rgba(139, 0, 0, 0.18);
 }
 
+/* Gold a shot salvaged, beside its result. */
+.feed-shot-gold {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--color-primary);
+}
+
+.feed-shot-gold img {
+    width: 14px;
+    height: 14px;
+    object-fit: contain;
+}
+
 /* ── custom hover tooltip (player → team, boss → KC/time, loot → item list) ── */
 .feed-tip {
     position: fixed;

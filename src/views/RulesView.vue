@@ -80,6 +80,10 @@ const portSarim = computed<RulesSection[]>(() => {
         items.push(
             `${name('sabotage')} picks from the enemy’s open tasks, rare ones included, and doubles them for the rest of the game. Progress made before it counts towards the doubled target.`,
         )
+    if (has('lifeboat'))
+        items.push(
+            `A ${name('lifeboat')} launches on the next ship you lose and has to be sunk like any other ship before the enemy wins. It doesn’t count in the ships-sunk tiebreak and pays no gold when it sinks.`,
+        )
     if (has('plunder'))
         items.push(
             `${name('plunder')} only takes a bullet earned after it was bought.` +

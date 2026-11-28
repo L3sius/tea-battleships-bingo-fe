@@ -40,6 +40,9 @@
                         </span>
                         <span class="feed-shot-meta">
                             <span class="feed-shot-result" :class="s.result">{{ resultLabel(s) }}</span>
+                            <span v-if="salvaged(s)" class="feed-shot-gold"
+                                :title="`${teamName(s.attackerTeamId)} salvaged ${salvaged(s)} gold from this shot`"><img
+                                    :src="GOLD_ICON" alt="" />+{{ salvaged(s) }}</span>
                             <button v-if="!detached" type="button" class="feed-replay" title="Watch this shot again"
                                 @click="emit('replay', s)">▶ Replay</button>
                             <span class="feed-time">{{ formatTime(s.firedAt) }}</span>
@@ -111,6 +114,7 @@ import { feedEntries, type TeamCompletion } from '@/utils/feedEntries'
 import TaskList from '@/components/TaskList.vue'
 import { useActivity } from '@/composables/useActivity'
 import { useGameData } from '@/composables/useGameData'
+import { GOLD_ICON, salvageByShot } from '@/utils/portSarim'
 
 const props = defineProps<{
     shots: Shot[]
@@ -138,6 +142,13 @@ const completions = computed<TeamCompletion[]>(() =>
         .flatMap((t) => t.completedTasks.map((c) => ({ ...c, team: t.id }))),
 )
 const entries = computed(() => feedEntries(activity.value, completions.value))
+
+// Gold found on each shot, from Port Sarim's public ledger.
+const salvage = computed(() => salvageByShot(state.value?.ledger ?? []))
+
+function salvaged(s: Shot): number {
+    return salvage.value.get(`${s.attackerTeamId}:${s.coord}`) ?? 0
+}
 
 // Shots arrive oldest-first; the tab reads newest-first.
 const battle = computed(() => [...props.shots].reverse())

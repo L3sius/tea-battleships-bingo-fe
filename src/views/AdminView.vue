@@ -408,6 +408,7 @@ function resetOptions(team: AdminTeam): { value: ShopReset; label: string }[] {
     if (p.snowBlind) out.push({ value: 'snow_blind', label: 'Snow blindness on their gunners' })
     if (p.plundered) out.push({ value: 'plunder', label: 'Plunder waiting for their next bullet' })
     if (p.doubleDown) out.push({ value: 'double_down', label: 'Double down' })
+    if (p.lifeboats) out.push({ value: 'lifeboat', label: 'Lifeboat waiting for a wreck' })
     if (p.whiteouts?.length) {
         out.push({ value: 'whiteout', label: `Whiteout on their ${p.whiteouts.map((w) => w.category).join(', ')} tasks` })
     }

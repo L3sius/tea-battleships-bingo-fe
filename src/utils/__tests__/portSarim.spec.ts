@@ -8,6 +8,7 @@ import {
     goldDelta,
     ledgerText,
     whiteoutChoices,
+    salvageByShot,
     whitedOutUntil,
     type AimContext,
 } from '../portSarim'
@@ -215,6 +216,28 @@ describe('whiteout', () => {
             names,
         )
         expect(line).toMatch(/^buried Blue’s Bosses tasks in a whiteout until /)
+    })
+})
+
+describe('lifeboat', () => {
+    it('logs the escape without saying where to', () => {
+        const line = ledgerText(entry({ kind: 'lifeboat', team: 1, ship: 'dingy_1', item: 'lifeboat' }), names)
+        expect(line).toContain('Dingy')
+        expect(line).not.toMatch(/[A-Z]\d/)
+    })
+})
+
+describe('salvageByShot', () => {
+    it('keys each find by the shooter and cell', () => {
+        const found = salvageByShot([
+            entry({ kind: 'salvage', team: 0, coord: 'B4', gold: 5, won: false }),
+            entry({ kind: 'salvage', team: 1, coord: 'B4', gold: 7, won: true }),
+            entry({ kind: 'sink_payout', team: 0, gold: 15 }),
+        ])
+        expect([...found]).toEqual([
+            ['0:B4', 5],
+            ['1:B4', 7],
+        ])
     })
 })
 

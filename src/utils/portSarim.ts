@@ -78,6 +78,12 @@ export const ITEM_INFO: Record<ShopItemKey, ItemInfo> = {
         blurb: (i) =>
             `${i.size} of the enemy's open tasks, picked at random, need twice as much for the rest of the game. Their progress so far stays. Everyone sees which.`,
     },
+    lifeboat: {
+        name: 'Lifeboat',
+        icon: wikiImageUrl('Rope'),
+        blurb: (i) =>
+            `When your next ship sinks, its crew escape in a one-cell lifeboat to a random open cell within ${i.size} of the wreck. The enemy has to sink it too. Nobody but you knows where it went.`,
+    },
     barrage: {
         name: 'Barrage',
         icon: wikiImageUrl('Ice Barrage'),
@@ -283,6 +289,12 @@ const PLUNDERED = [
     'cut {enemy}’s cargo net loose and fished their bullet out of the slush',
 ]
 
+const LIFEBOAT = [
+    'rowed away from the wreck of the {ship} in a lifeboat. Where to? Nobody’s saying',
+    'lowered a lifeboat off the sinking {ship} and slipped into the fog',
+    'got the {ship}’s crew into a lifeboat before she went under. They’re out there somewhere',
+]
+
 /** Names the ledger needs: teams by id and ships by key. */
 export interface LedgerNames {
     team: (id: number) => string
@@ -313,6 +325,8 @@ export function ledgerText(e: LedgerEntry, names: LedgerNames): string {
             return 'doubled down: that task paid two bullets'
         case 'plundered':
             return fill(pick(PLUNDERED, e.seed))
+        case 'lifeboat':
+            return fill(pick(LIFEBOAT, e.seed))
         case 'bought':
             // Nothing paid: an admin's gift.
             return boughtText(e, names) + (e.gold === 0 ? ' (on the house)' : '')
@@ -342,6 +356,8 @@ function boughtText(e: LedgerEntry, names: LedgerNames): string {
             return `lay in wait for ${enemy}’s next bullet`
         case 'double_down':
             return 'doubled down on their next task'
+        case 'lifeboat':
+            return 'stocked a lifeboat for the next ship that goes down'
         case 'whiteout':
             return `buried ${enemy}’s ${e.category ?? '?'} tasks in a whiteout until ${clock(e.until)}`
         case 'sabotage':
@@ -351,6 +367,17 @@ function boughtText(e: LedgerEntry, names: LedgerNames): string {
         default:
             return 'bought something'
     }
+}
+
+/** Gold each shot salvaged, keyed `attacker:coord` (a team never fires at a cell twice). */
+export function salvageByShot(ledger: LedgerEntry[]): Map<string, number> {
+    const out = new Map<string, number>()
+    for (const e of ledger) {
+        if (e.kind !== 'salvage' || !e.coord || !e.gold) continue
+        const key = `${e.team}:${e.coord}`
+        out.set(key, (out.get(key) ?? 0) + e.gold)
+    }
+    return out
 }
 
 /** Gold in (positive) or out (negative) for the team on this line, or 0. */

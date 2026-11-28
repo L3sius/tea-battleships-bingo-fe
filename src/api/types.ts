@@ -42,6 +42,7 @@ export type ShopItemKey =
     | 'double_down'
     | 'whiteout'
     | 'sabotage'
+    | 'lifeboat'
     | 'barrage'
 
 /** Which waters an item aims at. */
@@ -126,6 +127,8 @@ export interface PublicTeam {
     plundered: number
     /** How many of this team's next tasks give an extra bullet. */
     doubleDown: number
+    /** Lifeboats waiting for this team's next sunk ship. A launched one is in `fleet`, keyed `lifeboat`. */
+    lifeboats: number
     /** Shields over this team's waters that are still up. */
     shields: Shield[]
     /** The enemy's whiteouts on this team's task categories that are still on. */
@@ -184,6 +187,7 @@ export interface StockLeft {
  * - `decoy_revealed`: the hit at `coord` in `team`'s waters was a decoy.
  * - `double_down`: a task gave `team` an extra bullet.
  * - `plundered`: `team` took the bullet the enemy had just earned.
+ * - `lifeboat`: a lifeboat escaped `team`'s wreck of `ship`; where to is secret.
  */
 export interface LedgerEntry {
     kind:
@@ -195,6 +199,7 @@ export interface LedgerEntry {
         | 'decoy_revealed'
         | 'double_down'
         | 'plundered'
+        | 'lifeboat'
         /** An admin gave (or took) `gold`. */
         | 'admin_gold'
         /** An admin cleared `team`'s `item` effect. */
@@ -398,7 +403,7 @@ export type AdminAction =
     | { type: 'reset_shop'; team: number; what: ShopReset }
 
 /** What an admin can clear from a team's Port Sarim state. `plunder` is one waiting for this team's next bullet. */
-export type ShopReset = 'shields' | 'decoys' | 'frozen_powder' | 'snow_blind' | 'plunder' | 'double_down' | 'whiteout' | 'sabotage'
+export type ShopReset = 'shields' | 'decoys' | 'frozen_powder' | 'snow_blind' | 'plunder' | 'double_down' | 'whiteout' | 'sabotage' | 'lifeboat'
 
 export interface AdminActionResult {
     seq: number
