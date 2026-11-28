@@ -1,5 +1,6 @@
 import type {
     ActivityItem,
+    CrewView,
     AdminAction,
     AdminActionResult,
     AdminOverview,
@@ -65,6 +66,8 @@ export function getFeed(filter: { team?: number | null; counted?: boolean; limit
     q.set('limit', String(filter.limit ?? 200))
     return request<ActivityItem[]>('GET', `/feed?${q}`)
 }
+
+export const getCrew = () => request<CrewView>('GET', '/crew')
 
 export const placeShip = (code: string, ship: string, bow: string, orientation: Orientation) =>
     request<SeqResponse>('PUT', `/team/ships/${encodeURIComponent(ship)}`, team(code), { bow, orientation })

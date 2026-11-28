@@ -419,3 +419,61 @@ export interface StreamUpdate {
     at: string
     events: GameEvent[]
 }
+
+/** `GET /crew`: who's playing on each team, what they've been doing lately and which open tasks it helps. */
+export interface CrewView {
+    /** How far back `activities` reach. */
+    windowMinutes: number
+    teams: CrewTeam[]
+}
+
+export interface CrewTeam {
+    id: number
+    name: string
+    /** Playing first, then whoever was seen last. */
+    players: CrewPlayer[]
+}
+
+export type CrewStatus = 'active' | 'online' | 'offline'
+
+export interface CrewPlayer {
+    name: string
+    accounts: string[]
+    /** active: did something in the last 10 minutes; online: logged in or posted in the last hour. */
+    status: CrewStatus
+    lastSeen: string | null
+    /** The world of the latest login, or null. */
+    world: number | null
+    /** In the window, busiest first (at most two). */
+    activities: CrewActivity[]
+    /** With nothing in the window: the latest activity however old, or null. */
+    last: CrewActivity | null
+    /** The latest drops that moved a task, newest first. */
+    credits: CrewCredit[]
+}
+
+export interface CrewActivity {
+    /** source: kills of a boss or loot from one source; clue: caskets of one tier. */
+    kind: 'source' | 'clue'
+    /** The source or boss as Dink names it, or the clue tier ("hard"). */
+    label: string
+    count: number
+    since: string
+    at: string
+    /** The team's open tasks this moves, most specific first. */
+    helps: CrewHelp[]
+}
+
+export interface CrewHelp {
+    id: string
+    name: string
+    done: number
+    target: number
+}
+
+export interface CrewCredit {
+    task: string
+    name: string
+    amount: number
+    at: string
+}

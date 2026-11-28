@@ -1,0 +1,259 @@
+/* Sized for 100% zoom: everything here is 1.25x the base scale, like Port Sarim, which is how the page reads best. */
+/* Crew tab: one column per team, a card per player. */
+
+.crew {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.crew-teams {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+}
+
+@media (min-width: 875px) {
+    .crew-teams {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.crew-team {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.crew-team-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--team-color);
+}
+
+.crew-team-name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 20px;
+    color: var(--team-color);
+}
+
+.crew-team-count {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    color: var(--color-fg-dim);
+}
+
+/* Where the team's active players are, busiest first. */
+.crew-focus {
+    padding: 10px 13px;
+    border-radius: var(--radius);
+    background: var(--color-ice-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 15px;
+    color: var(--color-fg-dim);
+}
+
+.crew-focus-label {
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--color-ice);
+}
+
+.crew-focus-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* Spacing in CSS: Vue drops the whitespace between these spans. */
+.crew-focus-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+}
+
+.crew-focus-title {
+    font-weight: 600;
+    color: var(--color-fg);
+}
+
+.crew-focus-who::before,
+.crew-focus-tasks::before {
+    content: '· ';
+}
+
+.crew-player {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 11px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-bg-alt);
+}
+
+.crew-player.offline {
+    opacity: 0.65;
+}
+
+.crew-player-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.crew-dot {
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--color-muted);
+}
+
+.crew-player.active .crew-dot {
+    background: var(--color-progress);
+    box-shadow: 0 0 6px var(--color-progress);
+}
+
+.crew-player.online .crew-dot {
+    background: var(--color-ice);
+}
+
+.crew-player-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--color-fg);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.crew-player-meta {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--color-fg-dim);
+}
+
+.crew-alts {
+    margin: 0;
+    font-size: 14px;
+    color: var(--color-muted);
+}
+
+.crew-activity {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.crew-activity-line,
+.crew-none,
+.crew-credit {
+    margin: 0;
+    font-size: 16px;
+    color: var(--color-fg);
+}
+
+.crew-activity.minor .crew-activity-line {
+    font-size: 15px;
+    color: var(--color-fg-dim);
+}
+
+.crew-activity-count {
+    color: var(--color-fg-dim);
+}
+
+.crew-none {
+    font-size: 15px;
+    color: var(--color-fg-dim);
+}
+
+.crew-credit {
+    font-size: 14px;
+    color: var(--color-progress);
+}
+
+.crew-helps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.crew-help,
+.crew-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(201, 151, 42, 0.35);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-fg);
+}
+
+.crew-help-count {
+    font-family: var(--font-mono);
+    font-weight: 400;
+    color: var(--color-fg-dim);
+}
+
+/* The remaining tasks: listed on hover, or on tap (focus) on touch screens. */
+.crew-more {
+    position: relative;
+    border-style: dashed;
+    color: var(--color-fg-dim);
+    cursor: default;
+}
+
+.crew-more:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.crew-more-list {
+    display: none;
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 8px);
+    left: 0;
+    min-width: 225px;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 13px;
+    border: 1px solid rgba(201, 151, 42, 0.45);
+    border-radius: var(--radius);
+    background: #090f1a;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    font-weight: 400;
+    color: var(--color-fg);
+    white-space: nowrap;
+}
+
+.crew-more-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 13px;
+}
+
+.crew-more:hover .crew-more-list,
+.crew-more:focus .crew-more-list {
+    display: flex;
+}
