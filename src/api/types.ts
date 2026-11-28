@@ -41,6 +41,7 @@ export type ShopItemKey =
     | 'plunder'
     | 'double_down'
     | 'whiteout'
+    | 'sabotage'
     | 'barrage'
 
 /** Which waters an item aims at. */
@@ -129,6 +130,8 @@ export interface PublicTeam {
     shields: Shield[]
     /** The enemy's whiteouts on this team's task categories that are still on. */
     whiteouts: Whiteout[]
+    /** Ids of this team's tasks the enemy sabotaged: they need twice as much for the rest of the game. */
+    sabotaged: string[]
     /** What the team may still buy of each item this game. Empty before the start. */
     stock: StockLeft[]
     completedTasks: CompletedTask[]
@@ -247,6 +250,8 @@ export interface TaskView {
     completed: boolean
     completedBy: string | null
     completedAt: string | null
+    /** The enemy doubled it: `target` and each part's `need` are already doubled, the description isn't. */
+    sabotaged: boolean
 }
 
 export interface TaskPart {
@@ -393,7 +398,7 @@ export type AdminAction =
     | { type: 'reset_shop'; team: number; what: ShopReset }
 
 /** What an admin can clear from a team's Port Sarim state. `plunder` is one waiting for this team's next bullet. */
-export type ShopReset = 'shields' | 'decoys' | 'frozen_powder' | 'snow_blind' | 'plunder' | 'double_down' | 'whiteout'
+export type ShopReset = 'shields' | 'decoys' | 'frozen_powder' | 'snow_blind' | 'plunder' | 'double_down' | 'whiteout' | 'sabotage'
 
 export interface AdminActionResult {
     seq: number

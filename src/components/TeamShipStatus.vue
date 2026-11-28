@@ -203,6 +203,12 @@ const effects = computed(() => {
             count: t.whiteouts.length,
             title: `${t.name}’s ${t.whiteouts.map((w) => w.category).join(' and ')} tasks are whited out`,
         })
+    if (t.sabotaged?.length)
+        out.push({
+            icon: ITEM_INFO.sabotage.icon,
+            count: t.sabotaged.length,
+            title: `${n(t.sabotaged.length, 'task', 'tasks')} of ${t.name}’s were sabotaged and need twice as much`,
+        })
     return out
 })
 

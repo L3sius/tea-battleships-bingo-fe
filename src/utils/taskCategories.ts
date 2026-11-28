@@ -3,7 +3,7 @@
 import type { TaskView } from '@/api/types'
 
 // Chip order. A group the backend adds later still shows, after these.
-const ORDER = ['Bosses', 'Raids', 'Slayer', 'Wilderness', 'Skilling', 'Sailing', 'Clues', 'Misc']
+const ORDER = ['Bosses', 'Raids', 'Slayer', 'Wilderness', 'Skilling', 'Clues', 'Misc']
 
 /** The groups the tasks fall into, in chip order, with how many tasks each holds. */
 export function taskCategories(tasks: TaskView[]): { name: string; count: number }[] {

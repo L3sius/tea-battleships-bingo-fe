@@ -17,6 +17,7 @@ const task = (id: string): TaskView => ({
     completed: false,
     completedBy: null,
     completedAt: null,
+    sabotaged: false,
 })
 
 describe('pinnedTasks', () => {

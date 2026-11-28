@@ -411,6 +411,7 @@ function resetOptions(team: AdminTeam): { value: ShopReset; label: string }[] {
     if (p.whiteouts?.length) {
         out.push({ value: 'whiteout', label: `Whiteout on their ${p.whiteouts.map((w) => w.category).join(', ')} tasks` })
     }
+    if (p.sabotaged?.length) out.push({ value: 'sabotage', label: `Sabotage on ${p.sabotaged.length} of their tasks` })
     return out
 }
 

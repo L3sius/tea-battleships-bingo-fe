@@ -21,6 +21,8 @@
                     <span v-if="p.shields" class="ps-effect" :title="`${p.name} has ${p.shields} shield${p.shields === 1 ? '' : 's'} up`"><ItemIcon :src="ITEM_INFO.shield.icon" alt="" />{{ p.shields }}</span>
                     <span v-for="w in p.whiteouts" :key="w.category" class="ps-effect"
                         :title="`${p.name}’s ${w.category} tasks count for nothing until ${timeOf(w.until)}`"><ItemIcon :src="ITEM_INFO.whiteout.icon" alt="" />{{ w.category }}</span>
+                    <span v-if="p.sabotaged" class="ps-effect"
+                        :title="`${p.sabotaged} of ${p.name}’s tasks were sabotaged and need twice as much`"><ItemIcon :src="ITEM_INFO.sabotage.icon" alt="" />{{ p.sabotaged }}</span>
                 </div>
             </div>
         </header>
@@ -214,6 +216,7 @@ const purses = computed(() =>
         doubleDown: t.doubleDown,
         shields: t.shields.length,
         whiteouts: t.whiteouts ?? [],
+        sabotaged: t.sabotaged?.length ?? 0,
     })),
 )
 
@@ -226,12 +229,17 @@ const canShop = computed(() => !!me.value && state.value?.phase === 'running' &&
 const { tasks: enemyTasks } = useTeamTasks(computed(() => (canShop.value ? (enemyTeam.value?.id ?? null) : null)))
 const whiteoutOptions = computed(() => whiteoutChoices(enemyTasks.value, enemyTeam.value?.whiteouts ?? []))
 
-/** Why the team can't buy this now, or null. A whiteout also needs something left to bury. */
+/** Why the team can't buy this now, or null. A whiteout or sabotage also needs an enemy task left to hit. */
 function problemFor(item: ShopItem): string | null {
     const problem = buyProblem(item, purse.value!)
     if (problem) return problem
-    return item.key === 'whiteout' && !whiteoutOptions.value.length ? 'Nothing left to bury' : null
+    if (item.key === 'whiteout' && !whiteoutOptions.value.length) return 'Nothing left to bury'
+    if (item.key === 'sabotage' && !sabotageTargets.value) return 'Nothing left to sabotage'
+    return null
 }
+
+// The server only sabotages open tasks it hasn't doubled already.
+const sabotageTargets = computed(() => enemyTasks.value.filter((t) => !t.completed && !t.sabotaged).length)
 
 const purse = computed<Purse | null>(() =>
     myTeam.value
@@ -356,6 +364,8 @@ const confirmLine = computed(() => {
             return 'Double down on your next task?'
         case 'whiteout':
             return `Which of ${enemy}’s task categories goes under the snow for ${c.item.hours}h?`
+        case 'sabotage':
+            return `Double ${Math.min(c.item.size ?? 0, sabotageTargets.value)} of ${enemy}’s open tasks, picked at random?`
     }
     return ''
 })

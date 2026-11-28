@@ -72,6 +72,12 @@ export const ITEM_INFO: Record<ShopItemKey, ItemInfo> = {
         blurb: (i) =>
             `Bury one of the enemy's task categories in snow for ${i.hours}h: their drops for those tasks count for nothing. Everyone sees it.`,
     },
+    sabotage: {
+        name: 'Sabotage',
+        icon: wikiImageUrl('Rotten tomato'),
+        blurb: (i) =>
+            `${i.size} of the enemy's open tasks, picked at random, need twice as much for the rest of the game. Their progress so far stays. Everyone sees which.`,
+    },
     barrage: {
         name: 'Barrage',
         icon: wikiImageUrl('Ice Barrage'),
@@ -338,6 +344,8 @@ function boughtText(e: LedgerEntry, names: LedgerNames): string {
             return 'doubled down on their next task'
         case 'whiteout':
             return `buried ${enemy}’s ${e.category ?? '?'} tasks in a whiteout until ${clock(e.until)}`
+        case 'sabotage':
+            return `sabotaged ${e.count ?? 0} of ${enemy}’s tasks: they need twice as much now`
         case 'barrage':
             return `opened a barrage around ${e.coord}`
         default:

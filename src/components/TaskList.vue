@@ -37,7 +37,9 @@
                     <div class="task-row-head">
                         <span class="task-row-name">
                             {{ t.name }}<span v-if="t.riddles.length" class="task-row-tag">Clue</span><span
-                                v-if="whiteoutEnd(t.category)" class="task-row-tag whiteout">❄ Whiteout</span>
+                                v-if="whiteoutEnd(t.category)" class="task-row-tag whiteout">❄ Whiteout</span><span
+                                v-if="t.sabotaged && !t.completed" class="task-row-tag sabotaged"
+                                title="Sabotaged: needs twice as much">×2</span>
                         </span>
                         <span v-if="t.target > 1" class="task-row-count">{{ t.done }}/{{ t.target }}</span>
                         <!-- Stops the tap from also opening the card on touch screens. -->
@@ -88,6 +90,10 @@
 
                 <p v-if="!cardTask.completed && whiteoutEnd(cardTask.category)" class="task-card-whiteout">
                     ❄ Whited out until {{ formatClock(whiteoutEnd(cardTask.category)!) }}: drops count for nothing until then.
+                </p>
+
+                <p v-if="!cardTask.completed && cardTask.sabotaged" class="task-card-sabotaged">
+                    Sabotaged: it needs twice what the description says.
                 </p>
 
                 <div v-if="!cardTask.completed && cardTask.target > 1 && !isAlternatives(cardTask)" class="task-card-progress">

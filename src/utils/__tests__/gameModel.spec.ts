@@ -24,6 +24,7 @@ const state: StateResponse = {
             doubleDown: 0,
             shields: [],
             whiteouts: [],
+            sabotaged: [],
             stock: [],
             completedTasks: [],
             fleet: [
@@ -44,6 +45,7 @@ const state: StateResponse = {
             doubleDown: 0,
             shields: [],
             whiteouts: [],
+            sabotaged: [],
             stock: [],
             completedTasks: [],
             fleet: [

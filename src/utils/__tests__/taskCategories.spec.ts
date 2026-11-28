@@ -17,6 +17,7 @@ const task = (id: string, category: string | null): TaskView => ({
     completed: false,
     completedBy: null,
     completedAt: null,
+    sabotaged: false,
 })
 
 describe('taskCategories', () => {

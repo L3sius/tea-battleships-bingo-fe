@@ -102,6 +102,7 @@ const FRONTEND_ICONS = [
     'Pirate hat',
     'Pieces of eight',
     'Snow globe',
+    'Rotten tomato',
     'Ice Barrage',
     'Coins 10000',
 ]

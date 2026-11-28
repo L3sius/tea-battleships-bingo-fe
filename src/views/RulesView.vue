@@ -76,6 +76,10 @@ const portSarim = computed<RulesSection[]>(() => {
         items.push(
             `During a ${name('whiteout')}, a drop that fits a buried task goes to the best task outside that category, if any. Progress made before it stays.`,
         )
+    if (has('sabotage'))
+        items.push(
+            `${name('sabotage')} picks from the enemy’s open tasks, rare ones included, and doubles them for the rest of the game. Progress made before it counts towards the doubled target.`,
+        )
     if (has('plunder'))
         items.push(
             `${name('plunder')} only takes a bullet earned after it was bought.` +

@@ -487,6 +487,22 @@ ol.task-card-riddles {
     border: 1px solid var(--color-ice);
 }
 
+/* An enemy sabotage: the task needs twice its usual counts for good. */
+.task-row-tag.sabotaged {
+    background: transparent;
+    border: 1px solid var(--color-hit);
+    color: var(--color-hit);
+}
+
+.task-card-sabotaged {
+    margin: 0;
+    padding: 6px 8px;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-hit);
+    font-size: 12px;
+    color: var(--color-fg);
+}
+
 .task-card-whiteout {
     margin: 0;
     padding: 6px 8px;

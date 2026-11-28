@@ -181,6 +181,7 @@ const task = (id: string, category: string, completed = false): TaskView => ({
     completed,
     completedBy: null,
     completedAt: null,
+    sabotaged: false,
 })
 
 describe('whiteout', () => {
@@ -214,5 +215,13 @@ describe('whiteout', () => {
             names,
         )
         expect(line).toMatch(/^buried Blue’s Bosses tasks in a whiteout until /)
+    })
+})
+
+describe('sabotage', () => {
+    it('logs how many enemy tasks it doubled', () => {
+        expect(ledgerText(entry({ item: 'sabotage', count: 10, gold: 50 }), names)).toBe(
+            'sabotaged 10 of Blue’s tasks: they need twice as much now',
+        )
     })
 })

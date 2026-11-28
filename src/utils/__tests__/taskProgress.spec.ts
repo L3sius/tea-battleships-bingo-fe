@@ -18,6 +18,7 @@ function task(over: Partial<TaskView> = {}): TaskView {
         completed: false,
         completedBy: null,
         completedAt: null,
+        sabotaged: false,
         ...over,
     }
 }
