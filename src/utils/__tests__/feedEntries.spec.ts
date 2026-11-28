@@ -1,6 +1,6 @@
 import { describe as group, expect, it } from 'vitest'
 import type { ActivityItem } from '@/api/types'
-import { describe, feedEntries, type TeamCompletion } from '@/utils/feedEntries'
+import { describe, feedEntries, rewardText, type TeamCompletion } from '@/utils/feedEntries'
 
 group('describe', () => {
     it('lists loot with its source and total value', () => {
@@ -56,7 +56,7 @@ group('feedEntries', () => {
         observation: { kind: 'pet', name: 'Olmlet' },
         counted: true,
     }
-    const completion: TeamCompletion = { team: 0, task: 'raid-pet', name: 'Raid Pet', by: 'Bob', at: '2027-01-01T11:00:01Z' }
+    const completion: TeamCompletion = { team: 0, task: 'raid-pet', name: 'Raid Pet', by: 'Bob', at: '2027-01-01T11:00:01Z', bullets: 1, plundered: 0 }
 
     it('merges every team’s activity and completed tasks newest first', () => {
         const entries = feedEntries([activity], [completion])
@@ -67,5 +67,14 @@ group('feedEntries', () => {
     it('keeps two teams completing the same task apart', () => {
         const entries = feedEntries([], [completion, { ...completion, team: 1 }])
         expect(new Set(entries.map((e) => e.key)).size).toBe(2)
+    })
+})
+
+group('rewardText', () => {
+    it('says what a completion actually paid', () => {
+        expect(rewardText({ bullets: 1, plundered: 0 })).toBe('+1 bullet')
+        expect(rewardText({ bullets: 2, plundered: 0 })).toBe('+2 bullets')
+        expect(rewardText({ bullets: 0, plundered: 1 })).toBe('plundered')
+        expect(rewardText({ bullets: 1, plundered: 1 })).toBe('+1 bullet, 1 plundered')
     })
 })

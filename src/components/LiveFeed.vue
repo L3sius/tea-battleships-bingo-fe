@@ -78,7 +78,7 @@
                         <div class="feed-item-body">
                             <span class="feed-message">
                                 <strong :style="{ color: teamColorOf(e.team) }">{{ e.by ?? `An admin (${teamName(e.team)})` }}</strong>
-                                completed <strong>{{ e.name }}</strong>: +1 bullet
+                                completed <strong>{{ e.name }}</strong>: {{ e.reward }}
                             </span>
                             <span class="feed-time">{{ formatTime(e.at) }}</span>
                         </div>

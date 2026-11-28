@@ -88,6 +88,10 @@ export interface CompletedTask {
     /** The member credited, or null when an admin completed it without naming one. */
     by: string | null
     at: string
+    /** Bullets the task paid the team: 2 with Double Down, 0 when Plunder took it. */
+    bullets: number
+    /** Bullets the enemy's Plunder took from it. */
+    plundered: number
 }
 
 /** Afloat or sunk, nothing in between: `cells` appear only once the ship is sunk. */

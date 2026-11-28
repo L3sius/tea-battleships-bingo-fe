@@ -5,7 +5,7 @@ import type { ActivityItem, CompletedTask, Observation } from '@/api/types'
 
 export type FeedEntry =
     | { type: 'activity'; key: string; at: string; team: number; item: ActivityItem; line: ActivityLine }
-    | { type: 'task'; key: string; at: string; team: number; name: string; by: string | null }
+    | { type: 'task'; key: string; at: string; team: number; name: string; by: string | null; reward: string }
 
 /** A completed task and the team that completed it. */
 export interface TeamCompletion extends CompletedTask {
@@ -73,6 +73,13 @@ export function describe(o: Observation): ActivityLine {
     }
 }
 
+/** What a completed task paid, as the feed says it: "+2 bullets", "plundered" or "+1 bullet, 1 plundered". */
+export function rewardText(c: Pick<CompletedTask, 'bullets' | 'plundered'>): string {
+    const kept = c.bullets === 0 ? '' : `+${c.bullets} ${c.bullets === 1 ? 'bullet' : 'bullets'}`
+    if (!c.plundered) return kept
+    return kept ? `${kept}, ${c.plundered} plundered` : 'plundered'
+}
+
 export function feedEntries(activity: ActivityItem[], completions: TeamCompletion[]): FeedEntry[] {
     const entries: FeedEntry[] = [
         ...activity.map((item) => ({
@@ -90,6 +97,7 @@ export function feedEntries(activity: ActivityItem[], completions: TeamCompletio
             team: c.team,
             name: c.name,
             by: c.by,
+            reward: rewardText(c),
         })),
     ]
     // Newest first. Parsed, not compared as strings: the API drops trailing zero fractions of a second.
