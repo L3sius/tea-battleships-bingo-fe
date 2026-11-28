@@ -29,7 +29,7 @@ Winter theme: cold palette in `src/assets/main.css` (gold `--color-primary` stay
 
 - No fake or mock data in the real UI. If the backend doesn't expose something, omit the feature and flag it.
 - Ship status shows only Afloat or Sunk, never hits on a live ship. Hit counts plus public shot coordinates reveal the remaining cells.
-- Tasks, bullets and Dink activity are public for every team (Justas's call, 2026-11-26: counting the other side's bullets is fine). Only live ship positions stay private.
+- Tasks, bullets and Dink activity are public for every team: counting the other side's bullets is fine. Only live ship positions stay private.
 - New attack animations own their lead-up, then hand off to `AttackImpact.vue` for the reveal.
 
 ## Checks
