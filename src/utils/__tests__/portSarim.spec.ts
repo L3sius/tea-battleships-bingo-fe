@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import type { BoardShape, LedgerEntry, ShopItem, ShopItemKey } from '@/api/types'
-import { aimProblem, barrageCells, buyProblem, footprint, goldDelta, ledgerText, type AimContext } from '../portSarim'
+import type { BoardShape, LedgerEntry, ShopItem, ShopItemKey, TaskView } from '@/api/types'
+import {
+    aimProblem,
+    barrageCells,
+    buyProblem,
+    footprint,
+    goldDelta,
+    ledgerText,
+    whiteoutChoices,
+    whitedOutUntil,
+    type AimContext,
+} from '../portSarim'
 
 const board: BoardShape = { width: 6, height: 6, rows: Array(6).fill('######') }
 
@@ -156,3 +166,53 @@ describe('the ledger', () => {
     })
 })
 
+const task = (id: string, category: string, completed = false): TaskView => ({
+    id,
+    name: id,
+    description: '',
+    riddles: [],
+    icon: null,
+    category,
+    tags: [],
+    target: 1,
+    done: 0,
+    counts: {},
+    parts: [],
+    completed,
+    completedBy: null,
+    completedAt: null,
+})
+
+describe('whiteout', () => {
+    it('offers the enemy categories with open tasks that are not buried yet', () => {
+        const tasks = [
+            task('a', 'Raids'),
+            task('b', 'Bosses'),
+            task('c', 'Bosses'),
+            task('d', 'Clues', true),
+            task('e', 'Slayer'),
+        ]
+        const active = [{ category: 'Slayer', until: '2027-01-02T12:00:00Z' }]
+        expect(whiteoutChoices(tasks, active)).toEqual([
+            { name: 'Bosses', open: 2 },
+            { name: 'Raids', open: 1 },
+        ])
+    })
+
+    it('says until when a category is whited out, and only while it is', () => {
+        const ws = [{ category: 'Bosses', until: '2027-01-02T12:00:00Z' }]
+        const now = Date.parse('2027-01-02T00:00:00Z')
+        expect(whitedOutUntil(ws, 'Bosses', now)).toBe('2027-01-02T12:00:00Z')
+        expect(whitedOutUntil(ws, 'Raids', now)).toBeNull()
+        expect(whitedOutUntil(ws, 'Bosses', Date.parse('2027-01-02T12:00:00Z'))).toBeNull()
+        expect(whitedOutUntil(ws, null, now)).toBeNull()
+    })
+
+    it('logs the buried category', () => {
+        const line = ledgerText(
+            entry({ item: 'whiteout', category: 'Bosses', until: '2027-01-02T12:00:00Z', gold: 40 }),
+            names,
+        )
+        expect(line).toMatch(/^buried Blue’s Bosses tasks in a whiteout until /)
+    })
+})

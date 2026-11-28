@@ -245,10 +245,10 @@ async function fireAt(coord: string) {
  * Buys an item at Port Sarim and uses it at once. What it did arrives for
  * everyone as a port_sarim event (and a barrage's shots as shot_fired).
  */
-async function buyItem(item: ShopItemKey, target: string | null) {
+async function buyItem(item: ShopItemKey, target: string | null, category: string | null = null) {
     const code = session.teamCode.value
     if (!code) throw new Error('Log in with your team code to shop')
-    await api.buy(code, item, target)
+    await api.buy(code, item, target, category)
     refreshMe()
 }
 

@@ -19,6 +19,8 @@
                     <span v-if="p.doubleDown" class="ps-effect"
                         :title="`${p.name}’s next ${p.doubleDown === 1 ? 'task pays' : p.doubleDown + ' tasks pay'} two bullets`"><ItemIcon :src="ITEM_INFO.double_down.icon" alt="" />{{ p.doubleDown }}</span>
                     <span v-if="p.shields" class="ps-effect" :title="`${p.name} has ${p.shields} shield${p.shields === 1 ? '' : 's'} up`"><ItemIcon :src="ITEM_INFO.shield.icon" alt="" />{{ p.shields }}</span>
+                    <span v-for="w in p.whiteouts" :key="w.category" class="ps-effect"
+                        :title="`${p.name}’s ${w.category} tasks count for nothing until ${timeOf(w.until)}`"><ItemIcon :src="ITEM_INFO.whiteout.icon" alt="" />{{ w.category }}</span>
                 </div>
             </div>
         </header>
@@ -46,10 +48,10 @@
                                 <button v-if="aiming?.item.key === item.key" type="button" class="ps-btn ghost" @click="aiming = null">
                                     Cancel
                                 </button>
-                                <button v-else-if="!buyProblem(item, purse!)" type="button" class="ps-btn" @click="choose(item)">
+                                <button v-else-if="!problemFor(item)" type="button" class="ps-btn" @click="choose(item)">
                                     {{ item.target === 'none' ? 'Buy' : 'Buy and aim' }}
                                 </button>
-                                <span v-else class="ps-item-why">{{ buyProblem(item, purse!) }}</span>
+                                <span v-else class="ps-item-why">{{ problemFor(item) }}</span>
                             </template>
                         </div>
                     </article>
@@ -123,10 +125,20 @@
                             v-if="confirming.item.bullet"> and <strong>a bullet</strong></template>; you have
                         <strong>{{ purse?.gold ?? 0 }}</strong>.
                     </p>
+                    <div v-if="confirming.item.key === 'whiteout'" class="ps-categories" role="radiogroup"
+                        aria-label="Category to white out">
+                        <button v-for="c in whiteoutOptions" :key="c.name" type="button" class="ps-category"
+                            role="radio" :aria-checked="confirming.category === c.name"
+                            :class="{ picked: confirming.category === c.name }" :disabled="buying"
+                            @click="confirming.category = c.name">
+                            {{ c.name }} <span class="ps-category-count">{{ c.open }} open</span>
+                        </button>
+                    </div>
                 </div>
                 <div class="tile-modal-footer">
                     <button class="tile-modal-cancel-btn" :disabled="buying" @click="confirming = null">Cancel</button>
-                    <button class="tile-modal-fire-btn" :disabled="buying" @click="confirmBuy">
+                    <button class="tile-modal-fire-btn" :disabled="buying || (confirming.item.key === 'whiteout' && !confirming.category)"
+                        @click="confirmBuy">
                         {{ buying ? 'Trading…' : 'Buy' }}
                     </button>
                 </div>
@@ -150,6 +162,7 @@ import BattleshipBoard from '@/components/BattleshipBoard.vue'
 import ItemIcon from '@/components/ItemIcon.vue'
 import { useGameData } from '@/composables/useGameData'
 import { useSession } from '@/composables/useSession'
+import { useTeamTasks } from '@/composables/useTeamTasks'
 import { opponentOf, shotsOf } from '@/utils/gameModel'
 import {
     ITEM_INFO,
@@ -160,6 +173,7 @@ import {
     goldDelta,
     ledgerText,
     sonarsBy,
+    whiteoutChoices,
     type AimContext,
     type BoardAim,
     type Purse,
@@ -199,6 +213,7 @@ const purses = computed(() =>
         plundered: t.plundered,
         doubleDown: t.doubleDown,
         shields: t.shields.length,
+        whiteouts: t.whiteouts ?? [],
     })),
 )
 
@@ -206,6 +221,17 @@ const myTeam = computed(() => state.value?.teams.find((t) => t.id === me.value?.
 const enemyTeam = computed(() => state.value?.teams.find((t) => t.id !== me.value?.team) ?? null)
 
 const canShop = computed(() => !!me.value && state.value?.phase === 'running' && !!myTeam.value)
+
+// The enemy's tasks, for the categories a whiteout could bury. Only fetched once you can shop.
+const { tasks: enemyTasks } = useTeamTasks(computed(() => (canShop.value ? (enemyTeam.value?.id ?? null) : null)))
+const whiteoutOptions = computed(() => whiteoutChoices(enemyTasks.value, enemyTeam.value?.whiteouts ?? []))
+
+/** Why the team can't buy this now, or null. A whiteout also needs something left to bury. */
+function problemFor(item: ShopItem): string | null {
+    const problem = buyProblem(item, purse.value!)
+    if (problem) return problem
+    return item.key === 'whiteout' && !whiteoutOptions.value.length ? 'Nothing left to bury' : null
+}
 
 const purse = computed<Purse | null>(() =>
     myTeam.value
@@ -288,7 +314,7 @@ const boardAim = computed<BoardAim | null>(() => {
 
 // ── Buying ──
 
-const confirming = ref<{ item: ShopItem; target: string | null } | null>(null)
+const confirming = ref<{ item: ShopItem; target: string | null; category?: string | null } | null>(null)
 const buying = ref(false)
 
 function choose(item: ShopItem) {
@@ -328,6 +354,8 @@ const confirmLine = computed(() => {
             return `Lie in wait for the next bullet ${enemy} earns?`
         case 'double_down':
             return 'Double down on your next task?'
+        case 'whiteout':
+            return `Which of ${enemy}’s task categories goes under the snow for ${c.item.hours}h?`
     }
     return ''
 })
@@ -337,7 +365,7 @@ async function confirmBuy() {
     if (!c || buying.value) return
     buying.value = true
     try {
-        await buyItem(c.item.key, c.target)
+        await buyItem(c.item.key, c.target, c.category ?? null)
         confirming.value = null
         if (c.item.target !== 'none') {
             // Leave the waters up so the result (a reading, a shield, the buoy) can be seen.
@@ -360,7 +388,7 @@ async function confirmBuy() {
 // Selling out or a game ending mid-aim drops the aim.
 watch([canShop, purse], () => {
     const a = aiming.value
-    if (a && (!canShop.value || buyProblem(a.item, purse.value!))) aiming.value = null
+    if (a && (!canShop.value || problemFor(a.item))) aiming.value = null
 })
 
 // ── The ledger ──

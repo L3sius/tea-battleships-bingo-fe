@@ -72,6 +72,10 @@ const portSarim = computed<RulesSection[]>(() => {
     }
     if (has('shield')) items.push(`Nobody can fire at a cell under an ${name('shield')} until it melts.`)
     if (has('sonar', 'decoy')) items.push(`${name('sonar')} counts a decoy as a ship until the decoy is revealed.`)
+    if (has('whiteout'))
+        items.push(
+            `During a ${name('whiteout')}, a drop that fits a buried task goes to the best task outside that category, if any. Progress made before it stays.`,
+        )
     if (has('plunder'))
         items.push(
             `${name('plunder')} only takes a bullet earned after it was bought.` +

@@ -2,10 +2,11 @@
 // checks only so the page never offers a purchase it would refuse, and turns
 // the public ledger into lines worth reading.
 
-import type { BoardShape, LedgerEntry, ShopItem, ShopItemKey, StockLeft } from '@/api/types'
+import type { BoardShape, LedgerEntry, ShopItem, ShopItemKey, StockLeft, TaskView, Whiteout } from '@/api/types'
 import { isPlayable } from '@/utils/board'
 import { formatCoord, parseCoord } from '@/utils/coord'
 import { wikiImageUrl } from '@/utils/itemImage'
+import { taskCategories } from '@/utils/taskCategories'
 
 export interface ItemInfo {
     name: string
@@ -64,6 +65,12 @@ export const ITEM_INFO: Record<ShopItemKey, ItemInfo> = {
         name: 'Double Down',
         icon: wikiImageUrl('Pieces of eight'),
         blurb: () => 'Your next completed task pays two bullets instead of one.',
+    },
+    whiteout: {
+        name: 'Whiteout',
+        icon: wikiImageUrl('Snow globe'),
+        blurb: (i) =>
+            `Bury one of the enemy's task categories in snow for ${i.hours}h: their drops for those tasks count for nothing. Everyone sees it.`,
     },
     barrage: {
         name: 'Barrage',
@@ -157,6 +164,29 @@ export function buyProblem(item: ShopItem, purse: Purse): string | null {
     if (purse.gold < item.price) return `Need ${item.price - purse.gold} more gold`
     if (item.bullet && purse.bullets < 1) return 'Needs a bullet too'
     return null
+}
+
+/**
+ * The enemy categories a whiteout can bury, in chip order, with how many open
+ * tasks each still holds. The server refuses a category with nothing open or
+ * one already whited out, so those are left out.
+ */
+export function whiteoutChoices(enemyTasks: TaskView[], active: Whiteout[]): { name: string; open: number }[] {
+    const buried = new Set(active.map((w) => w.category))
+    const open = enemyTasks.filter((t) => !t.completed)
+    return taskCategories(open)
+        .filter((c) => !buried.has(c.name))
+        .map((c) => ({ name: c.name, open: c.count }))
+}
+
+/** When `category` stops being whited out for a team, or null if it isn't. */
+export function whitedOutUntil(whiteouts: Whiteout[], category: string | null, now: number): string | null {
+    if (!category) return null
+    const ends = whiteouts
+        .filter((w) => w.category === category && Date.parse(w.until) > now)
+        .map((w) => w.until)
+        .sort()
+    return ends[ends.length - 1] ?? null
 }
 
 /** An item being aimed on a board: what it would touch, and why a cell won't do. */
@@ -306,6 +336,8 @@ function boughtText(e: LedgerEntry, names: LedgerNames): string {
             return `lay in wait for ${enemy}’s next bullet`
         case 'double_down':
             return 'doubled down on their next task'
+        case 'whiteout':
+            return `buried ${enemy}’s ${e.category ?? '?'} tasks in a whiteout until ${clock(e.until)}`
         case 'barrage':
             return `opened a barrage around ${e.coord}`
         default:

@@ -160,6 +160,8 @@
                         <input v-if="pickedItem(team.id)?.target !== 'none' && itemPick[team.id]"
                             v-model="targetInput[team.id]" class="admin-input admin-narrow"
                             :placeholder="pickedItem(team.id)?.target === 'own' ? 'Own cell' : 'Enemy cell'" />
+                        <input v-if="itemPick[team.id] === 'whiteout'" v-model="categoryInput[team.id]"
+                            class="admin-input admin-narrow" placeholder="Enemy category" />
                         <button type="submit" class="admin-btn" :disabled="!canGive(team.id)">Give</button>
                     </form>
 
@@ -368,6 +370,7 @@ const shopItems = computed(() => rules.value?.shop.items ?? [])
 const goldInput = reactive<Record<number, number | ''>>({})
 const itemPick = reactive<Record<number, ShopItemKey | ''>>({})
 const targetInput = reactive<Record<number, string>>({})
+const categoryInput = reactive<Record<number, string>>({})
 const resetPick = reactive<Record<number, ShopReset | ''>>({})
 
 /** The team as the public sees it: gold, effects and stock live there. */
@@ -405,6 +408,9 @@ function resetOptions(team: AdminTeam): { value: ShopReset; label: string }[] {
     if (p.snowBlind) out.push({ value: 'snow_blind', label: 'Snow blindness on their gunners' })
     if (p.plundered) out.push({ value: 'plunder', label: 'Plunder waiting for their next bullet' })
     if (p.doubleDown) out.push({ value: 'double_down', label: 'Double down' })
+    if (p.whiteouts?.length) {
+        out.push({ value: 'whiteout', label: `Whiteout on their ${p.whiteouts.map((w) => w.category).join(', ')} tasks` })
+    }
     return out
 }
 
@@ -414,6 +420,7 @@ function pickedItem(team: number) {
 
 function canGive(team: number) {
     const item = pickedItem(team)
+    if (item?.key === 'whiteout') return !!categoryInput[team]?.trim()
     return !!item && (item.target === 'none' || !!targetInput[team]?.trim())
 }
 
@@ -429,8 +436,12 @@ function giveItem(team: number) {
     const item = pickedItem(team)
     if (!item) return
     const target = item.target === 'none' ? undefined : targetInput[team]?.trim().toUpperCase()
-    run({ type: 'give_item', team, item: item.key, target }).then(() => {
-        if (!error.value) targetInput[team] = ''
+    const category = item.key === 'whiteout' ? categoryInput[team]?.trim() : undefined
+    run({ type: 'give_item', team, item: item.key, target, category }).then(() => {
+        if (!error.value) {
+            targetInput[team] = ''
+            categoryInput[team] = ''
+        }
     })
 }
 

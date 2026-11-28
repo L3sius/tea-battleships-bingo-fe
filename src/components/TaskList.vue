@@ -13,8 +13,10 @@
                 All <span class="task-category-count">{{ tasks.length }}</span>
             </button>
             <button v-for="c in categories" :key="c.name" type="button" class="task-category"
+                :class="{ 'whited-out': whiteoutEnd(c.name) }"
+                :title="whiteoutEnd(c.name) ? `Whited out until ${formatClock(whiteoutEnd(c.name)!)}` : undefined"
                 :aria-pressed="category === c.name" @click="category = category === c.name ? null : c.name">
-                {{ c.name }} <span class="task-category-count">{{ c.count }}</span>
+                <span v-if="whiteoutEnd(c.name)" aria-hidden="true">❄ </span>{{ c.name }} <span class="task-category-count">{{ c.count }}</span>
             </button>
         </div>
 
@@ -29,11 +31,13 @@
                     {{ category ? `Every ${category} task is done.` : 'Every task is done. Nice.' }}
                 </p>
                 <div v-for="t in section.tasks" :key="t.id" class="task-row"
-                    :class="{ 'has-icon': t.icon, active: card?.id === t.id, pinned: isPinned(t) }" v-bind="hoverHandlers(t)">
+                    :class="{ 'has-icon': t.icon, active: card?.id === t.id, pinned: isPinned(t), 'whited-out': whiteoutEnd(t.category) }"
+                    v-bind="hoverHandlers(t)">
                     <TaskIcon :icon="t.icon" :name="t.name" />
                     <div class="task-row-head">
                         <span class="task-row-name">
-                            {{ t.name }}<span v-if="t.riddles.length" class="task-row-tag">Clue</span>
+                            {{ t.name }}<span v-if="t.riddles.length" class="task-row-tag">Clue</span><span
+                                v-if="whiteoutEnd(t.category)" class="task-row-tag whiteout">❄ Whiteout</span>
                         </span>
                         <span v-if="t.target > 1" class="task-row-count">{{ t.done }}/{{ t.target }}</span>
                         <!-- Stops the tap from also opening the card on touch screens. -->
@@ -81,6 +85,10 @@
                 </div>
 
                 <p class="task-card-desc">{{ cardTask.description }}</p>
+
+                <p v-if="!cardTask.completed && whiteoutEnd(cardTask.category)" class="task-card-whiteout">
+                    ❄ Whited out until {{ formatClock(whiteoutEnd(cardTask.category)!) }}: drops count for nothing until then.
+                </p>
 
                 <div v-if="!cardTask.completed && cardTask.target > 1 && !isAlternatives(cardTask)" class="task-card-progress">
                     <span class="task-row-track"><span class="task-row-fill" :style="{ width: taskPercent(cardTask) + '%' }" /></span>
@@ -139,6 +147,7 @@ import { partIcon, partItems, wikiImageUrl } from '@/utils/itemImage'
 import { isAlternatives, isCipher, showsBar, taskPercent } from '@/utils/taskProgress'
 import { pins, splitPinned, togglePin } from '@/utils/pinnedTasks'
 import { inCategory, taskCategories } from '@/utils/taskCategories'
+import { whitedOutUntil } from '@/utils/portSarim'
 import TaskIcon from '@/components/TaskIcon.vue'
 
 const { state, teams } = useGameData()
@@ -152,6 +161,22 @@ const viewedTeam = computed(() => {
     return me.value?.team ?? ids[0] ?? null
 })
 const { tasks } = useTeamTasks(viewedTeam)
+
+// An enemy whiteout on the viewed team's categories. The clock ticks so the
+// snow clears on screen when the whiteout ends.
+const now = ref(Date.now())
+let clockTimer: ReturnType<typeof setInterval> | undefined
+const whiteouts = computed(() => state.value?.teams.find((t) => t.id === viewedTeam.value)?.whiteouts ?? [])
+
+function whiteoutEnd(category: string | null) {
+    return whitedOutUntil(whiteouts.value, category, now.value)
+}
+
+const CLOCK_FORMAT = new Intl.DateTimeFormat([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+
+function formatClock(ts: string) {
+    return CLOCK_FORMAT.format(new Date(ts))
+}
 
 // Closest to done first, so the tasks worth pushing are at the top.
 // One group at a time ("Raids", "Slayer"), or everything. Kept when you switch
@@ -322,9 +347,13 @@ function onDocPointerDown(e: PointerEvent) {
     if (card.value && !card.value.row.contains(target) && !cardEl.value?.contains(target)) hide()
 }
 
-onMounted(() => document.addEventListener('pointerdown', onDocPointerDown))
+onMounted(() => {
+    document.addEventListener('pointerdown', onDocPointerDown)
+    clockTimer = setInterval(() => (now.value = Date.now()), 30000)
+})
 onUnmounted(() => {
     document.removeEventListener('pointerdown', onDocPointerDown)
     cancelHide()
+    clearInterval(clockTimer)
 })
 </script>

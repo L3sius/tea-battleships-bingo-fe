@@ -197,6 +197,12 @@ const effects = computed(() => {
         out.push({ icon: ITEM_INFO.plunder.icon, count: t.plundered, title: `Pirates are waiting for ${t.name}’s next ${n(t.plundered, 'bullet', 'bullets')}` })
     if (t.doubleDown)
         out.push({ icon: ITEM_INFO.double_down.icon, count: t.doubleDown, title: `${t.name}’s next ${n(t.doubleDown, 'task pays', 'tasks pay')} two bullets` })
+    if (t.whiteouts?.length)
+        out.push({
+            icon: ITEM_INFO.whiteout.icon,
+            count: t.whiteouts.length,
+            title: `${t.name}’s ${t.whiteouts.map((w) => w.category).join(' and ')} tasks are whited out`,
+        })
     return out
 })
 

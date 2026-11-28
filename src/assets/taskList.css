@@ -471,3 +471,27 @@ ol.task-card-riddles {
 .task-card-part:not(.got) .task-card-part-count {
     color: var(--color-fg-dim);
 }
+
+/* An enemy whiteout: the category and its tasks are frosted over until it ends. */
+.task-category.whited-out {
+    border-color: var(--color-ice);
+    color: var(--color-ice);
+}
+
+.task-row.whited-out {
+    background: linear-gradient(90deg, var(--color-ice-soft), transparent 70%);
+}
+
+.task-row-tag.whiteout {
+    background: transparent;
+    border: 1px solid var(--color-ice);
+}
+
+.task-card-whiteout {
+    margin: 0;
+    padding: 6px 8px;
+    border-radius: var(--radius);
+    background: var(--color-ice-soft);
+    font-size: 12px;
+    color: var(--color-ice);
+}

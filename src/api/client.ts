@@ -77,9 +77,12 @@ export const removeShip = (code: string, ship: string) =>
 
 export const fire = (code: string, coord: string) => request<SeqResponse>('POST', '/team/fire', team(code), { coord })
 
-/** Buys an item at Port Sarim and uses it at once. `target` only for items that aim. */
-export const buy = (code: string, item: ShopItemKey, target: string | null) =>
-    request<SeqResponse>('POST', `/team/shop/${item}`, team(code), target ? { target } : {})
+/** Buys an item at Port Sarim and uses it at once. `target` only for items that aim, `category` only for a whiteout. */
+export const buy = (code: string, item: ShopItemKey, target: string | null, category: string | null = null) =>
+    request<SeqResponse>('POST', `/team/shop/${item}`, team(code), {
+        ...(target ? { target } : {}),
+        ...(category ? { category } : {}),
+    })
 
 export const getAdminOverview = (code: string) => request<AdminOverview>('GET', '/admin/overview', admin(code))
 

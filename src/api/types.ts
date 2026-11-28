@@ -40,6 +40,7 @@ export type ShopItemKey =
     | 'snow_blind'
     | 'plunder'
     | 'double_down'
+    | 'whiteout'
     | 'barrage'
 
 /** Which waters an item aims at. */
@@ -126,6 +127,8 @@ export interface PublicTeam {
     doubleDown: number
     /** Shields over this team's waters that are still up. */
     shields: Shield[]
+    /** The enemy's whiteouts on this team's task categories that are still on. */
+    whiteouts: Whiteout[]
     /** What the team may still buy of each item this game. Empty before the start. */
     stock: StockLeft[]
     completedTasks: CompletedTask[]
@@ -153,6 +156,12 @@ export interface Shield {
     until: string
 }
 
+/** The team's tasks in `category` count for nothing until `until`. */
+export interface Whiteout {
+    category: string
+    until: string
+}
+
 export interface StockLeft {
     item: ShopItemKey
     left: number
@@ -161,8 +170,9 @@ export interface StockLeft {
 /**
  * One line of Port Sarim's log. `kind` says which fields are set:
  * - `bought`: `item` and `gold` (the price), plus what it did: sonar sets
- *   `coord`, `cells` and `count`; shield `cells` and `until`; barrage `coord`
- *   and `cells`. A decoy's cell is never logged.
+ *   `coord`, `cells` and `count`; shield `cells` and `until`; whiteout
+ *   `category` and `until`; barrage `coord` and `cells`. A decoy's cell is
+ *   never logged.
  * - `salvage`: `gold` found on a shot at `coord`; `won` when that shot hit.
  * - `sink_payout`: `gold` paid to `team` when its `ship` sank.
  * - `misfire`: `team`'s shot at `coord` misfired.
@@ -198,6 +208,8 @@ export interface LedgerEntry {
     until: string | null
     /** Every client picks the same flavour text from it. */
     seed: number
+    /** The whited-out category, on a whiteout's `bought` line. */
+    category?: string | null
 }
 
 // GET /team/me
@@ -377,11 +389,11 @@ export type AdminAction =
     | { type: 'end_game' }
     | { type: 'complete_task'; team: number; task: string; member?: string }
     | { type: 'adjust_gold'; team: number; amount: number }
-    | { type: 'give_item'; team: number; item: ShopItemKey; target?: string }
+    | { type: 'give_item'; team: number; item: ShopItemKey; target?: string; category?: string }
     | { type: 'reset_shop'; team: number; what: ShopReset }
 
 /** What an admin can clear from a team's Port Sarim state. `plunder` is one waiting for this team's next bullet. */
-export type ShopReset = 'shields' | 'decoys' | 'frozen_powder' | 'snow_blind' | 'plunder' | 'double_down'
+export type ShopReset = 'shields' | 'decoys' | 'frozen_powder' | 'snow_blind' | 'plunder' | 'double_down' | 'whiteout'
 
 export interface AdminActionResult {
     seq: number
