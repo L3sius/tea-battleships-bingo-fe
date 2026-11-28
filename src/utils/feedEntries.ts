@@ -50,10 +50,11 @@ export function describe(o: Observation): ActivityLine {
             return { icon: '◇', tone: 'clue', text: `opened a ${o.tier} casket`, detail: gp(value) }
         }
         case 'kill_count':
+            // Dink sends agility laps as kill counts, with the course as the boss.
             return {
-                icon: '☠',
+                icon: o.lap ? '»' : '☠',
                 tone: 'kill',
-                text: `killed ${o.boss}`,
+                text: o.lap ? `ran a lap of ${o.boss}` : `killed ${o.boss}`,
                 detail: o.seconds === null ? null : duration(o.seconds),
             }
         case 'slayer':

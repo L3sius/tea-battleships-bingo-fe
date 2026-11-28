@@ -30,8 +30,14 @@ group('describe', () => {
     })
 
     it('shows a timed kill as minutes and seconds', () => {
-        expect(describe({ kind: 'kill_count', boss: 'TzTok-Jad', seconds: 1560 }).detail).toBe('26:00')
-        expect(describe({ kind: 'kill_count', boss: 'Vorkath', seconds: null }).detail).toBeNull()
+        expect(describe({ kind: 'kill_count', boss: 'TzTok-Jad', seconds: 1560, lap: false }).detail).toBe('26:00')
+        expect(describe({ kind: 'kill_count', boss: 'Vorkath', seconds: null, lap: false }).detail).toBeNull()
+    })
+
+    it('says an agility lap was run, not killed', () => {
+        expect(describe({ kind: 'kill_count', boss: 'Ardougne Rooftop', seconds: null, lap: true }).text).toBe(
+            'ran a lap of Ardougne Rooftop',
+        )
     })
 
     it('names the killer of a death when Dink knows it', () => {

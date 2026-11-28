@@ -295,7 +295,7 @@ export interface Drop {
 export type Observation =
     | { kind: 'loot'; source: string; items: Drop[] }
     | { kind: 'clue'; tier: string; items: Drop[] }
-    | { kind: 'kill_count'; boss: string; seconds: number | null }
+    | { kind: 'kill_count'; boss: string; seconds: number | null; lap: boolean }
     | { kind: 'slayer'; task: string }
     | { kind: 'pet'; name: string }
     | { kind: 'combat_achievement'; task: string }
