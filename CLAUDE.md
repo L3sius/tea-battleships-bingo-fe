@@ -36,3 +36,7 @@ Winter theme: cold palette in `src/assets/main.css` (a frost-silver accent `--co
 
 - `npm test` runs Vitest over the pure logic in `src/**/__tests__/`. Add or update tests there for logic changes.
 - `npm run build` runs `vue-tsc` (tests included) and the Vite build. Run both before reporting a change done.
+
+## Git
+
+- Never co-author git commits or PRs: no `Co-Authored-By` trailers in commit messages and no "Generated with" lines in PR descriptions.
