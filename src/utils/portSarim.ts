@@ -225,6 +225,16 @@ export function sonarsBy(ledger: LedgerEntry[], attacker: number): SonarReading[
         .map((e) => ({ coord: e.coord!, cells: e.cells ?? [], count: e.count ?? 0, at: e.at }))
 }
 
+/** The grid area a sonar patch covers: its cells' bounding box (smaller than the item's size where the patch meets the board's edge). */
+export function sonarBox(cells: { row: number; col: number }[]): { row: number; col: number; rows: number; cols: number } | null {
+    if (!cells.length) return null
+    const rows = cells.map((c) => c.row)
+    const cols = cells.map((c) => c.col)
+    const row = Math.min(...rows)
+    const col = Math.min(...cols)
+    return { row, col, rows: Math.max(...rows) - row + 1, cols: Math.max(...cols) - col + 1 }
+}
+
 // ── The ledger ──
 
 function pick(lines: string[], seed: number): string {
@@ -370,6 +380,34 @@ function boughtText(e: LedgerEntry, names: LedgerNames): string {
         default:
             return 'bought something'
     }
+}
+
+/** The item behind a ledger line that is a power-up being used or taking effect. */
+const POWER_UP_KIND: Partial<Record<LedgerEntry['kind'], ShopItemKey>> = {
+    misfire: 'frozen_powder',
+    snow_blind: 'snow_blind',
+    decoy_revealed: 'decoy',
+    double_down: 'double_down',
+    plundered: 'plunder',
+    lifeboat: 'lifeboat',
+}
+
+export interface PowerUpLine {
+    entry: LedgerEntry
+    item: ShopItemKey
+}
+
+/**
+ * The Battles tab's power-ups: every purchase (or admin gift) and every effect one had later, newest first. Gold
+ * lines (salvage, payouts, admin gold) and admin clears are left out.
+ */
+export function powerUpLines(ledger: LedgerEntry[]): PowerUpLine[] {
+    const out: PowerUpLine[] = []
+    for (const entry of ledger) {
+        const item = entry.kind === 'bought' ? entry.item : POWER_UP_KIND[entry.kind]
+        if (item) out.push({ entry, item })
+    }
+    return out.reverse()
 }
 
 /** Gold each shot salvaged, keyed `attacker:coord` (a team never fires at a cell twice). */

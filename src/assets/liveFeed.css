@@ -718,3 +718,83 @@
     color: var(--color-fg);
 }
 
+
+/* Battles' All / Shots / Power-ups switch: the feed's segments, but plain
+   white instead of team colours, since it doesn't pick a team. */
+.feed-segments.neutral .feed-segment {
+    --chip-color: var(--color-fg);
+}
+
+.feed-segment-count {
+    margin-left: 3px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--color-fg-dim);
+}
+
+/* A power-up: the item's icon where a shot has its marker. One line like the
+   rest of the feed; click / tap to unfold it. */
+.feed-power-icon {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+}
+
+/* Battles rows share one size: a 22px icon column (a power-up's item icon or
+   a shot's marker), 13px text, the time on the right. Not clickable. */
+.feed-item.feed-line.feed-shot {
+    cursor: default;
+}
+
+.feed-item.feed-line.feed-shot .feed-marker {
+    width: 22px;
+    height: 22px;
+    font-size: 15px;
+}
+
+/* A miss: the board's splash and rings (see .shot-marker.miss), with the
+   rings spaced wider so they stay crisp at 22px. */
+.feed-item.feed-line.feed-shot.miss .feed-marker {
+    color: transparent;
+    border-radius: 50%;
+    background: radial-gradient(circle,
+            rgba(159, 208, 240, 0.95) 0 14%,
+            rgba(79, 140, 184, 0.9) 15% 24%,
+            transparent 25% 40%,
+            rgba(79, 140, 184, 0.75) 41% 49%,
+            transparent 50% 64%,
+            rgba(79, 140, 184, 0.4) 65% 71%,
+            transparent 72%);
+}
+
+.feed-shot .feed-message .feed-shot-result {
+    margin-left: 4px;
+    padding: 0 6px;
+    font-size: 10px;
+    vertical-align: 1px;
+}
+
+.feed-shot .feed-message .feed-shot-gold {
+    margin-left: 4px;
+    font-size: 11px;
+    vertical-align: -2px;
+}
+
+/* A round button with a drawn triangle: a ▶ glyph sat off-centre (and some
+   systems swap it for an emoji). The 1px nudge right centres the triangle by
+   eye, since its weight sits on its flat side. */
+.feed-shot .feed-replay {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0 0 0 1px;
+}
+
+.feed-shot .feed-replay svg {
+    width: 7px;
+    height: 8px;
+}

@@ -7,6 +7,8 @@ import {
     footprint,
     goldDelta,
     ledgerText,
+    powerUpLines,
+    sonarBox,
     whiteoutChoices,
     salvageByShot,
     whitedOutUntil,
@@ -224,6 +226,32 @@ describe('lifeboat', () => {
         const line = ledgerText(entry({ kind: 'lifeboat', team: 1, ship: 'dingy_1', item: 'lifeboat' }), names)
         expect(line).toContain('Dingy')
         expect(line).not.toMatch(/[A-Z]\d/)
+    })
+})
+
+describe('sonarBox', () => {
+    it('spans the patch, and shrinks where it meets the edge', () => {
+        expect(sonarBox([{ row: 2, col: 3 }, { row: 4, col: 5 }, { row: 3, col: 4 }])).toEqual({ row: 2, col: 3, rows: 3, cols: 3 })
+        expect(sonarBox([{ row: 0, col: 0 }, { row: 1, col: 1 }])).toEqual({ row: 0, col: 0, rows: 2, cols: 2 })
+        expect(sonarBox([])).toBeNull()
+    })
+})
+
+describe('powerUpLines', () => {
+    it('keeps purchases and their effects, newest first, and drops gold lines', () => {
+        const lines = powerUpLines([
+            entry({ kind: 'bought', item: 'sonar', team: 0 }),
+            entry({ kind: 'salvage', team: 0, gold: 5 }),
+            entry({ kind: 'misfire', team: 1 }),
+            entry({ kind: 'sink_payout', team: 1, gold: 15 }),
+            entry({ kind: 'admin_gold', team: 0, gold: 10 }),
+            entry({ kind: 'plundered', team: 1 }),
+        ])
+        expect(lines.map((l) => [l.entry.kind, l.item])).toEqual([
+            ['plundered', 'plunder'],
+            ['misfire', 'frozen_powder'],
+            ['bought', 'sonar'],
+        ])
     })
 })
 

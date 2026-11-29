@@ -42,7 +42,7 @@
                 <!-- Progress is frost creeping across the row (--fill), not a bar. -->
                 <div v-for="t in section.tasks" :key="t.id" class="task-row"
                     :class="{ 'has-icon': t.icon, active: card?.id === t.id, pinned: isPinned(t), 'whited-out': whiteoutEnd(t.category),
-                        close: isClose(t), filled: hasFill(t) }"
+                        filled: hasFill(t) }"
                     :style="hasFill(t) ? { '--fill': taskPercent(t) + '%' } : undefined" v-bind="hoverHandlers(t)">
                     <TaskIcon :icon="t.icon" :name="t.name" />
                     <div class="task-row-head">
@@ -50,8 +50,7 @@
                             {{ t.name }}<span v-if="t.riddles.length" class="task-row-tag">Clue</span><span
                                 v-if="whiteoutEnd(t.category)" class="task-row-tag whiteout">❄ Whiteout</span><span
                                 v-if="t.sabotaged && !t.completed" class="task-row-tag sabotaged"
-                                title="Sabotaged: needs twice as much">×2</span><span
-                                v-if="isClose(t)" class="task-row-close">Close</span>
+                                title="Sabotaged: needs twice as much">×2</span>
                         </span>
                         <span v-if="t.target > 1" class="task-row-count">{{ t.done }}/{{ t.target }}</span>
                         <!-- Stops the tap from also opening the card on touch screens. -->
@@ -84,10 +83,10 @@
                 <!-- Progress as a ring round the task's icon, with the count on a badge. -->
                 <div class="task-card-head">
                     <!-- Collapses only when there's neither an icon nor progress to ring. -->
-                    <span class="task-card-ring" :class="{ 'no-icon': !cardTask.icon && !cardRing }">
+                    <span class="task-card-ring" :class="{ 'no-icon': !cardTask.icon && !cardRing, done: cardTask.completed }">
                         <svg v-if="cardRing" viewBox="0 0 64 64" aria-hidden="true">
                             <circle class="task-card-ring-track" cx="32" cy="32" r="28" />
-                            <circle class="task-card-ring-fill" :class="{ close: taskPercent(cardTask) >= 50 }" cx="32" cy="32"
+                            <circle class="task-card-ring-fill" cx="32" cy="32"
                                 r="28" :stroke-dasharray="`${(RING * taskPercent(cardTask)) / 100} ${RING}`" />
                         </svg>
                         <TaskIcon :key="cardTask.id" :icon="cardTask.icon" :name="cardTask.name" />
@@ -126,8 +125,12 @@
                     <ul class="task-card-parts">
                         <!-- One item: a small chip. A part made of several items keeps a full
                              row, so its item icons and their names have room. -->
-                        <li v-for="p in cardTask.parts" :key="p.name" class="task-card-part"
-                            :class="{ got: partDone(p) || (p.need === null && p.count > 0), compound: partItems(p).length > 0 }">
+                        <template v-for="(p, i) in cardTask.parts" :key="p.name">
+                        <!-- Alternatives: an "OR" between options, so they don't read as all needed. -->
+                        <li v-if="i > 0 && isAlternatives(cardTask)" class="task-card-or" aria-hidden="true"><span>or</span></li>
+                        <li class="task-card-part"
+                            :class="{ got: partDone(p) || (p.need === null && p.count > 0), compound: partItems(p).length > 0 && !isAlternatives(cardTask),
+                                pill: isAlternatives(cardTask) }">
                             <span class="task-card-slot">
                                 <TaskIcon v-if="partIcon(p, cardTask)" :key="p.name" :icon="partIcon(p, cardTask)" :name="p.name" />
                                 <span v-else class="task-card-glyph">{{ glyph(p) }}</span>
@@ -136,25 +139,27 @@
                                 <span class="task-card-part-name">{{ p.name }}</span>
                                 <!-- What the part takes; hover (or tap) an icon for its name. -->
                                 <span v-if="partItems(p).length" class="task-card-part-items">
-                                    <span v-for="item in partItems(p)" :key="item" class="task-card-part-item"
+                                    <span v-for="item in partItems(p)" :key="item" class="task-card-part-item" :title="item"
                                         :class="{ picked: pickedItem === p.name + '|' + item }"
                                         @pointerenter="pickItem($event, p.name, item)" @pointerleave="dropItem"
                                         @pointerup="pickItem($event, p.name, item)">
                                         <TaskIcon :icon="wikiImageUrl(item)" :name="item" />
                                     </span>
-                                </span>
-                                <!-- Always there, so a name appearing doesn't push the card around. -->
-                                <span v-if="partItems(p).length" class="task-card-part-item-name">
-                                    {{ pickedItem?.startsWith(p.name + '|') ? pickedItem.slice(p.name.length + 1) : '' }}
+                                    <!-- The picked item's name, beside the icons: no blank line kept for it. -->
+                                    <span class="task-card-part-item-name">
+                                        {{ pickedItem?.startsWith(p.name + '|') ? pickedItem.slice(p.name.length + 1) : '' }}
+                                    </span>
                                 </span>
                             </span>
-                            <span v-if="partTally(p)" class="task-card-part-count">{{ partTally(p) }}</span>
+                            <span v-if="isAlternatives(cardTask) ? optionTally(p) : partTally(p)" class="task-card-part-count">{{
+                                isAlternatives(cardTask) ? optionTally(p) : partTally(p) }}</span>
                         </li>
+                        </template>
                     </ul>
                 </template>
 
                 <p v-if="cardTask.completed" class="task-card-done">
-                    Completed by {{ cardTask.completedBy ?? 'an admin' }}
+                    Completed by <strong>{{ cardTask.completedBy ?? 'an admin' }}</strong>
                     <template v-if="cardTask.completedAt"> at {{ formatTime(cardTask.completedAt) }}</template>
                 </p>
             </div>
@@ -242,11 +247,6 @@ function hasFill(t: TaskView) {
     return showsBar(t) && taskPercent(t) > 0
 }
 
-/** At least half done and still open: worth a push, so the row says so. */
-function isClose(t: TaskView) {
-    return !t.completed && showsBar(t) && taskPercent(t) >= 50
-}
-
 function isPinned(t: TaskView) {
     return pinnedIds.value.includes(t.id)
 }
@@ -292,6 +292,13 @@ function partTally(p: TaskPart): string | null {
     return partDone(p) ? '✓' : null
 }
 
+// An option of an either-or task always shows how far along it is, "0/1"
+// included, so every option ends the same way.
+function optionTally(p: TaskPart): string | null {
+    if (p.need === null) return partTally(p)
+    return partDone(p) ? '✓' : `${Math.min(p.count, p.need)}/${p.need}`
+}
+
 // The item under a compound part whose name is showing: hovered with a mouse,
 // or the last one tapped. As "part|item", so the same item in two parts differs.
 const pickedItem = ref<string | null>(null)
@@ -320,7 +327,7 @@ function formatTime(ts: string) {
 // Information goes on hover; a tap opens it on touch screens, and a second tap
 // (or one anywhere else) closes it.
 
-const CARD_WIDTH = 300
+const CARD_WIDTH = 340
 const GAP = 10
 
 // By id, so the card follows live progress when /team/me refreshes.

@@ -21,8 +21,18 @@
                             {{ markerText(cell.coord) }}
                         </span>
                         <span v-else-if="ownDecoyAt.has(cell.coord)" class="decoy-marker" aria-hidden="true"><ItemIcon :src="ITEM_INFO.decoy.icon" alt="" /></span>
-                        <span v-if="sonarAt.get(cell.coord)" class="sonar-count">{{ sonarAt.get(cell.coord)!.count }}</span>
                     </div>
+
+                    <!-- Sonar readings: a radar disc over each patch with the count in the middle.
+                         One that lands while you watch sweeps for a few turns first. -->
+                    <template v-for="s in sonarDiscs" :key="s.key">
+                        <div class="sonar-disc" :class="{ landing: landingSonars.has(s.key) }" :style="s.style" aria-hidden="true" />
+                        <!-- Its own layer, above hits and wrecks, so the reading stays readable
+                             even once a ship under it is hit or sunk. -->
+                        <div class="sonar-disc-label" :style="s.style" aria-hidden="true">
+                            <span class="sonar-disc-count">{{ s.count }} ship {{ s.count === 1 ? 'cell' : 'cells' }}</span>
+                        </div>
+                    </template>
 
                     <!-- Your own fleet, on your own board. -->
                     <div v-for="hull in ownHulls" :key="'own-' + hull.key" class="own-ship"
@@ -127,7 +137,7 @@ import { hullAt, shipImageSrc, wreckOf, type Wreck } from '@/utils/wrecks'
 import { possessive } from '@/utils/possessive'
 import { attackTypeForSeed, type AttackType } from '@/utils/attackTypes'
 import { teamColor } from '@/utils/teamColors'
-import { ITEM_INFO, type BoardAim, type SonarReading } from '@/utils/portSarim'
+import { ITEM_INFO, sonarBox, type BoardAim, type SonarReading } from '@/utils/portSarim'
 import { cellTip, plainTip, type CellTip } from '@/utils/cellTip'
 import ItemIcon from './ItemIcon.vue'
 import CannonShot from './CannonShot.vue'
@@ -276,8 +286,44 @@ const ownDecoyAt = computed(() => new Map((props.decoys ?? []).map((d) => [d.coo
 /** The newest sonar reading centred on each cell. */
 const sonarAt = computed(() => new Map((props.sonars ?? []).map((s) => [s.coord, s])))
 
-/** Cells inside any sonar patch, for a faint outline. */
-const sonarCells = computed(() => new Set((props.sonars ?? []).flatMap((s) => s.cells)))
+/** Each reading's disc, placed over its patch on the grid. */
+const sonarDiscs = computed(() => {
+    const at = new Map(cells.value.map((c) => [c.coord, c]))
+    return (props.sonars ?? []).flatMap((s) => {
+        const box = sonarBox(s.cells.flatMap((c) => at.get(c) ?? []))
+        if (!box) return []
+        return [{
+            key: `${s.coord}|${s.at}`,
+            count: s.count,
+            style: { gridRow: `${box.row + 1} / span ${box.rows}`, gridColumn: `${box.col + 1} / span ${box.cols}` },
+        }]
+    })
+})
+
+// A reading taken moments ago sweeps for a few seconds, then settles. Older
+// ones (on page load, or when auto-switch shows another board) stay still.
+const SONAR_SWEEP_MS = 3600
+const SONAR_FRESH_MS = 10_000
+const knownSonars = new Set<string>()
+const landingSonars = ref(new Set<string>())
+watch(
+    () => props.sonars ?? [],
+    (readings) => {
+        for (const s of readings) {
+            const key = `${s.coord}|${s.at}`
+            if (knownSonars.has(key)) continue
+            knownSonars.add(key)
+            if (Date.now() - Date.parse(s.at) > SONAR_FRESH_MS) continue
+            landingSonars.value = new Set(landingSonars.value).add(key)
+            setTimeout(() => {
+                const next = new Set(landingSonars.value)
+                next.delete(key)
+                landingSonars.value = next
+            }, SONAR_SWEEP_MS)
+        }
+    },
+    { immediate: true },
+)
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -372,7 +418,6 @@ function cellClasses(cell: Cell) {
         placeable: !!props.canPlace && (!!selectedShip.value || ownShipAt.value.has(cell.coord)),
         aimable: !!props.aim,
         shielded: shieldUntil.value.has(cell.coord),
-        'sonar-area': sonarCells.value.has(cell.coord),
     }
 }
 
