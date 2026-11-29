@@ -555,7 +555,8 @@
     color: var(--color-muted);
 }
 
-/* A bullet earned: a small green badge, the most important thing in the feed. */
+/* What a completed task paid ("+1 bullet", "+2 bullets"): a small green badge,
+   the most important thing in the feed. */
 .feed-bullet {
     display: inline-block;
     margin: 0 4px;

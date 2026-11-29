@@ -83,7 +83,8 @@
             <div v-if="card && cardTask" ref="cardEl" class="task-card" :style="card.style" v-bind="cardHandlers">
                 <!-- Progress as a ring round the task's icon, with the count on a badge. -->
                 <div class="task-card-head">
-                    <span class="task-card-ring" :class="{ 'no-icon': !cardTask.icon }">
+                    <!-- Collapses only when there's neither an icon nor progress to ring. -->
+                    <span class="task-card-ring" :class="{ 'no-icon': !cardTask.icon && !cardRing }">
                         <svg v-if="cardRing" viewBox="0 0 64 64" aria-hidden="true">
                             <circle class="task-card-ring-track" cx="32" cy="32" r="28" />
                             <circle class="task-card-ring-fill" :class="{ close: taskPercent(cardTask) >= 50 }" cx="32" cy="32"
