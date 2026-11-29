@@ -43,8 +43,8 @@
     display: grid;
     grid-template-columns: repeat(var(--cols, 10), var(--cell));
     grid-template-rows: repeat(var(--rows, 10), var(--cell));
-    /* An ice sheet: frosted cells, a cold rim and a faint glow off the ice. */
-    background: #0d2a40;
+    /* Black water at night; each cell floats a moonlit ice floe on it. */
+    background: linear-gradient(180deg, #050d17 0%, #02070d 100%);
     border: 1px solid rgba(170, 220, 255, 0.28);
     border-radius: var(--radius);
     box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 0 28px rgba(140, 200, 255, 0.08);
@@ -52,8 +52,10 @@
 }
 
 /* Hairline cracks across the whole sheet. Above the cells, below markers and
-   ships (z-index 2+), and never in the way of a click. */
+   ships (z-index 2+), and never in the way of a click. Off with the floes:
+   the water between them isn't one sheet of ice. */
 .battle-board-grid::after {
+    display: none;
     content: '';
     position: absolute;
     inset: 0;
@@ -71,10 +73,15 @@
     box-sizing: border-box;
     width: var(--cell);
     height: var(--cell);
-    background:
-        linear-gradient(145deg, rgba(205, 238, 255, 0.11) 0%, rgba(205, 238, 255, 0.03) 42%, rgba(0, 0, 0, 0.12) 100%),
-        #0f2c44;
-    border: 1px solid rgba(170, 215, 245, 0.11);
+    /* The cell is open water; its floe is drawn by ::before (the moonlit rim)
+       and ::after (the ice), clipped to --floe-shape. States change the floe
+       through --floe-body and --floe-tint instead of the cell's background. */
+    --floe-shape: polygon(9% 10%, 50% 5%, 91% 8%, 95% 50%, 90% 92%, 48% 95%, 8% 90%, 5% 48%);
+    --floe-body: linear-gradient(145deg, #3f6283 0%, #2a4762 55%, #1c3349 100%);
+    --floe-tint: transparent;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -86,33 +93,81 @@
     border-color: rgba(205, 238, 255, 0.35);
 }
 
+/* Four floe outlines, mixed so neighbours rarely match. */
+.battle-board-cell:nth-child(3n + 2) {
+    --floe-shape: polygon(6% 7%, 52% 9%, 93% 5%, 90% 52%, 94% 93%, 50% 90%, 7% 94%, 9% 50%);
+}
+
+.battle-board-cell:nth-child(5n + 3) {
+    --floe-shape: polygon(10% 6%, 47% 4%, 89% 10%, 96% 47%, 92% 90%, 53% 96%, 6% 92%, 4% 53%);
+}
+
+.battle-board-cell:nth-child(7n + 4) {
+    --floe-shape: polygon(7% 9%, 55% 6%, 92% 9%, 92% 55%, 89% 89%, 45% 94%, 9% 93%, 6% 45%);
+}
+
+/* The floe. z-index 0 keeps it under everything a cell holds (markers are 2+). */
+.battle-board-cell::before,
+.battle-board-cell::after {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+    clip-path: var(--floe-shape);
+}
+
+/* Moonlit rim: bright where the light catches the top-left edge. */
+.battle-board-cell::before {
+    inset: 0;
+    background: linear-gradient(145deg, rgba(242, 249, 253, 0.9) 0%, rgba(207, 230, 245, 0.45) 45%, rgba(207, 230, 245, 0.18) 100%);
+}
+
+/* The ice itself, a hair smaller so the rim shows round it. */
+.battle-board-cell::after {
+    inset: 1.5px;
+    background: linear-gradient(var(--floe-tint), var(--floe-tint)), var(--floe-body);
+}
+
+/* Off the board, or where a miss sank the floe: just water. */
+.battle-board-cell.off-board::before,
+.battle-board-cell.off-board::after,
+.battle-board-cell:has(> .shot-marker.miss)::before,
+.battle-board-cell:has(> .shot-marker.miss)::after {
+    display: none;
+}
+
+/* A hit: the floe stays, glowing red under the ice. */
+.battle-board-cell:has(> .shot-marker.hit),
+.battle-board-cell:has(> .shot-marker.sunk) {
+    --floe-body:
+        radial-gradient(circle at 50% 55%, rgba(224, 48, 42, 0.55) 0%, rgba(224, 48, 42, 0.18) 45%, transparent 72%),
+        linear-gradient(145deg, #3f6283 0%, #2a4762 55%, #1c3349 100%);
+}
+
 .battle-board-cell.completed {
-    background: linear-gradient(145deg, #0e1f30 0%, #081420 100%);
-    border-color: #1a3a5a;
+    --floe-tint: rgba(0, 0, 0, 0.35);
 }
 
 .battle-board-cell.fireable {
     /* Bold ring on all four sides. Raised above sibling cells so the shared
        1px track boundaries can't hairline-cover it. */
     z-index: 1;
-    border-color: rgba(201, 151, 42, 0.7);
-    box-shadow: inset 0 0 0 2px rgba(201, 151, 42, 0.8);
+    border-color: rgba(var(--color-primary-rgb), 0.7);
+    box-shadow: inset 0 0 0 2px rgba(var(--color-primary-rgb), 0.8);
 }
 
-/* Fired at: the ice is broken, darker water shows through. */
-.battle-board-cell.fired {
-    background:
-        linear-gradient(145deg, rgba(205, 238, 255, 0.05) 0%, rgba(0, 0, 0, 0.2) 100%),
-        #0a2236;
-}
-
-/* Under a revealed wreck: no task tint, no fireable ring, and no internal grid
-   lines, so the hull reads as one object instead of a row of cells. */
+/* Under a revealed wreck: dark red floes under the hull art, no task tint and
+   no fireable ring. */
 .battle-board-cell.sunk-cell,
 .battle-board-cell.sunk-cell:hover {
-    background: #0b2337;
+    --floe-body: linear-gradient(145deg, #4a1820 0%, #3a1218 60%, #2a0d12 100%);
+    --floe-tint: transparent;
     border-color: transparent;
     box-shadow: none;
+}
+
+.battle-board-cell.sunk-cell::before {
+    background: rgba(160, 30, 30, 0.75);
 }
 .battle-board-placeholder {
     position: absolute;
@@ -123,6 +178,7 @@
     text-align: center;
     padding: 0 40px;
     font-family: var(--font-display);
+    text-transform: uppercase;
     font-size: clamp(14px, 2.2vh, 20px);
     color: var(--color-fg-dim);
 }
@@ -228,15 +284,21 @@
     display: none;
 }
 
-/* A miss punches a hole through the ice: dark water inside a white rim. */
+/* A miss sinks the floe: a splash and rings spreading on the open water. */
 .shot-marker.miss::before {
     content: '';
-    width: 42%;
-    height: 42%;
+    width: 86%;
+    height: 86%;
     border-radius: 50%;
-    background: radial-gradient(circle, #031019 0 45%, #0b3352 70%, #164a70 100%);
-    border: 1.5px solid rgba(225, 245, 255, 0.7);
-    box-shadow: 0 0 0 3px rgba(205, 238, 255, 0.12), inset 0 1px 3px rgba(0, 0, 0, 0.8);
+    background: radial-gradient(circle,
+            rgba(159, 208, 240, 0.9) 0 8%,
+            transparent 9% 21%,
+            rgba(79, 140, 184, 0.8) 22% 26%,
+            transparent 27% 46%,
+            rgba(79, 140, 184, 0.5) 47% 50%,
+            transparent 51% 70%,
+            rgba(79, 140, 184, 0.25) 71% 74%,
+            transparent 75%);
 }
 
 /* Hover card for a tile: coord + task description. Teleported to <body> with
@@ -257,7 +319,7 @@
     padding: 8px 11px;
     border-radius: var(--radius);
     background: var(--color-bg-deep);
-    border: 1px solid rgba(201, 151, 42, 0.55);
+    border: 1px solid rgba(var(--color-primary-rgb), 0.55);
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
     pointer-events: none;
     transform: translate(-50%, -100%);
@@ -288,6 +350,7 @@
 .tile-hover-tip-status {
     flex: 1;
     font-family: var(--font-display);
+    text-transform: uppercase;
     font-weight: 700;
     font-size: 14px;
     color: var(--color-fg);
@@ -524,6 +587,7 @@
 .tile-modal-name {
     text-align: center;
     font-family: var(--font-display);
+    text-transform: uppercase;
     font-size: 17px;
     font-weight: 600;
     color: var(--color-fg);
@@ -670,8 +734,8 @@
 
 .battle-board-cell.targetable:hover {
     z-index: 1;
-    border-color: rgba(201, 151, 42, 0.7);
-    box-shadow: inset 0 0 0 2px rgba(201, 151, 42, 0.8);
+    border-color: rgba(var(--color-primary-rgb), 0.7);
+    box-shadow: inset 0 0 0 2px rgba(var(--color-primary-rgb), 0.8);
 }
 
 /* ── Own fleet and placement ── */
@@ -727,12 +791,14 @@
 
 .battle-board-cell.preview-ok {
     z-index: 1;
+    --floe-tint: rgba(92, 184, 92, 0.45);
     background: rgba(92, 184, 92, 0.28);
     border-color: rgba(92, 184, 92, 0.8);
 }
 
 .battle-board-cell.preview-bad {
     z-index: 1;
+    --floe-tint: rgba(255, 74, 74, 0.4);
     background: rgba(255, 74, 74, 0.22);
     border-color: rgba(255, 74, 74, 0.7);
     cursor: not-allowed;
@@ -747,6 +813,10 @@
 
 /* A shield freezes the patch over: frosted, and closed to fire. */
 .battle-board-cell.shielded {
+    /* The floe itself frosts over too. */
+    --floe-body:
+        repeating-linear-gradient(135deg, rgba(205, 238, 255, 0.22) 0 3px, transparent 3px 9px),
+        linear-gradient(145deg, #5a85a6 0%, #3a6282 100%);
     background:
         repeating-linear-gradient(135deg, rgba(205, 238, 255, 0.16) 0 3px, transparent 3px 9px),
         linear-gradient(145deg, rgba(205, 238, 255, 0.22) 0%, rgba(127, 178, 212, 0.12) 100%),

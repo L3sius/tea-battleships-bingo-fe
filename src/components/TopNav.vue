@@ -1,9 +1,8 @@
 <template>
     <header class="top-nav">
         <div class="top-nav-brand">
-            <div class="top-nav-lockup" role="img" aria-label="Battleships: Iced Tea">
-                <img class="top-nav-logo" src="/images/logo.png" alt="" />
-                <span class="top-nav-edition" aria-hidden="true"><span>Iced</span><span>Tea</span></span>
+            <div class="top-nav-title">
+                <span>Battleships</span><span>Iced Tea</span>
             </div>
             <div class="top-nav-divider" />
             <div class="top-nav-stats">

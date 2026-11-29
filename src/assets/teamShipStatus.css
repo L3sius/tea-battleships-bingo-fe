@@ -60,19 +60,24 @@
 
 .fleet-tab-name {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 6px;
     max-width: 100%;
     font-family: var(--font-display);
+    text-transform: uppercase;
     font-weight: 600;
-    font-size: 18px;
+    font-size: 16px;
+    line-height: 1.15;
     color: var(--team-color);
 }
 
+/* Team names can run to three words: wrap onto balanced lines rather than
+   cutting the name off. A single overlong word still breaks instead of
+   pushing the tab wider. */
 .fleet-tab-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
 }
 
 .fleet-tab-purse {
@@ -85,7 +90,7 @@
 }
 
 .fleet-tab-gold {
-    color: var(--color-primary);
+    color: var(--color-gold);
 }
 
 /* The attack countdown on a tab that isn't open: a blinking marker that sends

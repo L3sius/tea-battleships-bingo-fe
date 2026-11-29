@@ -18,6 +18,7 @@
 
 .ps-title h1 {
     font-family: var(--font-display);
+    text-transform: uppercase;
     font-weight: 700;
     font-size: 33px;
     color: var(--color-primary);
@@ -49,18 +50,19 @@
 }
 
 .ps-purse.mine {
-    border-color: rgba(201, 151, 42, 0.6);
+    border-color: rgba(var(--color-primary-rgb), 0.6);
 }
 
 .ps-purse-name {
     font-family: var(--font-display);
+    text-transform: uppercase;
     font-weight: 700;
 }
 
 .ps-purse-gold {
     font-family: var(--font-mono);
     font-weight: 700;
-    color: #f2cf5b;
+    color: var(--color-gold);
 }
 
 .ps-purse-bullets {
@@ -160,6 +162,7 @@
     flex: 1;
     margin: 0;
     font-family: var(--font-display);
+    text-transform: uppercase;
     font-weight: 700;
     font-size: 19px;
     color: var(--color-fg);
@@ -169,7 +172,7 @@
     font-family: var(--font-mono);
     font-weight: 700;
     font-size: 16px;
-    color: #f2cf5b;
+    color: var(--color-gold);
     white-space: nowrap;
 }
 
@@ -215,7 +218,7 @@
 }
 
 .ps-btn:hover {
-    background: rgba(201, 151, 42, 0.28);
+    background: rgba(var(--color-primary-rgb), 0.28);
 }
 
 .ps-btn.ghost {
@@ -263,6 +266,7 @@
     gap: 13px;
     width: 100%;
     font-family: var(--font-display);
+    text-transform: uppercase;
     font-weight: 700;
     font-size: 18px;
 }
@@ -344,7 +348,7 @@
 }
 
 .ps-ledger-gold.in {
-    color: #f2cf5b;
+    color: var(--color-gold);
 }
 
 .ps-ledger-gold.out {
@@ -372,12 +376,12 @@
 }
 
 .ps-category:hover {
-    border-color: rgba(201, 151, 42, 0.5);
+    border-color: rgba(var(--color-primary-rgb), 0.5);
 }
 
 .ps-category.picked {
     border-color: var(--color-primary);
-    background: rgba(201, 151, 42, 0.16);
+    background: rgba(var(--color-primary-rgb), 0.16);
     color: var(--color-fg);
 }
 

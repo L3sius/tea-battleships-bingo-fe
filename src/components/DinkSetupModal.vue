@@ -33,7 +33,12 @@
                 </p>
 
                 <div v-if="forced" class="dink-setup-footer">
-                    <button type="button" class="dink-setup-done" @click="close">I've done it!</button>
+                    <button type="button" class="dink-setup-done" :disabled="puffing" @click="finish">
+                        I've done it!
+                        <!-- A puff of snow off the button before the popup closes. -->
+                        <span v-for="(f, i) in puffing ? PUFF : []" :key="i" class="dink-setup-puff" aria-hidden="true"
+                            :style="{ '--dx': f.dx + 'px', '--dy': f.dy + 'px', '--r': f.r + 'deg' }">{{ f.c }}</span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -66,6 +71,25 @@ function close() {
     open.value = false
     forced.value = false
     markSeen()
+}
+
+// Fixed offsets, so the puff looks the same every time and needs no randomness.
+const PUFF = [
+    { dx: -70, dy: -60, r: 120, c: '❄' }, { dx: -40, dy: -95, r: -90, c: '❅' }, { dx: -10, dy: -70, r: 200, c: '·' },
+    { dx: 15, dy: -105, r: -160, c: '❄' }, { dx: 45, dy: -75, r: 90, c: '❆' }, { dx: 75, dy: -55, r: -120, c: '·' },
+    { dx: -95, dy: -30, r: 60, c: '❆' }, { dx: 95, dy: -25, r: -60, c: '❄' }, { dx: -25, dy: -125, r: 140, c: '·' },
+    { dx: 30, dy: -40, r: -200, c: '❅' }, { dx: -55, dy: -15, r: 100, c: '·' }, { dx: 60, dy: -110, r: 180, c: '❄' },
+]
+const puffing = ref(false)
+let puffTimer: ReturnType<typeof setTimeout> | undefined
+
+function finish() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return close()
+    puffing.value = true
+    puffTimer = setTimeout(() => {
+        puffing.value = false
+        close()
+    }, 650)
 }
 
 function onBackdrop() {
@@ -105,5 +129,6 @@ onMounted(() => {
 onUnmounted(() => {
     window.removeEventListener('keydown', onKey)
     clearTimeout(copyTimer)
+    clearTimeout(puffTimer)
 })
 </script>

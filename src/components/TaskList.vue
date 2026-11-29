@@ -1,10 +1,19 @@
 <template>
     <div class="task-list" @scroll="hide">
-        <div v-if="teams.length" class="feed-filters task-list-teams">
-            <button v-for="t in teams" :key="t.id" type="button" class="feed-chip"
-                :class="{ active: viewedTeam === t.id }" :style="{ '--chip-color': teamColor(teams, t.id) }"
+        <!-- One card per team: full name (it can run to three words), and how far along it is. -->
+        <div v-if="teams.length" class="task-team-cards" role="group" aria-label="Whose tasks to show">
+            <button v-for="t in teams" :key="t.id" type="button" class="task-team-card"
+                :aria-pressed="viewedTeam === t.id" :style="{ '--chip-color': teamColor(teams, t.id) }"
                 @click="pickedTeam = t.id">
-                {{ t.name }}{{ t.id === me?.team ? ' (you)' : '' }}
+                <span class="task-team-name">
+                    {{ t.name }}<span v-if="t.id === me?.team" class="task-team-you">you</span>
+                </span>
+                <span class="task-team-progress">
+                    {{ doneCount(t.id) }}<template v-if="taskTotal"> / {{ taskTotal }}</template> done
+                </span>
+                <span v-if="taskTotal" class="task-team-track">
+                    <span class="task-team-fill" :style="{ width: (doneCount(t.id) / taskTotal) * 100 + '%' }" />
+                </span>
             </button>
         </div>
 
@@ -30,16 +39,19 @@
                 <p v-if="!todo.length" class="task-list-note">
                     {{ category ? `Every ${category} task is done.` : 'Every task is done. Nice.' }}
                 </p>
+                <!-- Progress is frost creeping across the row (--fill), not a bar. -->
                 <div v-for="t in section.tasks" :key="t.id" class="task-row"
-                    :class="{ 'has-icon': t.icon, active: card?.id === t.id, pinned: isPinned(t), 'whited-out': whiteoutEnd(t.category) }"
-                    v-bind="hoverHandlers(t)">
+                    :class="{ 'has-icon': t.icon, active: card?.id === t.id, pinned: isPinned(t), 'whited-out': whiteoutEnd(t.category),
+                        close: isClose(t), filled: hasFill(t) }"
+                    :style="hasFill(t) ? { '--fill': taskPercent(t) + '%' } : undefined" v-bind="hoverHandlers(t)">
                     <TaskIcon :icon="t.icon" :name="t.name" />
                     <div class="task-row-head">
                         <span class="task-row-name">
                             {{ t.name }}<span v-if="t.riddles.length" class="task-row-tag">Clue</span><span
                                 v-if="whiteoutEnd(t.category)" class="task-row-tag whiteout">❄ Whiteout</span><span
                                 v-if="t.sabotaged && !t.completed" class="task-row-tag sabotaged"
-                                title="Sabotaged: needs twice as much">×2</span>
+                                title="Sabotaged: needs twice as much">×2</span><span
+                                v-if="isClose(t)" class="task-row-close">Close</span>
                         </span>
                         <span v-if="t.target > 1" class="task-row-count">{{ t.done }}/{{ t.target }}</span>
                         <!-- Stops the tap from also opening the card on touch screens. -->
@@ -48,9 +60,6 @@
                             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 1.5 14.5 5.5 12 6.5 9.5 9l.5 3.5-1.5 1.5-3-3L2 14.5 1.5 14 5 10.5l-3-3L3.5 6 7 6.5 9.5 4z" /></svg>
                         </button>
                     </div>
-                    <span v-if="showsBar(t)" class="task-row-track">
-                        <span class="task-row-fill" :style="{ width: taskPercent(t) + '%' }" />
-                    </span>
                 </div>
             </template>
 
@@ -72,9 +81,25 @@
              feed column's scrolling can't clip it. -->
         <Teleport to="body">
             <div v-if="card && cardTask" ref="cardEl" class="task-card" :style="card.style" v-bind="cardHandlers">
+                <!-- Progress as a ring round the task's icon, with the count on a badge. -->
                 <div class="task-card-head">
-                    <TaskIcon :key="cardTask.id" :icon="cardTask.icon" :name="cardTask.name" />
-                    <span class="task-card-name">{{ cardTask.name }}</span>
+                    <!-- Collapses only when there's neither an icon nor progress to ring. -->
+                    <span class="task-card-ring" :class="{ 'no-icon': !cardTask.icon && !cardRing }">
+                        <svg v-if="cardRing" viewBox="0 0 64 64" aria-hidden="true">
+                            <circle class="task-card-ring-track" cx="32" cy="32" r="28" />
+                            <circle class="task-card-ring-fill" :class="{ close: taskPercent(cardTask) >= 50 }" cx="32" cy="32"
+                                r="28" :stroke-dasharray="`${(RING * taskPercent(cardTask)) / 100} ${RING}`" />
+                        </svg>
+                        <TaskIcon :key="cardTask.id" :icon="cardTask.icon" :name="cardTask.name" />
+                        <b v-if="cardRing" class="task-card-ring-count">{{ shortCount(cardTask) }}</b>
+                    </span>
+                    <span class="task-card-title">
+                        <span class="task-card-name">{{ cardTask.name }}</span>
+                        <span class="task-card-desc">{{ cardTask.description }}</span>
+                        <span v-if="cardRing && cardTask.target >= 1000" class="task-card-progress-text">
+                            {{ cardTask.done.toLocaleString() }} / {{ cardTask.target.toLocaleString() }}
+                        </span>
+                    </span>
                 </div>
 
                 <!-- The puzzle apart from the steps, so it's clear which is which. -->
@@ -86,8 +111,6 @@
                     </component>
                 </div>
 
-                <p class="task-card-desc">{{ cardTask.description }}</p>
-
                 <p v-if="!cardTask.completed && whiteoutEnd(cardTask.category)" class="task-card-whiteout">
                     ❄ Whited out until {{ formatClock(whiteoutEnd(cardTask.category)!) }}: drops count for nothing until then.
                 </p>
@@ -96,17 +119,15 @@
                     Sabotaged: it needs twice what the description says.
                 </p>
 
-                <div v-if="!cardTask.completed && cardTask.target > 1 && !isAlternatives(cardTask)" class="task-card-progress">
-                    <span class="task-row-track"><span class="task-row-fill" :style="{ width: taskPercent(cardTask) + '%' }" /></span>
-                    <span class="task-card-progress-text">{{ cardTask.done }} / {{ cardTask.target }}</span>
-                </div>
-
                 <template v-if="cardTask.parts.length">
                     <p v-if="isAlternatives(cardTask)" class="task-card-sources">Any one of these finishes it.</p>
                     <p v-else-if="anyMix(cardTask)" class="task-card-sources">Any of these count, repeats included.</p>
                     <!-- No sources: the description names any that aren't obvious. -->
                     <ul class="task-card-parts">
-                        <li v-for="p in cardTask.parts" :key="p.name" class="task-card-part" :class="{ got: partDone(p) }">
+                        <!-- One item: a small chip. A part made of several items keeps a full
+                             row, so its item icons and their names have room. -->
+                        <li v-for="p in cardTask.parts" :key="p.name" class="task-card-part"
+                            :class="{ got: partDone(p) || (p.need === null && p.count > 0), compound: partItems(p).length > 0 }">
                             <span class="task-card-slot">
                                 <TaskIcon v-if="partIcon(p, cardTask)" :key="p.name" :icon="partIcon(p, cardTask)" :name="p.name" />
                                 <span v-else class="task-card-glyph">{{ glyph(p) }}</span>
@@ -184,6 +205,14 @@ function formatClock(ts: string) {
     return CLOCK_FORMAT.format(new Date(ts))
 }
 
+// For the team cards. Completions are public on /state for every team; the task
+// list is the same for both sides, so the viewed team's list gives the total.
+// Until it loads there's no total, and the cards show the count alone.
+function doneCount(teamId: number) {
+    return state.value?.teams.find((t) => t.id === teamId)?.completedTasks.length ?? 0
+}
+const taskTotal = computed(() => tasks.value.length)
+
 // Closest to done first, so the tasks worth pushing are at the top.
 // One group at a time ("Raids", "Slayer"), or everything. Kept when you switch
 // teams, so you can compare the two sides' raids.
@@ -208,12 +237,34 @@ const openSections = computed(() => {
         : [{ title: 'Pinned', tasks: pinned }]
 })
 
+/** Frost only on tasks that count up and have started. */
+function hasFill(t: TaskView) {
+    return showsBar(t) && taskPercent(t) > 0
+}
+
+/** At least half done and still open: worth a push, so the row says so. */
+function isClose(t: TaskView) {
+    return !t.completed && showsBar(t) && taskPercent(t) >= 50
+}
+
 function isPinned(t: TaskView) {
     return pinnedIds.value.includes(t.id)
 }
 
 function togglePinned(t: TaskView) {
     if (me.value) pins.value = togglePin(pins.value, me.value.team, t.id)
+}
+
+// The hover card's progress ring: only for tasks that count up and aren't done.
+const RING = 2 * Math.PI * 28
+const cardRing = computed(() => {
+    const t = cardTask.value
+    return !!t && !t.completed && t.target > 1 && !isAlternatives(t)
+})
+
+/** The ring's badge: "1/3", or a percentage when the numbers are too long to fit. */
+function shortCount(t: TaskView) {
+    return t.target < 1000 ? `${t.done}/${t.target}` : `${taskPercent(t)}%`
 }
 
 const done = computed(() =>

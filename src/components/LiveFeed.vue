@@ -8,9 +8,9 @@
                     {{ connected ? 'LIVE' : 'CONNECTING' }}
                 </span>
             </div>
-            <button v-if="!detached" type="button" class="live-feed-popout"
-                title="Open this feed in its own window — handy for a second monitor or a stream overlay" @click="popOut">
-                ⧉&nbsp;Pop out
+            <button v-if="!detached" type="button" class="live-feed-popout" aria-label="Pop out"
+                title="Pop out: open this feed in its own window, handy for a second monitor or a stream overlay" @click="popOut">
+                ⧉
             </button>
         </div>
 
@@ -55,47 +55,61 @@
         <!-- Live Feed: every team's Dink activity and completed tasks. Thousands of lines, so it filters. -->
         <template v-else>
             <div class="feed-filters">
-                <button type="button" class="feed-chip" :class="{ active: teamFilter === null }" @click="teamFilter = null">
-                    All
-                </button>
-                <button v-for="t in teams" :key="t.id" type="button" class="feed-chip"
-                    :class="{ active: teamFilter === t.id }" :style="{ '--chip-color': teamColorOf(t.id) }"
-                    @click="teamFilter = t.id">
-                    {{ t.name }}
-                </button>
-                <label class="feed-toggle" title="Only drops, kills and so on that moved a task, plus completed tasks">
-                    <input v-model="countedOnly" type="checkbox" />
-                    Task progress only
-                </label>
+                <!-- Full-width segments: team names can run to three words, so they wrap
+                     inside an equal share of the row instead of overflowing as chips. -->
+                <div class="feed-segments" role="group" aria-label="Show activity from">
+                    <button type="button" class="feed-segment" :aria-pressed="teamFilter === null" @click="teamFilter = null">
+                        All
+                    </button>
+                    <button v-for="t in teams" :key="t.id" type="button" class="feed-segment"
+                        :aria-pressed="teamFilter === t.id" :style="{ '--chip-color': teamColorOf(t.id) }"
+                        @click="teamFilter = t.id">
+                        {{ t.name }}
+                    </button>
+                </div>
             </div>
-            <div v-if="entries.length === 0" class="feed-empty">
-                {{ countedOnly ? 'No task progress yet.' : 'Waiting for the first drop…' }}
-            </div>
+            <div v-if="entries.length === 0" class="feed-empty">Waiting for the first drop…</div>
+            <!-- One line per event. A line too long for the panel ends in "…": hover
+                 for all of it, or click / tap the row to unfold it. -->
             <div v-else class="feed-list">
                 <template v-for="e in entries" :key="e.key">
-                    <div v-if="e.type === 'task'" class="feed-item feed-act completion">
-                        <span class="feed-marker">✓</span>
-                        <div class="feed-item-body">
-                            <span class="feed-message">
-                                <strong :style="{ color: teamColorOf(e.team) }">{{ e.by ?? `An admin (${teamName(e.team)})` }}</strong>
-                                completed <strong>{{ e.name }}</strong>: {{ e.reward }}
-                            </span>
-                            <span class="feed-time">{{ formatTime(e.at) }}</span>
-                        </div>
+                    <div v-if="e.type === 'task'" class="feed-item feed-act feed-line completion"
+                        :class="{ open: openLine === e.key }" :title="lineText(e)" tabindex="0" role="button"
+                        :aria-expanded="openLine === e.key" @click="toggleLine(e.key)"
+                        @keydown.enter.prevent="toggleLine(e.key)" @keydown.space.prevent="toggleLine(e.key)">
+                        <span class="feed-marker" aria-hidden="true">✓</span>
+                        <!-- What the task really paid ("+1 bullet", "+2 bullets", "plundered"), as a
+                             badge: red when Plunder took all of it. Folded, the badge comes before
+                             the task name, so a long name is what gets cut, not the reward. -->
+                        <span class="feed-message">
+                            <strong :style="{ color: teamColorOf(e.team) }">{{ e.by ?? `An admin (${teamName(e.team)})` }}</strong>
+                            <template v-if="openLine === e.key"> completed <strong>{{ e.name }}</strong>
+                                <span class="feed-bullet" :class="{ plundered: !e.reward.startsWith('+') }">{{ e.reward }}</span></template>
+                            <template v-else> <span class="feed-bullet" :class="{ plundered: !e.reward.startsWith('+') }">{{ e.reward }}</span>
+                                <strong>{{ e.name }}</strong></template>
+                        </span>
+                        <span class="feed-time">{{ formatTime(e.at) }}</span>
                     </div>
-                    <div v-else-if="e.type === 'activity'" class="feed-item feed-act" :class="e.line.tone">
-                        <span class="feed-marker">{{ e.line.icon }}</span>
-                        <div class="feed-item-body">
-                            <span class="feed-message">
-                                <strong :title="`${e.item.rsn} · ${teamName(e.team)}`" :style="{ color: teamColorOf(e.team) }">
-                                    {{ e.item.member ?? e.item.rsn }}
-                                </strong>
-                                {{ e.line.text }}
-                                <span v-if="e.line.detail" class="feed-detail">{{ e.line.detail }}</span>
-                                <span v-if="e.item.counted" class="feed-counted" title="This counted towards a task">task progress</span>
-                            </span>
-                            <span class="feed-time">{{ formatTime(e.at) }}</span>
-                        </div>
+                    <!-- A drop that counted towards a task gets a green icon. -->
+                    <div v-else-if="e.type === 'activity'" class="feed-item feed-act feed-line" :class="[e.line.tone,
+                        { open: openLine === e.key, counted: e.item.counted }]" :title="lineText(e)" tabindex="0" role="button"
+                        :aria-expanded="openLine === e.key" @click="toggleLine(e.key)"
+                        @keydown.enter.prevent="toggleLine(e.key)" @keydown.space.prevent="toggleLine(e.key)">
+                        <span class="feed-marker" aria-hidden="true">{{ e.line.icon }}</span>
+                        <span class="feed-message">
+                            <strong :style="{ color: teamColorOf(e.team) }">{{ e.item.member ?? e.item.rsn }}</strong>
+                            <template v-if="openLine === e.key">{{ e.line.text }}</template>
+                            <!-- Folded: the item bright, where it came from dimmer. -->
+                            <template v-else>
+                                <span class="feed-what">{{ compactLine(e.item.observation).what }}</span>
+                                <span v-if="compactLine(e.item.observation).where" class="feed-where">
+                                    {{ compactLine(e.item.observation).where }}</span>
+                            </template>
+                            <!-- The value (gp, a kill time) only once unfolded: the folded line is who and what. -->
+                            <span v-if="e.line.detail && openLine === e.key" class="feed-detail">{{ e.line.detail }}</span>
+                            <span v-if="e.item.counted" class="sr-only"> (counted towards a task)</span>
+                        </span>
+                        <span class="feed-time">{{ formatTime(e.at) }}</span>
                     </div>
                 </template>
             </div>
@@ -110,7 +124,7 @@ import { useRouter } from 'vue-router'
 import type { Fleet, Shot, Team } from '@/utils/gameModel'
 import { teamColor } from '@/utils/teamColors'
 import { shipDisplayName } from '@/utils/wrecks'
-import { feedEntries, type TeamCompletion } from '@/utils/feedEntries'
+import { compactLine, feedEntries, type FeedEntry, type TeamCompletion } from '@/utils/feedEntries'
 import TaskList from '@/components/TaskList.vue'
 import { useActivity } from '@/composables/useActivity'
 import { useGameData } from '@/composables/useGameData'
@@ -130,7 +144,7 @@ const emit = defineEmits<{ replay: [shot: Shot] }>()
 
 const router = useRouter()
 const { state } = useGameData()
-const { activity, teamFilter, countedOnly } = useActivity()
+const { activity, teamFilter } = useActivity()
 
 type Tab = 'feed' | 'battle' | 'tasks'
 const tab = ref<Tab>('feed')
@@ -150,11 +164,26 @@ function salvaged(s: Shot): number {
     return salvage.value.get(`${s.attackerTeamId}:${s.coord}`) ?? 0
 }
 
+// The one row unfolded to its full text, if any.
+const openLine = ref<string | null>(null)
+function toggleLine(key: string) {
+    openLine.value = openLine.value === key ? null : key
+}
+
+/** The whole line as plain text: the row's tooltip, for when it's cut short. */
+function lineText(e: FeedEntry): string {
+    if (e.type === 'task') return `${e.by ?? `An admin (${teamName(e.team)})`} completed ${e.name}: ${e.reward}`
+    const who = `${e.item.member ?? e.item.rsn} (${teamName(e.team)})`
+    const counted = e.item.counted ? ' · counted towards a task' : ''
+    return `${who} ${e.line.text}${e.line.detail ? ' ' + e.line.detail : ''}${counted}`
+}
+
 // Shots arrive oldest-first; the tab reads newest-first.
 const battle = computed(() => [...props.shots].reverse())
 
 const tabs = computed(() => [
-    { key: 'feed' as const, label: 'Live Feed', count: null },
+    // "Feed": the panel's own title already says Live Feed.
+    { key: 'feed' as const, label: 'Feed', count: null },
     { key: 'battle' as const, label: 'Battles', count: String(battle.value.length) },
     { key: 'tasks' as const, label: 'Tasks', count: null },
 ])
@@ -180,7 +209,8 @@ function resultLabel(s: Shot): string {
 
 // Built once: `toLocaleTimeString` with options constructs a fresh Intl
 // formatter on every call, and this runs for every row on every re-render.
-const TIME_FORMAT = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' })
+// "17:15": the time sits at the end of a one-line row, so it's kept short.
+const TIME_FORMAT = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
 function formatTime(ts: string): string {
     const d = new Date(ts)

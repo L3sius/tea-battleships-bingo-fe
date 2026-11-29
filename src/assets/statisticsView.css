@@ -10,6 +10,7 @@
 
 .stats-title {
     font-family: var(--font-display);
+    text-transform: uppercase;
     font-weight: 700;
     font-size: 28px;
     color: var(--color-primary);
@@ -129,6 +130,7 @@
     align-items: center;
     gap: 10px;
     font-family: var(--font-display);
+    text-transform: uppercase;
     font-weight: 600;
     font-size: 18px;
     color: var(--team-color, var(--color-fg));
@@ -211,7 +213,7 @@
     padding: 0 8px;
     border-radius: 3px;
     background: var(--color-primary-soft);
-    border: 1px solid rgba(201, 151, 42, 0.5);
+    border: 1px solid rgba(var(--color-primary-rgb), 0.5);
     color: var(--color-primary);
 }
 
@@ -220,7 +222,7 @@
     margin: -8px 0 0;
     padding: 13px 18px;
     border-radius: var(--radius);
-    border: 1px dashed rgba(201, 151, 42, 0.45);
+    border: 1px dashed rgba(var(--color-primary-rgb), 0.45);
     background: var(--color-primary-soft);
     font-family: var(--font-sans);
     font-size: 16px;

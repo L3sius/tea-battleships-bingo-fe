@@ -37,6 +37,7 @@
 
 .crew-team-name {
     font-family: var(--font-display);
+    text-transform: uppercase;
     font-weight: 700;
     font-size: 20px;
     color: var(--team-color);
@@ -203,7 +204,7 @@
     gap: 6px;
     padding: 3px 10px;
     border-radius: 999px;
-    border: 1px solid rgba(201, 151, 42, 0.35);
+    border: 1px solid rgba(var(--color-primary-rgb), 0.35);
     font-size: 14px;
     font-weight: 600;
     color: var(--color-fg);
@@ -238,7 +239,7 @@
     flex-direction: column;
     gap: 4px;
     padding: 10px 13px;
-    border: 1px solid rgba(201, 151, 42, 0.45);
+    border: 1px solid rgba(var(--color-primary-rgb), 0.45);
     border-radius: var(--radius);
     background: #090f1a;
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);

@@ -1,6 +1,7 @@
-/* CSS-only snow: each layer is a tile of flakes (radial gradients) that slides
-   down exactly one tile height per loop, so it repeats seamlessly. Three layers
-   at different sizes and speeds give a bit of depth. No JS, no per-flake DOM. */
+/* The fine snow is CSS-only: each layer is a tile of flakes (radial gradients)
+   that slides down exactly one tile height per loop, so it repeats seamlessly.
+   Three layers at different sizes and speeds give a bit of depth. A few dozen
+   crystal flakes (Snowfall.vue) fall in front of them as their own elements. */
 .snowfall {
     position: fixed;
     inset: 0;
@@ -63,9 +64,109 @@
     }
 }
 
-/* Falling snow is exactly the kind of motion this setting asks to drop. */
+/* Crystal flakes: the outer box falls, the middle one sways, the shape spins.
+   Separate elements so the three motions don't fight over one transform. */
+.flake-defs {
+    position: absolute;
+}
+
+.flake {
+    position: absolute;
+    top: 0;
+    width: var(--size);
+    height: var(--size);
+    opacity: var(--alpha);
+    animation: flake-fall var(--fall) linear var(--delay) infinite;
+    will-change: transform;
+}
+
+.flake-sway {
+    width: 100%;
+    height: 100%;
+    animation: flake-sway var(--sway-time) ease-in-out var(--delay) infinite alternate;
+}
+
+.flake-shape {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: #fff;
+    stroke: #fff;
+    stroke-width: 1.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 2px rgba(205, 238, 255, 0.6));
+    animation: flake-spin var(--fall) linear var(--delay) infinite;
+}
+
+@keyframes flake-fall {
+    from {
+        transform: translate3d(0, -24px, 0);
+    }
+    to {
+        transform: translate3d(0, calc(100vh + 24px), 0);
+    }
+}
+
+@keyframes flake-sway {
+    from {
+        transform: translateX(calc(-1 * var(--sway)));
+    }
+    to {
+        transform: translateX(var(--sway));
+    }
+}
+
+@keyframes flake-spin {
+    to {
+        transform: rotate(var(--spin));
+    }
+}
+
+/* Drifts along the bottom edge, drawn over the falling snow so flakes sink into them.
+   Their height is shared with main.css, which leaves that much room at the end of
+   every scrolling page so the last content can rest above the drift, not on it. */
+:root {
+    --snow-drift-height: clamp(36px, 5vw, 64px);
+}
+
+.snow-piles {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: var(--snow-drift-height);
+}
+
+.snow-pile-back {
+    fill: #7fa6c2;
+    opacity: 0.35;
+}
+
+.snow-pile-front {
+    opacity: 0.9;
+}
+
+.snow-pile-rim {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 1.5;
+    opacity: 0.7;
+    vector-effect: non-scaling-stroke;
+}
+
+/* The bottom tab bar (mobileNav.css) covers the page's bottom edge here, so the drifts sit on top of it. */
+@media (max-width: 1180px) {
+    .snow-piles {
+        bottom: calc(46px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+/* Falling snow is exactly the kind of motion this setting asks to drop. The drifts stay: they don't move. */
 @media (prefers-reduced-motion: reduce) {
-    .snowfall {
+    .snow,
+    .flake {
         display: none;
     }
 }

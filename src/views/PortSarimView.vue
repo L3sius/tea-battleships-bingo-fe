@@ -11,20 +11,20 @@
                     <span class="ps-purse-gold">{{ p.gold }} gold</span>
                     <span class="ps-purse-bullets">{{ p.bullets }} {{ p.bullets === 1 ? 'bullet' : 'bullets' }}</span>
                     <span v-if="p.frozenShots" class="ps-effect"
-                        :title="`Each of ${p.name}’s next ${p.frozenShots} shots may misfire`"><ItemIcon :src="ITEM_INFO.frozen_powder.icon" alt="" />{{ p.frozenShots }}</span>
+                        :title="`Each of ${possessive(p.name)} next ${p.frozenShots} shots may misfire`"><ItemIcon :src="ITEM_INFO.frozen_powder.icon" alt="" />{{ p.frozenShots }}</span>
                     <span v-if="p.snowBlind" class="ps-effect"
-                        :title="`${p.name}’s next ${p.snowBlind === 1 ? 'shot lands' : p.snowBlind + ' shots land'} on a random cell`"><ItemIcon :src="ITEM_INFO.snow_blind.icon" alt="" />{{ p.snowBlind }}</span>
+                        :title="`${possessive(p.name)} next ${p.snowBlind === 1 ? 'shot lands' : p.snowBlind + ' shots land'} on a random cell`"><ItemIcon :src="ITEM_INFO.snow_blind.icon" alt="" />{{ p.snowBlind }}</span>
                     <span v-if="p.plundered" class="ps-effect"
-                        :title="`Pirates are waiting to take ${p.name}’s next ${p.plundered === 1 ? 'bullet' : p.plundered + ' bullets'}`"><ItemIcon :src="ITEM_INFO.plunder.icon" alt="" />{{ p.plundered }}</span>
+                        :title="`Pirates are waiting to take ${possessive(p.name)} next ${p.plundered === 1 ? 'bullet' : p.plundered + ' bullets'}`"><ItemIcon :src="ITEM_INFO.plunder.icon" alt="" />{{ p.plundered }}</span>
                     <span v-if="p.doubleDown" class="ps-effect"
-                        :title="`${p.name}’s next ${p.doubleDown === 1 ? 'task pays' : p.doubleDown + ' tasks pay'} two bullets`"><ItemIcon :src="ITEM_INFO.double_down.icon" alt="" />{{ p.doubleDown }}</span>
+                        :title="`${possessive(p.name)} next ${p.doubleDown === 1 ? 'task pays' : p.doubleDown + ' tasks pay'} two bullets`"><ItemIcon :src="ITEM_INFO.double_down.icon" alt="" />{{ p.doubleDown }}</span>
                     <span v-if="p.lifeboats" class="ps-effect"
-                        :title="`A lifeboat waits to escape ${p.name}’s next sunk ship`"><ItemIcon :src="ITEM_INFO.lifeboat.icon" alt="" />{{ p.lifeboats }}</span>
+                        :title="`A lifeboat waits to escape ${possessive(p.name)} next sunk ship`"><ItemIcon :src="ITEM_INFO.lifeboat.icon" alt="" />{{ p.lifeboats }}</span>
                     <span v-if="p.shields" class="ps-effect" :title="`${p.name} has ${p.shields} shield${p.shields === 1 ? '' : 's'} up`"><ItemIcon :src="ITEM_INFO.shield.icon" alt="" />{{ p.shields }}</span>
                     <span v-for="w in p.whiteouts" :key="w.category" class="ps-effect"
-                        :title="`${p.name}’s ${w.category} tasks count for nothing until ${timeOf(w.until)}`"><ItemIcon :src="ITEM_INFO.whiteout.icon" alt="" />{{ w.category }}</span>
+                        :title="`${possessive(p.name)} ${w.category} tasks count for nothing until ${timeOf(w.until)}`"><ItemIcon :src="ITEM_INFO.whiteout.icon" alt="" />{{ w.category }}</span>
                     <span v-if="p.sabotaged" class="ps-effect"
-                        :title="`${p.sabotaged} of ${p.name}’s tasks were sabotaged and need twice as much`"><ItemIcon :src="ITEM_INFO.sabotage.icon" alt="" />{{ p.sabotaged }}</span>
+                        :title="`${p.sabotaged} of ${possessive(p.name)} tasks were sabotaged and need twice as much`"><ItemIcon :src="ITEM_INFO.sabotage.icon" alt="" />{{ p.sabotaged }}</span>
                 </div>
             </div>
         </header>
@@ -65,7 +65,7 @@
                     <div v-if="boardOwner !== null && rules" class="ps-board"
                         :style="{ '--cols': rules.board.width, '--rows': rules.board.height }">
                         <div class="ps-board-caption">
-                            <span :style="{ color: teamColorOf(boardOwner) }">{{ teamNameOf(boardOwner) }}’s waters</span>
+                            <span :style="{ color: teamColorOf(boardOwner) }">{{ possessive(teamNameOf(boardOwner)) }} waters</span>
                             <span v-if="aiming" class="ps-board-hint">{{ info(aiming.item).aimHint }}</span>
                             <button type="button" class="ps-btn ghost small" @click="closeBoard">Close</button>
                         </div>
@@ -184,6 +184,7 @@ import {
 } from '@/utils/portSarim'
 import { teamColor } from '@/utils/teamColors'
 import { shipDisplayName } from '@/utils/wrecks'
+import { possessive } from '@/utils/possessive'
 
 const { rules, state, teams, visibleShots: shots, visibleFleets: fleets, inFlightKeys, buyItem } = useGameData()
 const { me } = useSession()
@@ -358,9 +359,9 @@ const confirmLine = computed(() => {
             return `Open a barrage on ${cells.join(', ')}?`
         }
         case 'frozen_powder':
-            return `Slip frozen powder into ${enemy}’s magazine?`
+            return `Slip frozen powder into ${possessive(enemy)} magazine?`
         case 'snow_blind':
-            return `Blow snow in ${enemy}’s gunners’ eyes, so their next shot goes astray?`
+            return `Blow snow in ${possessive(enemy)} gunners’ eyes, so their next shot goes astray?`
         case 'plunder':
             return `Lie in wait for the next bullet ${enemy} earns?`
         case 'double_down':
@@ -368,9 +369,9 @@ const confirmLine = computed(() => {
         case 'lifeboat':
             return `Stock a lifeboat, so your next sunk ship’s crew escape within ${c.item.size} cells of the wreck?`
         case 'whiteout':
-            return `Which of ${enemy}’s task categories goes under the snow for ${c.item.hours}h?`
+            return `Which of ${possessive(enemy)} task categories goes under the snow for ${c.item.hours}h?`
         case 'sabotage':
-            return `Double ${Math.min(c.item.size ?? 0, sabotageTargets.value)} of ${enemy}’s open tasks, picked at random?`
+            return `Double ${Math.min(c.item.size ?? 0, sabotageTargets.value)} of ${possessive(enemy)} open tasks, picked at random?`
     }
     return ''
 })

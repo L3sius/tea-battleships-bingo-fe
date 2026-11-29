@@ -30,8 +30,17 @@
     font-family: var(--font-sans);
 }
 
+/* Same lantern glow as the open page in the top menu (topNav.css). */
 .mobile-nav-link.active {
-    color: var(--color-primary);
+    color: var(--color-primary-light);
+}
+
+.mobile-nav-link.active .mobile-nav-label {
+    text-shadow: 0 0 2px rgba(var(--color-primary-rgb), 0.9), 0 0 10px rgba(var(--color-primary-rgb), 0.75);
+}
+
+.mobile-nav-link.active .mobile-nav-icon {
+    filter: drop-shadow(0 0 5px rgba(var(--color-primary-rgb), 0.7));
 }
 
 .mobile-nav-icon {
@@ -45,7 +54,9 @@
 }
 
 .mobile-nav-label {
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
+    font-family: var(--font-menu);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
 }

@@ -1,14 +1,28 @@
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;500;600;700&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {
-    --font-display: 'Cinzel', Georgia, serif;
-    --font-sans: 'Inter', system-ui, sans-serif;
-    --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+    /* The event's name in the top nav, and nothing else. */
+    --font-title: 'Cinzel', Georgia, serif;
+    /* Headings. Cinzel used to be here and only has capitals, so every rule that sets
+       this font also uppercases its text, as Cinzel effectively did. */
+    --font-display: 'Josefin Sans', system-ui, sans-serif;
+    /* The section links (top nav and mobile tab bar): plain, wide capitals so they don't compete with the Cinzel title. */
+    --font-menu: 'Josefin Sans', system-ui, sans-serif;
+    --font-sans: 'Lexend', system-ui, sans-serif;
+    /* Numbers, counters and small stat labels. Despite the name it's no longer monospaced:
+       body sets tabular figures so digits still line up. */
+    --font-mono: 'Josefin Sans', system-ui, sans-serif;
+    /* Things people read character by character or copy: codes, URLs. */
+    --font-code: 'JetBrains Mono', 'Courier New', monospace;
 
-    /* Iced Tea: a cold night palette. Gold (the tea) stays for anything you can
-       act on; ice tones are for the board and decoration. */
+    /* Iced Tea: a cold night palette. The accent (frost silver) marks anything
+       you can act on or that's selected; ice tones are for the board and
+       decoration. Every accent tint is built from --color-primary-rgb, so the
+       accent changes here and nowhere else. (It was gold #c9972a / 201, 151, 42,
+       with #ffe2a0 for the glow.) */
     --color-bg: #061220;
     --color-bg-alt: #071524;
     --color-bg-deep: #050f1b;
@@ -16,8 +30,17 @@
     --color-fg-dim: #a9bfcd;
     --color-card: #0b1c2b;
     --color-card-alt: #0d2031;
-    --color-primary: #c9972a;
-    --color-primary-soft: rgba(201, 151, 42, 0.15);
+    --color-primary-rgb: 207, 224, 238;
+    --color-primary: rgb(var(--color-primary-rgb));
+    /* Brighter, for glowing text (the open page in the menu). */
+    --color-primary-light: #ffffff;
+    --color-primary-soft: rgba(var(--color-primary-rgb), 0.15);
+    /* Money is coins, so it stays gold whatever the accent is. */
+    --color-gold: #f2cf5b;
+
+    /* The snowed-in edge along the top of the popups (Dink setup, Team login):
+       a seamless 120×20 tile of wavy snow, repeated across. */
+    --snow-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='20' viewBox='0 0 120 20'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='1' stop-color='%23bcd6e8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23s)' d='M0 0H120V12Q110 18 100 13T80 14 60 12 40 15 20 12 0 12Z'/%3E%3C/svg%3E");
     --color-secondary: #7fb2d4;
     --color-muted: #5a7f9c;
     --color-muted-dim: #2f5068;
@@ -46,6 +69,7 @@ body,
 body {
     margin: 0;
     font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
     background: var(--color-bg);
     color: var(--color-fg);
 }
@@ -60,6 +84,26 @@ main,
     flex: 1;
     min-height: 0;
     overflow: auto;
+    /* Always keep the page scrollbar's room. Otherwise, when the page only just
+       overflows (a long feed in one filter, a short one in the next), the
+       scrollbar comes and goes and the whole layout jumps sideways. */
+    scrollbar-gutter: stable;
+}
+
+/* Room at the end of every scrolling page for the snow drifts (snowfall.css), so the
+   last content can scroll up clear of them instead of resting on white snow. */
+.router-view-container:not(.router-view-bare)::after {
+    content: '';
+    display: block;
+    height: var(--snow-drift-height);
+}
+
+/* The board page fits the screen exactly above the stacked breakpoint (homeView.css);
+   the extra room there would only add a scrollbar. */
+@media (min-width: 1181px) {
+    .router-view-container:has(> .home-container)::after {
+        display: none;
+    }
 }
 
 /* Pop-out feed window: no nav chrome, feed fills the whole window. */
@@ -88,6 +132,7 @@ main,
 
 .font-display {
     font-family: var(--font-display);
+    text-transform: uppercase;
 }
 
 .font-mono {
@@ -104,11 +149,11 @@ main,
 }
 
 .panel-title {
-    font-family: var(--font-display);
-    font-weight: 600;
+    font-family: var(--font-menu);
+    font-weight: 700;
     font-size: 13px;
     text-transform: uppercase;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.14em;
     color: var(--color-primary);
     margin: 0 0 12px 0;
 }

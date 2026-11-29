@@ -35,7 +35,7 @@
                     <!-- Anyone else's board: only ships already sunk, where they really lay. -->
                     <div v-for="ship in wrecks" :key="'sunk-' + ship.key" class="sunk-ship-reveal"
                         :class="{ vertical: ship.orientation === 'vertical', 'has-img': ship.image }"
-                        :style="hullGridStyle(ship)" :title="`${ownerName}’s ${ship.displayName}, sunk`">
+                        :style="hullGridStyle(ship)" :title="`${possessive(ownerName)} ${ship.displayName}, sunk`">
                         <img v-if="ship.image" class="sunk-ship-img" :src="shipImageSrc(ship.image)"
                             :alt="ship.displayName" @error="onShipImgError(ship.image)" />
                         <template v-else>{{ ship.displayName }}</template>
@@ -84,7 +84,7 @@
 
                 <div class="tile-modal-body">
                     <p class="tile-modal-description">
-                        Fire one bullet at <strong>{{ targetCoord }}</strong> in {{ ownerName }}’s waters?
+                        Fire one bullet at <strong>{{ targetCoord }}</strong> in {{ possessive(ownerName) }} waters?
                         You have <strong>{{ bullets }}</strong> {{ bullets === 1 ? 'bullet' : 'bullets' }}.
                     </p>
                 </div>
@@ -124,6 +124,7 @@ import { ATTACK_WARNING_MS, type ShotFiredSignal } from '@/composables/useGameDa
 import { placementProblem, shipCells } from '@/utils/board'
 import { formatCoord } from '@/utils/coord'
 import { hullAt, shipImageSrc, wreckOf, type Wreck } from '@/utils/wrecks'
+import { possessive } from '@/utils/possessive'
 import { attackTypeForSeed, type AttackType } from '@/utils/attackTypes'
 import { teamColor } from '@/utils/teamColors'
 import { ITEM_INFO, type BoardAim, type SonarReading } from '@/utils/portSarim'

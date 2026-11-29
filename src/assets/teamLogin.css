@@ -6,6 +6,7 @@
 
 .team-login-name {
     font-family: var(--font-display);
+    text-transform: uppercase;
     font-weight: 700;
     letter-spacing: 0.04em;
 }
@@ -16,8 +17,12 @@
     border-radius: var(--radius);
     background: transparent;
     color: var(--color-fg);
-    font-family: var(--font-sans);
-    font-size: 13px;
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
     cursor: pointer;
 }
 
@@ -45,21 +50,39 @@
     background: rgba(4, 8, 14, 0.78);
 }
 
+/* Snowed in, like the Dink setup popup (dinkSetupModal.css). */
 .team-login-modal {
-    width: min(400px, 92vw);
+    position: relative;
+    width: min(420px, 92vw);
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 20px;
-    border: 1px solid var(--color-border);
+    padding: 32px 24px 22px;
+    border: 1px solid rgba(205, 238, 255, 0.35);
     border-radius: var(--radius);
-    background: #090f1a;
+    background: var(--color-bg-alt);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 28px rgba(140, 205, 255, 0.08);
     font-family: var(--font-sans);
+}
+
+.team-login-modal::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 20px;
+    border-radius: var(--radius) var(--radius) 0 0;
+    pointer-events: none;
+    background: var(--snow-edge) repeat-x top left / 120px 20px;
 }
 
 .team-login-title {
     margin: 0;
     font-family: var(--font-display);
+    text-transform: uppercase;
+    font-size: 22px;
+    font-weight: 600;
     color: var(--color-primary);
 }
 
@@ -70,19 +93,48 @@
     color: var(--color-fg-dim);
 }
 
+/* Icy, like the Dink popup's copy box. */
 .team-login-input {
     padding: 10px 12px;
-    border: 1px solid var(--color-border);
+    border: 1px solid rgba(205, 238, 255, 0.4);
     border-radius: var(--radius);
-    background: var(--color-bg-deep);
-    color: var(--color-fg);
-    font-family: var(--font-mono);
+    background: linear-gradient(180deg, rgba(205, 238, 255, 0.1), var(--color-bg-deep));
+    color: var(--color-ice);
+    font-family: var(--font-code);
     font-size: 15px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.team-login-input::placeholder {
+    color: var(--color-muted);
 }
 
 .team-login-input:focus {
     outline: none;
-    border-color: var(--color-primary);
+    border-color: var(--color-ice);
+    box-shadow: 0 0 10px rgba(205, 238, 255, 0.15);
+}
+
+/* Log in: the same snow-white button as the Dink popup's "I've done it!". */
+.team-login-modal .team-login-btn.primary {
+    padding: 8px 18px;
+    border-color: #e6f2fa;
+    background: linear-gradient(180deg, #f2f9fd, #c9dfee);
+    color: #0b1c2b;
+    transition: box-shadow 0.15s, transform 0.1s;
+}
+
+.team-login-modal .team-login-btn.primary:hover:not(:disabled) {
+    border-color: #e6f2fa;
+    box-shadow: 0 0 16px rgba(205, 238, 255, 0.45);
+}
+
+.team-login-modal .team-login-btn.primary:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+.team-login-modal .team-login-btn {
+    padding: 8px 16px;
 }
 
 .team-login-error {

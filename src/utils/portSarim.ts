@@ -6,6 +6,7 @@ import type { BoardShape, LedgerEntry, ShopItem, ShopItemKey, StockLeft, TaskVie
 import { isPlayable } from '@/utils/board'
 import { formatCoord, parseCoord } from '@/utils/coord'
 import { wikiImageUrl } from '@/utils/itemImage'
+import { possessive } from '@/utils/possessive'
 import { taskCategories } from '@/utils/taskCategories'
 
 export interface ItemInfo {
@@ -283,10 +284,10 @@ const DECOY_REVEALED = [
 ]
 
 const PLUNDERED = [
-    'boarded {enemy}’s supply boat and made off with their fresh bullet',
-    'waylaid {enemy}’s powder runner on the ice and kept the bullet',
-    'had a spy on {enemy}’s quay: their new bullet sailed to the wrong ship',
-    'cut {enemy}’s cargo net loose and fished their bullet out of the slush',
+    'boarded {enemy’s} supply boat and made off with their fresh bullet',
+    'waylaid {enemy’s} powder runner on the ice and kept the bullet',
+    'had a spy on {enemy’s} quay: their new bullet sailed to the wrong ship',
+    'cut {enemy’s} cargo net loose and fished their bullet out of the slush',
 ]
 
 const LIFEBOAT = [
@@ -306,6 +307,8 @@ export function ledgerText(e: LedgerEntry, names: LedgerNames): string {
     const fill = (template: string) =>
         template
             .replace(/{gold}/g, String(e.gold ?? 0))
+            // {enemy’s} gets the right possessive: "Pirates’", not "Pirates’s".
+            .replace(/{enemy’s}/g, possessive(names.team(e.team === 0 ? 1 : 0)))
             .replace(/{enemy}/g, names.team(e.team === 0 ? 1 : 0))
             .replace(/{coord}/g, e.coord ?? '?')
             .replace(/{ship}/g, e.ship ? names.ship(e.team, e.ship) : 'ship')
@@ -349,19 +352,19 @@ function boughtText(e: LedgerEntry, names: LedgerNames): string {
         case 'decoy':
             return 'set a decoy buoy adrift somewhere in their waters'
         case 'frozen_powder':
-            return `slipped frozen powder into ${enemy}’s magazine`
+            return `slipped frozen powder into ${possessive(enemy)} magazine`
         case 'snow_blind':
-            return `blew snow in ${enemy}’s gunners’ eyes`
+            return `blew snow in ${possessive(enemy)} gunners’ eyes`
         case 'plunder':
-            return `lay in wait for ${enemy}’s next bullet`
+            return `lay in wait for ${possessive(enemy)} next bullet`
         case 'double_down':
             return 'doubled down on their next task'
         case 'lifeboat':
             return 'stocked a lifeboat for the next ship that goes down'
         case 'whiteout':
-            return `buried ${enemy}’s ${e.category ?? '?'} tasks in a whiteout until ${clock(e.until)}`
+            return `buried ${possessive(enemy)} ${e.category ?? '?'} tasks in a whiteout until ${clock(e.until)}`
         case 'sabotage':
-            return `sabotaged ${e.count ?? 0} of ${enemy}’s tasks: they need twice as much now`
+            return `sabotaged ${e.count ?? 0} of ${possessive(enemy)} tasks: they need twice as much now`
         case 'barrage':
             return `opened a barrage around ${e.coord}`
         default:
