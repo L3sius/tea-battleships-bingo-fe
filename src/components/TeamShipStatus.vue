@@ -47,11 +47,35 @@
                     </div>
                 </div>
 
-                <!-- What Port Sarim has done to this team; the details are on hover. -->
+                <!-- What Port Sarim has done to this team: each power-up in play by name, with what
+                     it does now, tinted by whether it helps (ice) or hurts (red) the team. -->
                 <div v-if="effects.length" class="ship-status-effects">
-                    <span v-for="e in effects" :key="e.icon" class="ship-status-effect" :title="e.title" tabindex="0">
-                        <ItemIcon :src="e.icon" alt="" />{{ e.count }}
-                    </span>
+                    <span class="ship-status-effects-label">Power-ups in play</span>
+                    <div class="ship-status-effect-list">
+                        <!-- Hover (or focus) for the full story: which tasks, which cells, until when. -->
+                        <div v-for="e in effects" :key="e.name" class="ship-status-effect" :class="e.tone" tabindex="0">
+                            <ItemIcon :src="e.icon" alt="" />
+                            <span class="ship-status-effect-text">
+                                <b>{{ e.name }}<template v-if="e.count > 1"> ×{{ e.count }}</template></b>
+                                <span>{{ e.detail }}</span>
+                            </span>
+                            <!-- Time left matters most for a timed effect, so it gets its own chip. -->
+                            <span v-if="e.until && left(e.until)" class="time-left" :class="{ soon: left(e.until)!.soon }"
+                                :title="`Time left · ends ${clock(e.until)}`">
+                                <span class="time-left-icon" aria-hidden="true">⏳</span>{{ left(e.until)!.text }}</span>
+                            <div class="ship-status-effect-tip" role="tooltip">
+                                <p><template v-for="(p, i) in emphasis(e.title)" :key="i"><strong v-if="p.em"
+                                            class="tip-em">{{ p.text }}</strong><template v-else>{{ p.text }}</template></template></p>
+                                <ul v-if="e.lines.length">
+                                    <li v-for="line in e.lines" :key="line.text">
+                                        {{ line.text }}
+                                        <span v-if="line.until && left(line.until)" class="time-left"
+                                            :class="{ soon: left(line.until)!.soon }" :title="`Time left · ends ${clock(line.until)}`"><span class="time-left-icon" aria-hidden="true">⏳</span>{{ left(line.until)!.text }}</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Your own fleet before the start: pick a ship up, then click the board. -->
@@ -100,7 +124,7 @@
                          just the afloat/sunk bit, no damage detail. Each hull keeps its true
                          aspect inside a fixed tile, so a long ship reads as a thin sliver
                          and a short one as a chunky block. -->
-                    <div class="ship-status-fleet">
+                    <div class="ship-status-fleet ice-cards">
                         <span v-for="ship in selected.ships" :key="ship.key" class="fleet-hull"
                             :class="{ sunk: ship.sunk, upright: ship.length === 1 }" :style="{ '--hull-len': ship.length }"
                             :title="`${ship.displayName} (${ship.length}) — ${ship.sunk ? 'Sunk' : 'Afloat'}`">
@@ -122,11 +146,13 @@
 
 <script setup lang="ts">
 import '@/assets/teamShipStatus.css'
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { Orientation, OwnShip } from '@/api/types'
 import { useGameData, type PendingAttack } from '@/composables/useGameData'
 import { isHit, type Fleet, type Shot, type Team } from '@/utils/gameModel'
 import { ITEM_INFO } from '@/utils/portSarim'
+import { useTeamTasks } from '@/composables/useTeamTasks'
+import { timeLeft } from '@/utils/timeLeft'
 import ItemIcon from '@/components/ItemIcon.vue'
 import { teamColor } from '@/utils/teamColors'
 import { shipImageSrc } from '@/utils/wrecks'
@@ -159,6 +185,9 @@ const selected = computed(
     () => props.fleets.find((f) => f.teamId === props.selectedTeamId) ?? props.fleets[0] ?? null,
 )
 
+// The selected team's tasks, to name the ones sabotaged or whited out in the power-up details.
+const { tasks: selectedTasks } = useTeamTasks(computed(() => selected.value?.teamId ?? null))
+
 // The shell lands in the target's waters, so that is the tab to send people to.
 const targetedTeams = computed(() => new Set((props.pendingAttacks ?? []).map((a) => a.targetTeamId)))
 
@@ -183,37 +212,85 @@ const purses = computed(() => {
     return out
 })
 
+/** Helps the team (its own shield, double down, lifeboat) or hurts it (the enemy's tricks). */
+type EffectTone = 'good' | 'bad'
+
 const effects = computed(() => {
     const t = state.value?.teams.find((x) => x.id === selected.value?.teamId)
     if (!t || state.value?.phase !== 'running') return []
+    const enemy = state.value.teams.find((x) => x.id !== t.id)?.name ?? 'the enemy'
+    const item = (key: keyof typeof ITEM_INFO) => rules.value?.shop.items.find((i) => i.key === key)
+    const taskName = new Map(selectedTasks.value.map((x) => [x.id, x.name]))
     const n = (count: number, one: string, many: string) => (count === 1 ? one : `${count} ${many}`)
-    const out: { icon: string; count: number; title: string }[] = []
+    type Line = { text: string; until?: string }
+    const out: { icon: string; name: string; count: number; detail: string; tone: EffectTone; title: string; lines: Line[]; until?: string }[] = []
+    const add = (key: keyof typeof ITEM_INFO, count: number, detail: string, tone: EffectTone, title: string, lines: (Line | string)[] = [], until?: string) =>
+        out.push({ icon: ITEM_INFO[key].icon, name: ITEM_INFO[key].name, count, detail, tone, title, until,
+            lines: lines.map((l) => (typeof l === 'string' ? { text: l } : l)) })
+    // The soonest of several ends: the first thing about to change.
+    const soonest = (ends: string[]) => ends.reduce((m, u) => (!m || u < m ? u : m), '')
     if (t.shields.length)
-        out.push({ icon: ITEM_INFO.shield.icon, count: t.shields.length, title: `${n(t.shields.length, 'A shield', 'shields')} up over ${possessive(t.name)} waters` })
-    if (t.frozenShots)
-        out.push({ icon: ITEM_INFO.frozen_powder.icon, count: t.frozenShots, title: `${possessive(t.name)} next ${n(t.frozenShots, 'shot', 'shots')} may misfire` })
-    if (t.snowBlind)
-        out.push({ icon: ITEM_INFO.snow_blind.icon, count: t.snowBlind, title: `${possessive(t.name)} next ${n(t.snowBlind, 'shot lands', 'shots land')} on a random cell` })
-    if (t.plundered)
-        out.push({ icon: ITEM_INFO.plunder.icon, count: t.plundered, title: `Pirates are waiting for ${possessive(t.name)} next ${n(t.plundered, 'bullet', 'bullets')}` })
+        add('shield', t.shields.length, `${t.shields.reduce((k, s) => k + s.cells.length, 0)} cells covered`, 'good',
+            `Enemy shots [[can't land]] on these cells of ${possessive(t.name)} waters.`,
+            t.shields.map((s) => ({ text: s.cells.join(', '), until: s.until })),
+            soonest(t.shields.map((s) => s.until)))
     if (t.doubleDown)
-        out.push({ icon: ITEM_INFO.double_down.icon, count: t.doubleDown, title: `${possessive(t.name)} next ${n(t.doubleDown, 'task pays', 'tasks pay')} two bullets` })
+        add('double_down', t.doubleDown, `next ${n(t.doubleDown, 'task pays', 'tasks pay')} 2 bullets`, 'good',
+            `${possessive(t.name)} next ${n(t.doubleDown, 'completed task pays', 'completed tasks pay')} [[two bullets]] instead of one.`)
     if (t.lifeboats)
-        out.push({ icon: ITEM_INFO.lifeboat.icon, count: t.lifeboats, title: `A lifeboat waits to escape ${possessive(t.name)} next sunk ship` })
+        add('lifeboat', t.lifeboats, 'ready for the next sunk ship', 'good',
+            `When ${possessive(t.name)} next ship sinks, a one-cell lifeboat [[escapes to a hidden cell]] nearby. ${enemy} has to sink it too.`)
+    if (t.frozenShots) {
+        const chance = item('frozen_powder')?.chance
+        add('frozen_powder', t.frozenShots, `next ${n(t.frozenShots, 'shot', 'shots')} may misfire`, 'bad',
+            `${enemy} slipped frozen powder into ${possessive(t.name)} magazine: shots [[may misfire]].`,
+            [`Next ${n(t.frozenShots, 'single shot', 'single shots')}${chance ? ` each have a ${Math.round(chance * 100)}% chance` : ''} to misfire and lose the bullet`, 'A barrage is not affected'])
+    }
+    if (t.snowBlind)
+        add('snow_blind', t.snowBlind, `next ${n(t.snowBlind, 'shot lands', 'shots land')} at random`, 'bad',
+            `${enemy} blew snow in ${possessive(t.name)} gunners' eyes: shots [[land at random]].`,
+            [`Next ${n(t.snowBlind, 'shot lands', 'shots land')} on a random cell they could have aimed at`, 'A barrage is not affected'])
+    if (t.plundered)
+        add('plunder', t.plundered, `next ${n(t.plundered, 'bullet goes', 'bullets go')} to the enemy`, 'bad',
+            `${enemy} [[takes]] ${possessive(t.name)} [[next ${n(t.plundered, 'bullet', 'bullets')}]].`,
+            ['Bullets already held are safe', 'A doubled task keeps its other bullet'])
     if (t.whiteouts?.length)
-        out.push({
-            icon: ITEM_INFO.whiteout.icon,
-            count: t.whiteouts.length,
-            title: `${possessive(t.name)} ${t.whiteouts.map((w) => w.category).join(' and ')} tasks are whited out`,
-        })
+        add('whiteout', t.whiteouts.length, `${t.whiteouts.map((w) => w.category).join(', ')} tasks frozen`, 'bad',
+            `Drops for these tasks [[count for nothing]] until the whiteout lifts. Progress already made stays.`,
+            t.whiteouts.map((w) => {
+                const open = selectedTasks.value.filter((x) => x.category === w.category && !x.completed).length
+                return { text: open ? `${w.category}: ${n(open, 'open task', 'open tasks')}` : w.category, until: w.until }
+            }),
+            soonest(t.whiteouts.map((w) => w.until)))
     if (t.sabotaged?.length)
-        out.push({
-            icon: ITEM_INFO.sabotage.icon,
-            count: t.sabotaged.length,
-            title: `${n(t.sabotaged.length, 'task', 'tasks')} of ${possessive(t.name)} were sabotaged and need twice as much`,
-        })
+        add('sabotage', 1, `${n(t.sabotaged.length, 'task needs', 'tasks need')} double`, 'bad',
+            `${enemy} sabotaged these tasks: they need [[twice as much]] [[for the rest of the game]].`,
+            t.sabotaged.map((id) => taskName.get(id) ?? id))
     return out
 })
+
+/** A hover sentence split into plain text and the [[key phrases]] it marks for emphasis. */
+function emphasis(text: string): { text: string; em: boolean }[] {
+    return text.split(/\[\[|\]\]/).map((part, i) => ({ text: part, em: i % 2 === 1 })).filter((p) => p.text)
+}
+
+// The clock the countdowns read, ticking every half minute while the card is up.
+const now = ref(Date.now())
+let ticker: ReturnType<typeof setInterval> | undefined
+onMounted(() => (ticker = setInterval(() => (now.value = Date.now()), 30_000)))
+onUnmounted(() => clearInterval(ticker))
+
+function left(until: string) {
+    return timeLeft(until, now.value)
+}
+
+// "23:58", or "Mon 11:58" when it isn't today.
+function clock(iso: string): string {
+    const d = new Date(iso)
+    if (Number.isNaN(d.getTime())) return '?'
+    const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString([], { weekday: 'short' })} ${time}`
+}
 
 function afloatCount(team: Fleet) {
     return team.ships.filter((s) => !s.sunk).length

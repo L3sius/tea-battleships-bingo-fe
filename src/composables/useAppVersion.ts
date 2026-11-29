@@ -29,6 +29,8 @@ export function useAppVersion() {
     }
 
     onMounted(() => {
+        // Dev only: `?update-preview` shows the notice without a new deploy, to work on its design.
+        if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('update-preview')) outdated.value = true
         timer = setInterval(check, CHECK_MS)
         document.addEventListener('visibilitychange', onVisible)
     })

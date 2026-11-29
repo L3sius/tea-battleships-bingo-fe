@@ -7,6 +7,8 @@ import Snowfall from '@/components/Snowfall.vue'
 import { useGameData } from '@/composables/useGameData'
 import { useSession } from '@/composables/useSession'
 import { useAppVersion } from '@/composables/useAppVersion'
+import UpdateBottle from '@/components/UpdateBottle.vue'
+import HoverTip from '@/components/HoverTip.vue'
 
 const { state, visibleShots: shots } = useGameData()
 const { me } = useSession()
@@ -25,10 +27,9 @@ const attacksMade = computed(() => shots.value.length)
 </script>
 
 <template>
-  <div v-if="outdated" class="update-bar" role="status">
-    A new version of the site is out.
-    <button type="button" class="update-bar-btn" @click="reload">Reload</button>
-  </div>
+  <UpdateBottle v-if="outdated" @reload="reload" />
+  <!-- Every `title` on the site shows in the game's own tooltip style. -->
+  <HoverTip />
   <Snowfall v-if="!bare" />
   <TopNav v-if="!bare" :tasks-completed="tasksCompleted" :attacks-made="attacksMade" />
   <main class="router-view-container" :class="{ 'router-view-bare': bare }">

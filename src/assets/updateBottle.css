@@ -1,0 +1,135 @@
+/* The new-version notice: a glass bottle lying in the bottom-right corner,
+   bobbing, with a parchment note inside. The round cork is the reload button. */
+.update-bottle {
+    position: fixed;
+    right: 20px;
+    bottom: 28px;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    animation: update-bottle-bob 3s ease-in-out infinite;
+}
+
+/* One column: above the bottom tab bar. */
+@media (max-width: 1180px) {
+    .update-bottle {
+        right: 12px;
+        bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+@keyframes update-bottle-bob {
+    0%,
+    100% {
+        transform: translateY(0) rotate(-2deg);
+    }
+
+    50% {
+        transform: translateY(-4px) rotate(1deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .update-bottle {
+        animation: none;
+    }
+}
+
+/* Frosted glass, shared by the body and the neck. */
+.update-bottle-body,
+.update-bottle-neck {
+    background: linear-gradient(170deg, rgba(225, 245, 255, 0.28) 0%, rgba(140, 200, 235, 0.1) 40%, rgba(90, 150, 190, 0.16) 100%);
+    border: 1.5px solid rgba(205, 238, 255, 0.6);
+    box-shadow: inset 0 0 18px rgba(205, 238, 255, 0.2), 0 12px 30px rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(3px);
+}
+
+.update-bottle-body {
+    box-sizing: border-box;
+    max-width: calc(100vw - 100px);
+    height: 78px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px 0 22px;
+    border-radius: 36px 20px 20px 36px;
+}
+
+.update-bottle-neck {
+    width: 30px;
+    height: 30px;
+    margin-left: -2px;
+    border-left: none;
+    border-radius: 0 6px 6px 0;
+}
+
+/* The rolled note: a heading like every other on the site, and a body line. */
+.update-bottle-note {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 7px 11px 6px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #e9dcc0, #f6ecd5 50%, #e4d4b4);
+    box-shadow: inset 0 0 0 1px rgba(90, 60, 20, 0.25);
+}
+
+.update-bottle-note b {
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #3a2a14;
+    /* Josefin Sans sits high in its line. */
+    padding-top: 2px;
+}
+
+.update-bottle-note span {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    line-height: 1.4;
+    color: #6a5536;
+}
+
+/* A real cork end: growth rings round a lighter centre, a ↻ on it, "Reload"
+   under it. Slides out a little on hover, as if being pulled. */
+.update-bottle-cork {
+    position: relative;
+    width: 34px;
+    height: 26px;
+    margin-left: -1px;
+    padding: 0;
+    border: 1px solid #6e4524;
+    border-radius: 3px 13px 13px 3px;
+    background:
+        radial-gradient(circle at 70% 50%, #c9935a 0 30%, transparent 31%),
+        repeating-radial-gradient(circle at 70% 50%, #b07a45 0 2px, #9a6638 2px 4px);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 0 12px rgba(205, 238, 255, 0.35);
+    cursor: pointer;
+    transition: transform 0.15s ease;
+}
+
+.update-bottle-cork:hover,
+.update-bottle-cork:focus-visible {
+    transform: translateX(5px);
+}
+
+.update-bottle-cork-label {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--font-display);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-ice);
+    text-shadow: none;
+}

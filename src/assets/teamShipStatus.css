@@ -117,7 +117,8 @@
     background: color-mix(in srgb, var(--team-color) 3%, var(--color-bg-alt));
     border-radius: 0 0 var(--radius) var(--radius);
     box-shadow: 0 0 18px color-mix(in srgb, var(--team-color) 16%, transparent);
-    overflow: hidden;
+    /* Visible, so a power-up's hover card can hang past the bottom edge. */
+    overflow: visible;
 }
 
 .ship-status-card-header {
@@ -171,29 +172,127 @@
 
 
 /* Port Sarim effects on this team; what each one means is on hover. */
+/* Power-ups in play: a small heading, then one compact row per effect with
+   its item icon, name and what it does now. Ice for what helps the team, red
+   for what the enemy did to it. */
 .ship-status-effects {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: 6px;
-    padding: 8px 14px 0;
+    padding: 10px 14px 0;
+}
+
+.ship-status-effects-label {
+    font-family: var(--font-display);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--color-fg-dim);
+}
+
+/* Logbook lines: one per effect, a coloured edge on the left. */
+.ship-status-effect-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
 }
 
 .ship-status-effect {
-    display: inline-flex;
+    --tone: 205, 238, 255;
+    position: relative;
+    display: flex;
     align-items: center;
-    gap: 4px;
-    font-family: var(--font-mono);
-    font-size: 13px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    border: 1px solid var(--color-ice-soft);
-    background: rgba(255, 255, 255, 0.04);
-    color: var(--color-fg);
+    gap: 9px;
+    min-width: 0;
+    padding: 5px 8px;
+    border-left: 3px solid rgb(var(--tone));
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: rgba(var(--tone), 0.07);
     cursor: help;
+    outline: none;
+}
+
+.ship-status-effect:hover,
+.ship-status-effect:focus-visible {
+    background: rgba(var(--tone), 0.13);
+}
+
+/* The full story, under the line on hover or focus. */
+.ship-status-effect-tip {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 20;
+    padding: 9px 11px;
+    border-radius: var(--radius);
+    background: #090f1a;
+    border: 1px solid rgba(var(--tone), 0.55);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--color-fg);
+    cursor: default;
+}
+
+.ship-status-effect:hover .ship-status-effect-tip,
+.ship-status-effect:focus-visible .ship-status-effect-tip {
+    display: block;
+}
+
+.ship-status-effect-tip p {
+    margin: 0;
+}
+
+.ship-status-effect-tip ul {
+    margin: 6px 0 0;
+    padding-left: 16px;
+    color: var(--color-fg-dim);
+}
+
+.ship-status-effect.bad {
+    --tone: 224, 48, 42;
 }
 
 .ship-status-effect img {
-    max-height: 16px;
+    flex-shrink: 0;
+    max-width: 22px;
+    max-height: 22px;
+}
+
+.ship-status-effect-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.ship-status-effect-text b {
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1.2;
+    padding-top: 2px;
+    color: var(--color-fg);
+}
+
+.ship-status-effect.bad .ship-status-effect-text b {
+    color: #ff9a90;
+}
+
+.ship-status-effect-text span {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    line-height: 1.3;
+    color: var(--color-fg-dim);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
 .ship-status-fleet-head {
@@ -204,12 +303,14 @@
     padding: 9px 14px 0;
 }
 
+/* Same small heading as "Power-ups in play". */
 .ship-status-fleet-label {
-    font-family: var(--font-mono);
-    font-size: 11px;
+    font-family: var(--font-display);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--color-muted);
+    color: var(--color-fg-dim);
 }
 
 .ship-status-fleet-count {
@@ -439,4 +540,148 @@
 .ship-status-placing-btn.danger:hover {
     border-color: var(--color-sunk);
     color: #ffb3b3;
+}
+
+/* The fleet as frozen cards: each ship upright in a small frosted card with its
+   name. A sunk ship's card turns red and shows its art; no cracks over it. */
+.ship-status-fleet.ice-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+    padding: 8px 14px 14px;
+}
+
+.ice-cards .fleet-hull {
+    gap: 2px;
+    padding: 6px 3px 4px;
+    border-radius: 7px;
+    background: linear-gradient(160deg, rgba(225, 245, 255, 0.16), rgba(140, 200, 235, 0.04) 50%, rgba(225, 245, 255, 0.09));
+    border: 1px solid rgba(205, 238, 255, 0.35);
+    box-shadow: inset 0 0 10px rgba(205, 238, 255, 0.1);
+}
+
+.ice-cards .fleet-hull-frame {
+    height: 52px;
+}
+
+/* Upright, bow up, as the art is drawn: fit 1 : length inside the frame. */
+.ice-cards .fleet-hull-art,
+.ice-cards .fleet-hull-mask {
+    width: min(calc(100cqh / var(--hull-len)), 100cqw);
+    height: min(100cqh, calc(100cqw * var(--hull-len)));
+    transform: none;
+}
+
+.ice-cards .fleet-hull.sunk {
+    background: rgba(224, 48, 42, 0.12);
+    border-color: rgba(224, 48, 42, 0.6);
+    box-shadow: none;
+}
+
+.ice-cards .fleet-hull.sunk .fleet-hull-frame::before {
+    display: none;
+}
+
+.ice-cards .fleet-hull-name {
+    font-family: var(--font-display);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.ice-cards .fleet-hull.sunk .fleet-hull-name {
+    color: #ff9a90;
+    text-decoration: none;
+}
+
+/* Time left on a shield or whiteout: a bright chip, amber in the last hour. */
+.time-left {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-left: auto;
+    /* Josefin Sans draws caps and digits high in the line (3px empty below at
+       10px): 4.5px on top and 0.5px under centres the ink, same overall height. */
+    padding: 4.5px 7px 0.5px;
+    border-radius: 999px;
+    background: rgba(205, 238, 255, 0.14);
+    border: 1px solid rgba(205, 238, 255, 0.55);
+    font-family: var(--font-display);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--color-ice);
+}
+
+/* The hourglass (an emoji font) sits half a pixel lower than the letters. */
+.time-left-icon {
+    position: relative;
+    top: -0.5px;
+    font-size: 10px;
+    line-height: 1;
+}
+
+.time-left.soon {
+    background: rgba(255, 176, 64, 0.16);
+    border-color: rgba(255, 176, 64, 0.7);
+    color: #ffc266;
+}
+
+.ship-status-effect-tip li .time-left {
+    margin-left: 6px;
+    vertical-align: 1px;
+}
+
+/* The point of a power-up, picked out in its hover sentence: in the line's
+   tone (ice or red), bold. */
+.tip-em {
+    font-weight: 700;
+    color: rgb(var(--tone));
+}
+
+.ship-status-effect.bad .tip-em {
+    color: #ff8a80;
+}
+
+/* A power-up line in two rows, so a narrow card never squeezes it: the icon on
+   the left, the name and its time chip on the first row, what it does across
+   the full width of the second. */
+.ship-status-effect {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+        'icon name time'
+        'icon detail detail';
+    column-gap: 9px;
+    row-gap: 1px;
+    align-items: center;
+}
+
+.ship-status-effect > .item-icon {
+    grid-area: icon;
+}
+
+.ship-status-effect-text {
+    display: contents;
+}
+
+.ship-status-effect-text b {
+    grid-area: name;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.ship-status-effect-text > span {
+    grid-area: detail;
+    min-width: 0;
+}
+
+.ship-status-effect > .time-left {
+    grid-area: time;
+    margin-left: 0;
 }
