@@ -42,7 +42,7 @@ export const ITEM_INFO: Record<ShopItemKey, ItemInfo> = {
         name: 'Decoy Buoy',
         icon: wikiImageUrl('Barrel'),
         blurb: (i) =>
-            `A fake one-cell ship in your waters. A hit on it looks real to everyone until ${i.hours}h later. Only your team knows where it is.`,
+            `A fake one-cell ship in your waters. A hit on it looks real to everyone until ${i.hours}h later, or until no ship could fit there. Only your team knows where it is.`,
         aimHint: 'Pick open water for the buoy',
     },
     frozen_powder: {
