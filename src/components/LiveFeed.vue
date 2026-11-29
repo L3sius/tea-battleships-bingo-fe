@@ -24,31 +24,50 @@
 
         <TaskList v-if="tab === 'tasks'" />
 
-        <!-- Battles: every shot from both teams. Rare, so they get their own tab instead of drowning in drops. -->
+        <!-- Battles: every shot and power-up from both teams. Rare, so they get their own tab instead of drowning in drops. -->
         <template v-else-if="tab === 'battle'">
-            <div v-if="battle.length === 0" class="feed-empty">No shots fired yet.</div>
-            <div v-else class="feed-list">
-                <div v-for="s in battle" :key="`${s.attackerTeamId}:${s.coord}`" class="feed-item feed-shot" :class="s.result">
-                    <span class="feed-marker">{{ shotMarker(s.result) }}</span>
-                    <div class="feed-item-body">
-                        <span class="feed-shot-line">
-                            <span class="feed-shot-team" :style="{ color: teamColorOf(s.attackerTeamId) }">
-                                {{ teamName(s.attackerTeamId) }}
-                            </span>
-                            <span class="feed-shot-verb"> fired at </span>
-                            <span class="feed-shot-coord">{{ s.coord }}</span>
-                        </span>
-                        <span class="feed-shot-meta">
-                            <span class="feed-shot-result" :class="s.result">{{ resultLabel(s) }}</span>
-                            <span v-if="salvaged(s)" class="feed-shot-gold"
-                                :title="`${teamName(s.attackerTeamId)} salvaged ${salvaged(s)} gold from this shot`"><img
-                                    :src="GOLD_ICON" alt="" />+{{ salvaged(s) }}</span>
-                            <button v-if="!detached" type="button" class="feed-replay" title="Watch this shot again"
-                                @click="emit('replay', s)">▶ Replay</button>
-                            <span class="feed-time">{{ formatTime(s.firedAt) }}</span>
-                        </span>
-                    </div>
+            <div class="feed-filters">
+                <div class="feed-segments neutral" role="group" aria-label="Show in battles">
+                    <button v-for="f in battleFilters" :key="f.key" type="button" class="feed-segment"
+                        :aria-pressed="battleFilter === f.key" @click="battleFilter = f.key">
+                        {{ f.label }} <span class="feed-segment-count">{{ f.count }}</span>
+                    </button>
                 </div>
+            </div>
+            <div v-if="battleRows.length === 0" class="feed-empty">
+                {{ battleFilter === 'powerups' ? 'No power-ups used yet.' : 'No shots fired yet.' }}</div>
+            <div v-else class="feed-list">
+                <template v-for="row in battleRows" :key="row.key">
+                <div v-if="row.type === 'power'" class="feed-item feed-line feed-power"
+                    :class="{ open: openLine === row.key }" :title="`${teamName(row.line.entry.team)} ${powerText(row.line)}`"
+                    tabindex="0" role="button" :aria-expanded="openLine === row.key" @click="toggleLine(row.key)"
+                    @keydown.enter.prevent="toggleLine(row.key)" @keydown.space.prevent="toggleLine(row.key)">
+                    <img class="feed-power-icon" :src="ITEM_INFO[row.line.item].icon" alt="" />
+                    <span class="feed-message">
+                        <strong :style="{ color: teamColorOf(row.line.entry.team) }">{{ teamName(row.line.entry.team) }}</strong>
+                        {{ powerText(row.line) }}
+                    </span>
+                    <span class="feed-time">{{ formatTime(row.line.entry.at) }}</span>
+                </div>
+                <template v-else-if="row.type === 'shot'">
+                <!-- One line, the same size as a power-up row: who fired where, then the result. -->
+                <div v-for="s in [row.shot]" :key="row.key" class="feed-item feed-line feed-shot" :class="s.result">
+                    <span class="feed-marker">{{ shotMarker(s.result) }}</span>
+                    <span class="feed-message">
+                        <strong :style="{ color: teamColorOf(s.attackerTeamId) }">{{ teamName(s.attackerTeamId) }}</strong>
+                        fired at <span class="feed-shot-coord">{{ s.coord }}</span>
+                        <span class="feed-shot-result" :class="s.result">{{ resultLabel(s) }}</span>
+                        <span v-if="salvaged(s)" class="feed-shot-gold"
+                            :title="`${teamName(s.attackerTeamId)} salvaged ${salvaged(s)} gold from this shot`"><img
+                                :src="GOLD_ICON" alt="" />+{{ salvaged(s) }}</span>
+                    </span>
+                    <button v-if="!detached" type="button" class="feed-replay" title="Watch this shot again"
+                        aria-label="Replay this shot" @click="emit('replay', s)"><svg viewBox="0 0 8 10"
+                            aria-hidden="true"><path d="M0 0L8 5L0 10Z" fill="currentColor" /></svg></button>
+                    <span class="feed-time">{{ formatTime(s.firedAt) }}</span>
+                </div>
+                </template>
+                </template>
             </div>
         </template>
 
@@ -128,7 +147,7 @@ import { compactLine, feedEntries, type FeedEntry, type TeamCompletion } from '@
 import TaskList from '@/components/TaskList.vue'
 import { useActivity } from '@/composables/useActivity'
 import { useGameData } from '@/composables/useGameData'
-import { GOLD_ICON, salvageByShot } from '@/utils/portSarim'
+import { GOLD_ICON, ITEM_INFO, ledgerText, powerUpLines, salvageByShot, type PowerUpLine } from '@/utils/portSarim'
 
 const props = defineProps<{
     shots: Shot[]
@@ -180,11 +199,39 @@ function lineText(e: FeedEntry): string {
 
 // Shots arrive oldest-first; the tab reads newest-first.
 const battle = computed(() => [...props.shots].reverse())
+const powerUps = computed(() => powerUpLines(state.value?.ledger ?? []))
+
+type BattleFilter = 'all' | 'shots' | 'powerups'
+const battleFilter = ref<BattleFilter>('all')
+const battleFilters = computed(() => [
+    { key: 'all' as const, label: 'All', count: battle.value.length + powerUps.value.length },
+    { key: 'shots' as const, label: 'Shots', count: battle.value.length },
+    { key: 'powerups' as const, label: 'Power-ups', count: powerUps.value.length },
+])
+
+type BattleRow = { type: 'shot'; key: string; at: string; shot: Shot } | { type: 'power'; key: string; at: string; line: PowerUpLine }
+const battleRows = computed<BattleRow[]>(() => {
+    const shots: BattleRow[] = battleFilter.value === 'powerups' ? [] : battle.value.map((s) => ({
+        type: 'shot', key: `${s.attackerTeamId}:${s.coord}`, at: s.firedAt, shot: s,
+    }))
+    const powers: BattleRow[] = battleFilter.value === 'shots' ? [] : powerUps.value.map((line, i) => ({
+        type: 'power', key: `p:${powerUps.value.length - i}`, at: line.entry.at, line,
+    }))
+    // Newest first. Parsed: the API drops trailing zero fractions of a second.
+    return [...shots, ...powers].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+})
+
+function powerText(line: PowerUpLine): string {
+    return ledgerText(line.entry, {
+        team: teamName,
+        ship: (teamId, key) => shipDisplayName(props.fleets, teamId, key),
+    })
+}
 
 const tabs = computed(() => [
     // "Feed": the panel's own title already says Live Feed.
     { key: 'feed' as const, label: 'Feed', count: null },
-    { key: 'battle' as const, label: 'Battles', count: String(battle.value.length) },
+    { key: 'battle' as const, label: 'Battles', count: String(battle.value.length + powerUps.value.length) },
     { key: 'tasks' as const, label: 'Tasks', count: null },
 ])
 

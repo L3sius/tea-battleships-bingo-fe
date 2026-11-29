@@ -1,5 +1,6 @@
-/* The board's key: a small round "?" in the caption above the board, opening
-   a card under it on hover (tap on touch). */
+/* The board's key: an ice-blue round "?" beside the board's pennant, opening
+   a card under it on hover (tap on touch). Each mark is drawn as the board
+   draws it (battleshipBoard.css), so the key can't drift from the board. */
 .legend {
     position: relative;
     display: inline-flex;
@@ -8,25 +9,49 @@
 .legend-button {
     width: 22px;
     height: 22px;
-    padding: 0;
+    /* Josefin Sans sits high; the extra top padding centres the "?". */
+    padding: 2px 0 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background: transparent;
-    border: 1px solid var(--color-border);
-    color: var(--color-fg-dim);
+    background: rgba(205, 238, 255, 0.14);
+    border: 1px solid rgba(205, 238, 255, 0.6);
+    color: var(--color-ice);
     font-family: var(--font-display);
-    text-transform: uppercase;
     font-size: 13px;
     font-weight: 700;
+    line-height: 1;
     cursor: help;
 }
 
 .legend-button:hover,
 .legend-button[aria-expanded='true'] {
-    border-color: var(--color-primary);
-    color: var(--color-primary);
+    background: var(--color-ice);
+    border-color: var(--color-ice);
+    color: var(--color-bg-deep);
+}
+
+/* Until the viewer first opens it: a soft ring pulsing outwards. */
+.legend-button.fresh {
+    animation: legend-pulse 2.4s ease-out infinite;
+}
+
+@keyframes legend-pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(205, 238, 255, 0.55);
+    }
+
+    70%,
+    100% {
+        box-shadow: 0 0 0 9px rgba(205, 238, 255, 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .legend-button.fresh {
+        animation: none;
+    }
 }
 
 .legend-pop {
@@ -37,7 +62,7 @@
     width: 290px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     padding: 12px 14px;
     background: #090f1a;
     border: 1px solid rgba(var(--color-primary-rgb), 0.45);
@@ -45,71 +70,148 @@
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
 }
 
-.legend-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-family: var(--font-sans);
-    font-size: 13px;
+/* "Shots", "Port Sarim": a small heading, with a rule above all but the first. */
+.legend-group {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
     color: var(--color-fg-dim);
 }
 
-.legend-icon {
-    flex-shrink: 0;
-    width: 32px;
-    height: 32px;
+.legend-item + .legend-group {
+    margin-top: 4px;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border);
+}
+
+.legend-item {
     display: flex;
     align-items: center;
-    justify-content: center;
-    background: linear-gradient(145deg, rgba(205, 238, 255, 0.11) 0%, rgba(0, 0, 0, 0.12) 100%), #0f2c44;
-    border: 1px solid rgba(170, 215, 245, 0.2);
-    border-radius: var(--radius);
+    gap: 11px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    color: var(--color-fg-dim);
+}
+
+.legend-item b {
+    font-weight: 600;
+    color: var(--color-fg);
+}
+
+/* A small board cell: an ice floe on dark water, unless the mark replaces it. */
+.legend-tile {
+    flex-shrink: 0;
+    position: relative;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 4px;
+    background: #03070e;
+}
+
+.legend-tile::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(145deg, #3f6283 0%, #2a4762 55%, #1c3349 100%);
+    clip-path: polygon(9% 10%, 50% 5%, 91% 8%, 95% 50%, 90% 92%, 48% 95%, 8% 90%, 5% 48%);
+}
+
+.legend-tile > * {
     position: relative;
 }
 
-.legend-fire {
-    color: var(--color-primary);
-    font-size: 20px;
-    text-shadow: 0 0 6px rgba(0, 0, 0, 0.8);
+.legend-hit::before {
+    background: var(--hit-floe) center / 100% 100% no-repeat;
+    clip-path: none;
 }
 
-.legend-hit {
-    color: var(--color-hit);
-    font-size: 20px;
-    font-weight: 900;
-    text-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
-}
-
-.legend-own {
-    background: rgba(74, 158, 255, 0.12);
-    border-color: rgba(74, 158, 255, 0.45);
-}
-
-.legend-wreck {
-    color: #ffb3b3;
-    font-weight: 700;
-    font-size: 14px;
-    background: linear-gradient(180deg, #2a1010 0%, #150606 60%, #0a0303 100%);
-    border: 2px solid var(--color-sunk);
-    border-radius: 999px;
-}
-
-/* Matches a miss on the board (battleshipBoard.css): rings on open water. */
-.legend-miss-dot {
-    width: 18px;
-    height: 18px;
+/* Rings on open water, as the board draws a miss. */
+.legend-miss::before {
+    clip-path: none;
     border-radius: 50%;
     background: radial-gradient(circle,
-            rgba(159, 208, 240, 0.9) 0 10%,
-            transparent 11% 26%,
-            rgba(79, 140, 184, 0.85) 27% 34%,
-            transparent 35% 58%,
-            rgba(79, 140, 184, 0.5) 59% 66%,
-            transparent 67%),
-        #050d17;
+            rgba(159, 208, 240, 0.95) 0 14%,
+            rgba(79, 140, 184, 0.9) 15% 24%,
+            transparent 25% 40%,
+            rgba(79, 140, 184, 0.75) 41% 49%,
+            transparent 50% 64%,
+            rgba(79, 140, 184, 0.4) 65% 71%,
+            transparent 72%);
 }
 
-/* Bridges the gap under the chip, so moving the mouse down onto the card
+/* No floe: the ship on a light red patch with a red outline. */
+.legend-sunk {
+    background: rgba(224, 48, 42, 0.14);
+    border: 1.5px solid rgba(224, 48, 42, 0.75);
+}
+
+.legend-sunk::before,
+.legend-decoy::before {
+    display: none;
+}
+
+.legend-sunk img,
+.legend-decoy img {
+    max-width: 22px;
+    max-height: 22px;
+}
+
+.legend-sunk img {
+    opacity: 0.85;
+}
+
+.legend-own::after {
+    content: '';
+    position: relative;
+    width: 70%;
+    height: 38%;
+    border-radius: 999px;
+    background: rgba(74, 158, 255, 0.3);
+    border: 1.5px solid rgba(74, 158, 255, 0.85);
+}
+
+.legend-fire {
+    box-shadow: inset 0 0 0 2px rgba(var(--color-primary-rgb), 0.85);
+}
+
+.legend-shield::before {
+    background:
+        repeating-linear-gradient(135deg, rgba(205, 238, 255, 0.22) 0 3px, transparent 3px 7px),
+        linear-gradient(145deg, #5a85a6 0%, #3a6282 100%);
+}
+
+.legend-shield {
+    box-shadow: inset 0 0 0 1px rgba(205, 238, 255, 0.55);
+}
+
+/* A radar disc over the floe, as the board draws a sonar reading. */
+.legend-sonar::after {
+    content: '';
+    position: absolute;
+    inset: 1px;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle, transparent 0 45%, rgba(94, 214, 196, 0.45) 46% 50%, transparent 51%),
+        rgba(94, 214, 196, 0.08);
+    box-shadow: inset 0 0 0 1.5px rgba(94, 214, 196, 0.7);
+}
+
+.legend-sonar b {
+    z-index: 1;
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    padding-top: 2px;
+    color: #fff;
+    text-shadow: 0 0 6px rgb(94, 214, 196);
+}
+
+/* Bridges the gap under the button, so moving the mouse down onto the card
    doesn't leave the hover area and close it. */
 .legend-pop::before {
     content: '';

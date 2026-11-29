@@ -293,12 +293,37 @@
     flex-shrink: 0;
 }
 
+.board-caption-label {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--color-fg-dim);
+    /* Josefin Sans caps sit high in their line. */
+    padding-top: 2px;
+}
+
+/* The board's owner as a pennant: the team's colour, the name in white, a
+   swallowtail notch on the right. --team is set inline. */
 .board-caption-title {
+    --team: var(--color-primary);
+    max-width: min(420px, 70vw);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    /* Extra right padding clears the notch; extra top padding centres the caps. */
+    padding: 7px 24px 4px 14px;
+    background: var(--team);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%);
     font-family: var(--font-display);
     text-transform: uppercase;
     font-weight: 700;
     font-size: 15px;
-    letter-spacing: 0.05em;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .board-caption-hint {

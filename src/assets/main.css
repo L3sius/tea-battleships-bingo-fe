@@ -55,6 +55,9 @@
     --color-sunk: #8b0000;
     --color-complete: #5dcfb8;
     --color-progress: #4a9a4a;
+    /* A hit on open ice: the floe broken into four drifting pieces over a red
+       glow. Shared by the board and its legend. */
+    --hit-floe: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%20preserveAspectRatio%3D%27none%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27i%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%237a6a86%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%2343304a%27%2F%3E%3C%2FlinearGradient%3E%3CradialGradient%20id%3D%27g%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23ff4a3a%27%20stop-opacity%3D%27.8%27%2F%3E%3Cstop%20offset%3D%27.6%27%20stop-color%3D%27%23ff2a2a%27%20stop-opacity%3D%27.18%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23ff2a2a%27%20stop-opacity%3D%270%27%2F%3E%3C%2FradialGradient%3E%3C%2Fdefs%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%2746%27%20fill%3D%27url(%23g)%27%2F%3E%3Cg%20fill%3D%27url(%23i)%27%20stroke%3D%27%23cdb8d6%27%20stroke-opacity%3D%27.35%27%20stroke-width%3D%27.8%27%3E%3Cpolygon%20points%3D%2710%2C10%2044%2C6%2040%2C30%2048%2C44%2034%2C52%206%2C46%27%20transform%3D%27rotate(-6%2025%2030)%27%2F%3E%3Cpolygon%20points%3D%2760%2C6%2092%2C12%2094%2C42%2062%2C48%2054%2C30%27%20transform%3D%27rotate(7%2075%2028)%27%2F%3E%3Cpolygon%20points%3D%276%2C60%2038%2C66%2044%2C94%2010%2C90%27%20transform%3D%27rotate(5%2025%2078)%27%2F%3E%3Cpolygon%20points%3D%2752%2C64%2064%2C56%2094%2C56%2090%2C92%2058%2C94%27%20transform%3D%27rotate(-5%2074%2076)%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
 
     --radius: 4px;
     --radius-lg: 8px;
@@ -204,28 +207,3 @@ main,
     image-rendering: pixelated;
 }
 
-/* Offered when a newer build is deployed. Never reloads by itself. */
-.update-bar {
-    position: sticky;
-    top: 0;
-    z-index: 1000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: 8px 16px;
-    background: var(--color-bg-deep);
-    border-bottom: 1px solid var(--color-primary);
-    font-size: 15px;
-    color: var(--color-fg);
-}
-
-.update-bar-btn {
-    padding: 4px 14px;
-    border: none;
-    border-radius: var(--radius);
-    background: var(--color-primary);
-    color: var(--color-bg-deep);
-    font-weight: 700;
-    cursor: pointer;
-}

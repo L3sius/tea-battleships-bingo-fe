@@ -12,9 +12,10 @@
 
             <div class="layout-center" :style="{ '--cols': rules?.board.width ?? 10, '--rows': rules?.board.height ?? 10 }">
                 <div v-if="viewedTeam !== null" class="board-caption">
-                    <span class="board-caption-title" :style="{ color: teamColorOf(viewedTeam) }">
-                        {{ possessive(teamNameOf(viewedTeam)) }} waters
-                    </span>
+                    <!-- A pennant in the team's colour, so whose board this is shows at a glance. -->
+                    <span class="board-caption-label">Waters of</span>
+                    <span class="board-caption-title" :style="{ '--team': teamColorOf(viewedTeam) }"
+                        :title="`${possessive(teamNameOf(viewedTeam))} waters`">{{ teamNameOf(viewedTeam) }}</span>
                     <span class="board-caption-hint">{{ boardHint }}</span>
                     <span v-if="me && state?.phase === 'running'" class="board-bullets" :class="{ empty: me.bullets === 0 }"
                         :title="`${me.bulletsEarned} earned from tasks`">
