@@ -332,7 +332,8 @@
 }
 
 .board-bullets {
-    padding: 4px 12px;
+    /* Josefin's capitals and digits sit high in their line: more padding on top than below. */
+    padding: 5.5px 12px 2.5px;
     border-radius: 999px;
     background: rgba(var(--color-primary-rgb), 0.16);
     border: 1px solid rgba(var(--color-primary-rgb), 0.6);
@@ -367,7 +368,8 @@
 
 /* Gold is spent at Port Sarim, so the chip links there. */
 .board-gold {
-    padding: 4px 12px;
+    /* Josefin's capitals and digits sit high in their line: more padding on top than below. */
+    padding: 5.5px 12px 2.5px;
     border-radius: 999px;
     background: rgba(255, 215, 0, 0.1);
     border: 1px solid rgba(255, 215, 0, 0.45);

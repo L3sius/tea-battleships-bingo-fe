@@ -80,7 +80,7 @@
                     <button type="button" class="feed-segment" :aria-pressed="teamFilter === null" @click="teamFilter = null">
                         All
                     </button>
-                    <button v-for="t in teams" :key="t.id" type="button" class="feed-segment"
+                    <button v-for="t in mineFirst(teams, me?.team, (x) => x.id)" :key="t.id" type="button" class="feed-segment"
                         :aria-pressed="teamFilter === t.id" :style="{ '--chip-color': teamColorOf(t.id) }"
                         @click="teamFilter = t.id">
                         {{ t.name }}
@@ -147,6 +147,8 @@ import { compactLine, feedEntries, type FeedEntry, type TeamCompletion } from '@
 import TaskList from '@/components/TaskList.vue'
 import { useActivity } from '@/composables/useActivity'
 import { useGameData } from '@/composables/useGameData'
+import { useSession } from '@/composables/useSession'
+import { mineFirst } from '@/utils/mineFirst'
 import { GOLD_ICON, ITEM_INFO, ledgerText, powerUpLines, salvageByShot, type PowerUpLine } from '@/utils/portSarim'
 
 const props = defineProps<{
@@ -163,6 +165,7 @@ const emit = defineEmits<{ replay: [shot: Shot] }>()
 
 const router = useRouter()
 const { state } = useGameData()
+const { me } = useSession()
 const { activity, teamFilter } = useActivity()
 
 type Tab = 'feed' | 'battle' | 'tasks'

@@ -5,7 +5,7 @@
         <template v-else>
             <!-- One tab per team: picking one shows its waters on the board and its fleet below. -->
             <div class="fleet-tabs" role="tablist" aria-label="Fleets">
-                <button v-for="team in fleets" :key="team.teamId" type="button" role="tab" class="fleet-tab"
+                <button v-for="team in mineFirst(fleets, myTeamId, (f) => f.teamId)" :key="team.teamId" type="button" role="tab" class="fleet-tab"
                     :class="{ active: team.teamId === selectedTeamId }"
                     :style="{ '--team-color': teamColor(teams, team.teamId) }"
                     :aria-selected="team.teamId === selectedTeamId"
@@ -157,6 +157,7 @@ import ItemIcon from '@/components/ItemIcon.vue'
 import { teamColor } from '@/utils/teamColors'
 import { shipImageSrc } from '@/utils/wrecks'
 import { possessive } from '@/utils/possessive'
+import { mineFirst } from '@/utils/mineFirst'
 
 const props = defineProps<{
     teams: Team[]

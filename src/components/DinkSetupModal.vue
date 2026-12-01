@@ -1,5 +1,8 @@
 <template>
-    <button type="button" class="dink-setup-trigger" @click="open = true">Dink setup</button>
+    <button type="button" class="dink-setup-trigger" @click="open = true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0zM12 17v5" /></svg>
+        <span class="dink-setup-trigger-label">Dink setup</span>
+    </button>
 
     <Teleport to="body">
         <div v-if="open" class="dink-setup-backdrop" @click.self="onBackdrop">

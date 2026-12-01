@@ -191,6 +191,8 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
+    /** While aiming: the cell under the pointer, or null once it leaves the board. */
+    'aim-hover': [coord: string | null]
     /** One of this client's own shots landed. */
     'fire-result': [shot: ShotFiredSignal]
     'fire-error': [error: unknown]
@@ -491,6 +493,7 @@ function cellCard(cell: Cell): CellTip {
 
 function onCellHover(e: MouseEvent, cell: Cell) {
     hovered.value = cell.playable ? cell.coord : null
+    if (props.aim) emit('aim-hover', hovered.value)
     if (!cell.playable) {
         tip.value = null
         return
@@ -510,6 +513,7 @@ function onCellHover(e: MouseEvent, cell: Cell) {
 
 function clearHover() {
     hovered.value = null
+    if (props.aim) emit('aim-hover', null)
     tip.value = null
 }
 

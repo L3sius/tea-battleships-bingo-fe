@@ -350,7 +350,10 @@
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.05em;
-    padding: 1px 8px;
+    /* Josefin's capitals and digits sit high in their line: more padding on top than below. */
+    display: inline-block;
+    line-height: 1;
+    padding: 3px 8px 0;
     border-radius: 999px;
 }
 
@@ -560,7 +563,8 @@
 .feed-bullet {
     display: inline-block;
     margin: 0 4px;
-    padding: 0 6px;
+    /* Josefin's capitals and digits sit high in their line: more padding on top than below. */
+    padding: 4.5px 6px 0;
     border-radius: 999px;
     background: var(--color-complete);
     color: var(--color-bg-deep);
@@ -569,7 +573,7 @@
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    line-height: 1.5;
+    line-height: calc(1.5em - 4.5px);
     vertical-align: 1px;
     box-shadow: 0 0 8px rgba(93, 207, 184, 0.45);
 }
@@ -685,7 +689,8 @@
     --chip-color: var(--color-primary);
     flex: 1 1 0;
     min-width: 0;
-    padding: 6px 6px 5px;
+    /* Josefin's capitals and digits sit high in their line: more padding on top than below. */
+    padding: 7.5px 6px 3.5px;
     border: none;
     /* Each team's colour, faint until it's the one picked. */
     border-top: 3px solid color-mix(in srgb, var(--chip-color) 30%, transparent);
@@ -770,7 +775,7 @@
 
 .feed-shot .feed-message .feed-shot-result {
     margin-left: 4px;
-    padding: 0 6px;
+    padding: 2.5px 6px 0;
     font-size: 10px;
     vertical-align: 1px;
 }

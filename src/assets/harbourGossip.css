@@ -1,0 +1,164 @@
+/* Harbour gossip as a chat at the docks (HarbourGossip.vue), on Port Sarim and in the board's chat window. */
+.gossip-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    /* Port Sarim's panel and the board's chat window each set their own height. */
+    max-height: var(--gossip-max-height, 525px);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ps-ledger-empty {
+    margin: 0;
+    font-size: 16px;
+    color: var(--color-muted);
+}
+
+/* One bubble per line, from its team: the right-hand team's bubbles sit on the right in its colour. */
+.ps-ledger-line {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.ps-ledger-line.right {
+    flex-direction: row-reverse;
+}
+
+/* The item as the speaker. */
+.ps-ledger-icon {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.35);
+}
+
+.ps-ledger-icon .item-icon {
+    max-width: 18px;
+    max-height: 18px;
+}
+
+.ps-ledger-bubble {
+    max-width: 80%;
+    padding: 8px 11px 9px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px 12px 12px 3px;
+    background: #0f2236;
+}
+
+.ps-ledger-line.right .ps-ledger-bubble {
+    border-radius: 12px 12px 3px 12px;
+    border-color: color-mix(in srgb, var(--team) 45%, transparent);
+    background: color-mix(in srgb, var(--team) 16%, var(--color-card));
+}
+
+.ps-ledger-who {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 3px;
+    font-size: 11px;
+    color: var(--color-muted);
+}
+
+.ps-ledger-who strong {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    /* Josefin's capitals sit high in their line. */
+    padding-top: 2px;
+    color: var(--team);
+}
+
+.ps-ledger-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+}
+
+.ps-ledger-meta time {
+    font-family: var(--font-mono);
+    padding-top: 2px;
+}
+
+.ps-ledger-gift {
+    padding: 3px 6px 1px;
+    border: 1px solid rgba(242, 207, 91, 0.4);
+    border-radius: 999px;
+    color: var(--color-gold);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.ps-ledger-text {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--color-fg);
+}
+
+/* Board coordinates as small chips. */
+.ps-ledger-coord {
+    padding: 2px 5px 0;
+    border-radius: 3px;
+    background: rgba(205, 238, 255, 0.1);
+    color: var(--color-ice);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 12px;
+}
+
+.ps-ledger-gold {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 12px;
+    padding-top: 2px;
+}
+
+.ps-ledger-gold.in {
+    color: var(--color-gold);
+}
+
+.ps-ledger-gold.out {
+    color: var(--color-muted);
+}
+
+/* "Today", "Yesterday", a date: a quiet divider where the day changes. */
+.ps-ledger-day {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+.ps-ledger-day::before,
+.ps-ledger-day::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--color-border);
+}
+
+.ps-ledger-day span {
+    padding-top: 2px;
+}

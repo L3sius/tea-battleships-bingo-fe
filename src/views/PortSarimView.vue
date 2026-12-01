@@ -7,7 +7,11 @@
             </div>
             <div v-if="state?.phase !== 'setup' && purses.length" class="ps-purses">
                 <div v-for="p in purses" :key="p.id" class="ps-purse" :class="{ mine: p.id === me?.team }">
-                    <span class="ps-purse-name" :style="{ color: p.color }">{{ p.name }}</span>
+                    <!-- Your own team flies its pennant, like "Waters of" on the board. -->
+                    <span v-if="p.id === me?.team" class="ps-purse-pennant" :style="{ background: p.color }">
+                        <small>Your</small>{{ p.name }}
+                    </span>
+                    <span v-else class="ps-purse-name" :style="{ color: p.color }">{{ p.name }}</span>
                     <span class="ps-purse-gold">{{ p.gold }} gold</span>
                     <span class="ps-purse-bullets">{{ p.bullets }} {{ p.bullets === 1 ? 'bullet' : 'bullets' }}</span>
                     <span v-if="p.frozenShots" class="ps-effect"
@@ -64,51 +68,68 @@
                 <aside class="ps-side">
                     <div v-if="boardOwner !== null && rules" class="ps-board"
                         :style="{ '--cols': rules.board.width, '--rows': rules.board.height }">
-                        <div class="ps-board-caption">
-                            <span :style="{ color: teamColorOf(boardOwner) }">{{ possessive(teamNameOf(boardOwner)) }} waters</span>
-                            <span v-if="aiming" class="ps-board-hint">{{ info(aiming.item).aimHint }}</span>
-                            <button type="button" class="ps-btn ghost small" @click="closeBoard">Close</button>
+                        <!-- What you're doing, with the item it's for; the footer under the board follows the pointer. -->
+                        <div class="ps-board-banner">
+                            <span v-if="aiming" class="ps-board-icon"><ItemIcon :src="info(aiming.item).icon" alt="" /></span>
+                            <span class="ps-board-head">
+                                <span class="ps-board-title">
+                                    <template v-if="aiming">{{ info(aiming.item).name }} <span class="ps-board-on">on</span>{{ " " }}</template>
+                                    <span :style="{ color: teamColorOf(boardOwner) }">{{ possessive(teamNameOf(boardOwner)) }} waters</span>
+                                </span>
+                                <span v-if="aiming" class="ps-board-hint">{{ info(aiming.item).aimHint }}</span>
+                            </span>
+                            <button type="button" class="ps-board-close" aria-label="Close" @click="closeBoard">✕</button>
                         </div>
                         <BattleshipBoard :owner-id="boardOwner" :teams="teams" :shape="rules.board" :shots="shots"
                             :fleet="fleets.find((f) => f.teamId === boardOwner)?.ships ?? []"
                             :own-ships="boardOwner === me?.team ? me.ships : null" :shields="shieldsOf(boardOwner)"
                             :sonars="sonarsInto(boardOwner)" :decoys="boardOwner === me?.team ? me.decoys : null"
-                            :hidden-shot-keys="inFlightKeys" :aim="boardAim" @aim="pickTarget" />
+                            :hidden-shot-keys="inFlightKeys" :aim="boardAim" @aim="pickTarget" @aim-hover="aimHover = $event" />
+                        <div v-if="aiming" class="ps-board-foot" :class="{ bad: aimNote?.problem }" aria-live="polite">
+                            <template v-if="aimNote">
+                                <span>Aiming at <b>{{ aimNote.coord }}</b><template v-if="aimNote.span"> · {{ aimNote.span }}</template></span>
+                                <span class="ps-board-foot-act">{{ aimNote.problem ?? 'Click to confirm' }}</span>
+                            </template>
+                            <span v-else>Point at the board to aim</span>
+                        </div>
                     </div>
 
                     <div v-else class="ps-earn">
-                        <h3>Where gold comes from</h3>
-                        <ul>
-                            <li v-if="shop!.startingGold">Every team starts with {{ shop!.startingGold }} gold.</li>
-                            <li v-if="shop!.salvage.miss.chance">
-                                A miss has a {{ pct(shop!.salvage.miss.chance) }} chance to turn up {{ range(shop!.salvage.miss) }} gold.
-                            </li>
-                            <li v-if="shop!.salvage.hit.chance">
-                                A hit has a {{ pct(shop!.salvage.hit.chance) }} chance to loot {{ range(shop!.salvage.hit) }} gold.
-                            </li>
-                            <li v-if="payouts.length">
-                                Losing a ship pays out what the crew could carry:
-                                <span v-for="(p, i) in payouts" :key="p.name">{{ i ? ', ' : ' ' }}{{ p.name }} {{ p.gold }}</span>.
-                            </li>
-                        </ul>
+                        <h3 class="ps-earn-title"><ItemIcon :src="GOLD_ICON" alt="" />Where gold comes from</h3>
+                        <!-- The three ways in, as big numbers; then what each lost ship pays, as bars. -->
+                        <div class="ps-earn-tiles">
+                            <div v-if="shop!.startingGold" class="ps-earn-tile start">
+                                <span class="ps-earn-key">Start</span>
+                                <span class="ps-earn-big">{{ shop!.startingGold }}</span>
+                                <span class="ps-earn-sub">every team</span>
+                            </div>
+                            <div v-if="shop!.salvage.miss.chance" class="ps-earn-tile miss">
+                                <span class="ps-earn-key">Miss</span>
+                                <span class="ps-earn-big">{{ range(shop!.salvage.miss) }}</span>
+                                <span class="ps-earn-sub">{{ pct(shop!.salvage.miss.chance) }} chance</span>
+                            </div>
+                            <div v-if="shop!.salvage.hit.chance" class="ps-earn-tile hit">
+                                <span class="ps-earn-key">Hit</span>
+                                <span class="ps-earn-big">{{ range(shop!.salvage.hit) }}</span>
+                                <span class="ps-earn-sub">{{ pct(shop!.salvage.hit.chance) }} chance</span>
+                            </div>
+                        </div>
+                        <template v-if="payouts.length">
+                            <h4 class="ps-earn-subhead">Losing a ship pays</h4>
+                            <ul class="ps-earn-bars">
+                                <li v-for="p in payouts" :key="p.name" class="ps-earn-bar">
+                                    <span class="ps-earn-ship">{{ p.name }}</span>
+                                    <span class="ps-earn-track"><span :style="{ width: (p.gold / payouts[0]!.gold) * 100 + '%' }" /></span>
+                                    <span class="ps-earn-gold">{{ p.gold }}</span>
+                                </li>
+                            </ul>
+                        </template>
                         <p class="ps-earn-note">Nothing restocks: what a team buys is gone for the rest of the game.</p>
                     </div>
 
                     <div class="ps-ledger">
                         <h3>Harbour gossip</h3>
-                        <p v-if="!ledger.length" class="ps-ledger-empty">Nothing’s changed hands yet.</p>
-                        <ol v-else>
-                            <li v-for="(line, i) in ledger" :key="i" class="ps-ledger-line">
-                                <span class="ps-ledger-time">{{ timeOf(line.at) }}</span>
-                                <span class="ps-ledger-text">
-                                    <strong :style="{ color: teamColorOf(line.team) }">{{ teamNameOf(line.team) }}</strong>
-                                    {{ line.text }}
-                                </span>
-                                <span v-if="line.delta" class="ps-ledger-gold" :class="line.delta > 0 ? 'in' : 'out'">
-                                    {{ line.delta > 0 ? '+' : '' }}{{ line.delta }}
-                                </span>
-                            </li>
-                        </ol>
+                        <HarbourGossip />
                     </div>
                 </aside>
             </div>
@@ -163,18 +184,21 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Find, ShopItem } from '@/api/types'
 import BattleshipBoard from '@/components/BattleshipBoard.vue'
+import HarbourGossip from '@/components/HarbourGossip.vue'
 import ItemIcon from '@/components/ItemIcon.vue'
 import { useGameData } from '@/composables/useGameData'
 import { useSession } from '@/composables/useSession'
+import { mineFirst } from '@/utils/mineFirst'
 import { useTeamTasks } from '@/composables/useTeamTasks'
 import { opponentOf, shotsOf } from '@/utils/gameModel'
 import {
+    GOLD_ICON,
+    aimSpan,
     ITEM_INFO,
     aimProblem,
     barrageCells,
     buyProblem,
     footprint,
-    goldDelta,
     ledgerText,
     sonarsBy,
     whiteoutChoices,
@@ -207,7 +231,7 @@ function teamColorOf(id: number) {
 }
 
 const purses = computed(() =>
-    (state.value?.teams ?? []).map((t) => ({
+    mineFirst(state.value?.teams ?? [], me.value?.team, (t) => t.id).map((t) => ({
         id: t.id,
         name: t.name,
         color: teamColorOf(t.id),
@@ -324,6 +348,16 @@ const boardAim = computed<BoardAim | null>(() => {
     }
 })
 
+// The cell under the pointer while aiming, and what aiming there would cover.
+const aimHover = ref<string | null>(null)
+watch(aiming, () => (aimHover.value = null))
+const aimNote = computed(() => {
+    const coord = aimHover.value
+    const aim = boardAim.value
+    if (!coord || !aim) return null
+    return { coord, span: aimSpan(aim.footprint(coord)), problem: aim.problem(coord) }
+})
+
 // ── Buying ──
 
 const confirming = ref<{ item: ShopItem; target: string | null; category?: string | null } | null>(null)
@@ -413,12 +447,6 @@ const ledgerNames = {
     team: teamNameOf,
     ship: (teamId: number, key: string) => shipDisplayName(fleets.value, teamId, key),
 }
-
-const ledger = computed(() =>
-    [...(state.value?.ledger ?? [])]
-        .reverse()
-        .map((e) => ({ team: e.team, at: e.at, text: ledgerText(e, ledgerNames), delta: goldDelta(e) })),
-)
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
 

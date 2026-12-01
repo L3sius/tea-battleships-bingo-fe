@@ -920,7 +920,8 @@
 
 /* "2 ship cells" on a dark pill in the middle tile, so the number says what it counts. */
 .sonar-disc-count {
-    padding: 0.45em 0.8em 0.3em;
+    /* Josefin's capitals and digits sit high in their line: more padding on top than below. */
+    padding: 0.6em 0.8em 0.15em;
     border-radius: 999px;
     background: rgba(6, 18, 32, 0.92);
     border: 1.5px solid rgb(var(--sonar));
@@ -943,13 +944,13 @@
     align-items: center;
     justify-content: center;
     font-size: calc(var(--cell) * 0.42);
-    opacity: 0.85;
     pointer-events: none;
 }
 
+/* Sized like a one-cell ship's art, so the buoy reads as a (fake) ship. */
 .decoy-marker img {
-    max-width: calc(var(--cell) * 0.55);
-    max-height: calc(var(--cell) * 0.55);
+    max-width: calc(100% - 10px);
+    max-height: calc(100% - 10px);
 }
 
 /* A revealed decoy: the "hit" turns out to be a holed buoy. */

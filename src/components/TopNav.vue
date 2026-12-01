@@ -25,10 +25,9 @@
         </nav>
 
         <div class="top-nav-aside">
-            <TeamLogin />
             <DinkSetupModal />
-            <AutoSwitchToggle />
-            <SoundControl />
+            <span class="top-nav-aside-sep" aria-hidden="true" />
+            <TeamMenu />
         </div>
     </header>
 </template>
@@ -36,10 +35,8 @@
 <script setup lang="ts">
 import '@/assets/topNav.css'
 import { RouterLink } from 'vue-router'
-import SoundControl from '@/components/SoundControl.vue'
 import DinkSetupModal from '@/components/DinkSetupModal.vue'
-import TeamLogin from '@/components/TeamLogin.vue'
-import AutoSwitchToggle from '@/components/AutoSwitchToggle.vue'
+import TeamMenu from '@/components/TeamMenu.vue'
 
 /** `tasksCompleted` is null when there's no count the viewer may see. */
 defineProps<{ tasksCompleted: { count: number; label: string } | null; attacksMade: number }>()
