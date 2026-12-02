@@ -32,6 +32,13 @@
     gap: 12px;
 }
 
+/* Between the quiet Dink link and the team button. */
+.top-nav-aside-sep {
+    width: 1px;
+    height: 26px;
+    background: var(--color-border);
+}
+
 /* Rime crust on the bar's bottom edge: fine frost grains and a faint icy glow
    inside the bar (::before), and a jagged frost fringe hanging below it (::after).
    Both tiles are 300px wide and seamless; regenerate them together if they change. */
@@ -174,16 +181,6 @@
     .top-nav-aside {
         gap: 8px;
     }
-
-    .top-nav-aside .auto-switch,
-    .top-nav-aside .dink-setup-trigger,
-    .top-nav-aside .team-login-btn {
-        letter-spacing: 0.06em;
-    }
-
-    .top-nav-aside .sound-slider {
-        width: 52px;
-    }
 }
 
 /* Once the page stacks (homeView.css), the nav row is too tight for the links
@@ -219,44 +216,23 @@
         display: none;
     }
 
-    /* The controls were ~160px wider than a phone and scrolled the whole page
-       sideways. Two-word labels stack like the title does, and everything tightens.
-       If a very narrow phone still can't fit them, they wrap to a second row. */
+    /* Phones: the Dink link keeps only its plug icon, the team button only its disc. */
     .top-nav-aside {
-        flex-wrap: wrap;
         gap: 6px;
-        padding: 6px 0;
     }
 
-    .top-nav-aside .team-login-btn,
+    .top-nav-aside .dink-setup-trigger-label {
+        display: none;
+    }
+
     .top-nav-aside .dink-setup-trigger {
-        white-space: normal;
-        width: min-content;
-        padding: 5px 8px;
-        font-size: 11px;
-        line-height: 1.15;
-        letter-spacing: 0.06em;
-        text-align: center;
+        padding: 8px;
     }
 
-    .top-nav-aside .team-login {
-        gap: 6px;
-    }
-
-    .top-nav-aside .team-login-name {
-        font-size: 13px;
-        max-width: 64px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .top-nav-aside .auto-switch {
-        padding: 6px;
-    }
-
-    .top-nav-aside .sound-btn {
-        width: 28px;
+    .top-nav-aside .dink-setup-trigger svg {
+        width: 18px;
+        height: 18px;
+        margin-top: 0;
     }
 }
 
@@ -272,19 +248,5 @@
 
     .top-nav-aside {
         gap: 4px;
-    }
-
-    .top-nav-aside .team-login-btn,
-    .top-nav-aside .dink-setup-trigger {
-        padding: 4px 6px;
-        letter-spacing: 0.04em;
-    }
-
-    .top-nav-aside .auto-switch {
-        padding: 5px 4px;
-    }
-
-    .top-nav-aside .sound-btn {
-        width: 24px;
     }
 }

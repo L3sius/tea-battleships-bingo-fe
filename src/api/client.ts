@@ -1,5 +1,6 @@
 import type {
     ActivityItem,
+    Observation,
     CrewView,
     AdminAction,
     AdminActionResult,
@@ -58,11 +59,12 @@ export const getMe = (code: string) => request<MeResponse>('GET', '/team/me', te
 /** A team's whole task list with progress. Public. */
 export const getTeamTasks = (teamId: number) => request<TaskView[]>('GET', `/teams/${teamId}/tasks`)
 
-/** Every team's Dink activity, newest first; `team` narrows it to one, `counted` to what moved a task. */
-export function getFeed(filter: { team?: number | null; counted?: boolean; limit?: number } = {}) {
+/** Every team's Dink activity, newest first; `team` narrows it to one, `counted` to what moved a task, `kind` to one kind (say 'pet'). */
+export function getFeed(filter: { team?: number | null; counted?: boolean; kind?: Observation['kind']; limit?: number } = {}) {
     const q = new URLSearchParams()
     if (filter.team !== undefined && filter.team !== null) q.set('team', String(filter.team))
     if (filter.counted) q.set('counted', 'true')
+    if (filter.kind) q.set('kind', filter.kind)
     q.set('limit', String(filter.limit ?? 200))
     return request<ActivityItem[]>('GET', `/feed?${q}`)
 }

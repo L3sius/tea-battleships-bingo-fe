@@ -45,6 +45,8 @@
     border-radius: var(--radius-lg);
     background: var(--color-bg-alt);
     overflow: hidden;
+    /* The list is a flex column: without this a long, wrapping name gets squashed and clipped. */
+    flex-shrink: 0;
 }
 
 /* Progress: frost creeping across the row from the left, with a bright edge
@@ -143,6 +145,10 @@
 
 .task-row-count {
     flex-shrink: 0;
+    /* Centred on the whole row, however many lines the name wraps to
+       (the 2px makes up for Josefin's digits sitting high in their line). */
+    align-self: center;
+    padding-top: 2px;
     font-family: var(--font-mono);
     font-size: 12px;
     color: var(--color-fg-dim);
@@ -274,7 +280,8 @@
     position: absolute;
     right: -6px;
     bottom: -4px;
-    padding: 1px 6px;
+    /* Josefin's capitals and digits sit high in their line: more padding on top than below. */
+    padding: 2.5px 6px 0;
     border: 1px solid rgba(var(--color-primary-rgb), 0.45);
     border-radius: 999px;
     background: #090f1a;
@@ -425,7 +432,8 @@ ol.task-card-riddles {
 }
 
 .task-card-or span {
-    padding: 1px 9px;
+    /* Josefin's capitals and digits sit high in their line: more padding on top than below. */
+    padding: 2.5px 9px 0;
     border: 1px solid var(--color-border);
     border-radius: 999px;
     font-family: var(--font-menu);
@@ -475,6 +483,9 @@ ol.task-card-riddles {
 
 .task-card-part:not(.compound) .task-card-part-count {
     margin-left: -2px;
+    /* Josefin's digits sit high in their line: line them up with the name. */
+    position: relative;
+    top: 1.5px;
 }
 
 .task-card-part.compound {

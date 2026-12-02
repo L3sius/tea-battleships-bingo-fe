@@ -62,6 +62,8 @@
             </div>
         </Transition>
 
+        <GossipChat />
+
         <div v-if="isDev" class="dev-attack-toggle">
             <span class="dev-attack-label">DEV: Attack Style</span>
             <button v-for="opt in attackStyleOptions" :key="opt ?? 'random'" type="button"
@@ -81,6 +83,7 @@ import LiveFeed from '@/components/LiveFeed.vue'
 import BattleshipBoard from '@/components/BattleshipBoard.vue'
 import TeamShipStatus from '@/components/TeamShipStatus.vue'
 import Legend from '@/components/Legend.vue'
+import GossipChat from '@/components/GossipChat.vue'
 import { useGameData, type ShotFiredSignal } from '@/composables/useGameData'
 import { opponentOf, type Shot } from '@/utils/gameModel'
 import { sonarsBy } from '@/utils/portSarim'

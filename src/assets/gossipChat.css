@@ -1,0 +1,119 @@
+/* The board page's chat corner (GossipChat.vue): a frosty round button bottom right
+   and, above it, a small window with Harbour gossip. */
+.gossip-chat {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 140;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+/* Above the phone tab bar (mobileNav.css). */
+@media (max-width: 1180px) {
+    .gossip-chat {
+        right: 14px;
+        bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+.gossip-chat-fab {
+    position: relative;
+    width: 54px;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(242, 249, 253, 0.9);
+    border-radius: 50%;
+    /* Pale ice, like the Port Sarim buy buttons. */
+    background: linear-gradient(145deg, #e8f4fb 0%, #b9d6ea 55%, #8fb6d2 100%);
+    color: #0b1c2b;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 14px rgba(205, 238, 255, 0.25);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.gossip-chat-fab:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 18px rgba(205, 238, 255, 0.45);
+}
+
+.gossip-chat-fab:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+}
+
+.gossip-chat-fab svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* New lines since you last looked. */
+.gossip-chat-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 22px;
+    height: 22px;
+    /* Josefin's digits sit high in their line. */
+    padding: 3px 6px 0;
+    border: 2px solid var(--color-bg-deep);
+    border-radius: 999px;
+    background: var(--color-gold);
+    color: #0b1c2b;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 12px;
+    line-height: 15px;
+    text-align: center;
+}
+
+.gossip-chat-window {
+    --gossip-max-height: min(460px, calc(100vh - 220px));
+    box-sizing: border-box;
+    width: min(380px, calc(100vw - 28px));
+    padding: 14px 16px 16px;
+    border: 1px solid #2a4a66;
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-alt);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+
+.gossip-chat-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.gossip-chat-head h3 {
+    flex: 1;
+    margin: 0;
+    /* Josefin's capitals sit high in their line. */
+    padding-top: 3px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-primary);
+}
+
+.gossip-chat-link {
+    font-size: 12px;
+    color: var(--color-muted);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.gossip-chat-link:hover {
+    color: var(--color-fg);
+}

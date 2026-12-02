@@ -40,7 +40,7 @@ export const ITEM_INFO: Record<ShopItemKey, ItemInfo> = {
     },
     decoy: {
         name: 'Decoy Buoy',
-        icon: wikiImageUrl('Barrel'),
+        icon: '/images/ships/decoy-buoy.webp',
         blurb: (i) =>
             `A fake one-cell ship in your waters. A hit on it looks real to everyone until ${i.hours}h later, or until no ship could fit there. Only your team knows where it is.`,
         aimHint: 'Pick open water for the buoy',
@@ -81,7 +81,7 @@ export const ITEM_INFO: Record<ShopItemKey, ItemInfo> = {
     },
     lifeboat: {
         name: 'Lifeboat',
-        icon: wikiImageUrl('Rope'),
+        icon: '/images/ships/lifeboat-1.webp',
         blurb: (i) =>
             `When your next ship sinks, its crew escape in a one-cell lifeboat to a random open cell within ${i.size} of the wreck. The enemy has to sink it too. Nobody but you knows where it went.`,
     },
@@ -233,6 +233,19 @@ export function sonarBox(cells: { row: number; col: number }[]): { row: number; 
     const row = Math.min(...rows)
     const col = Math.min(...cols)
     return { row, col, rows: Math.max(...rows) - row + 1, cols: Math.max(...cols) - col + 1 }
+}
+
+/**
+ * What an aim covers, for the aiming panel's footer: "3×3 patch D5–F7" for a full
+ * rectangle, "5 cells" for a scattered one (a barrage), null for a single cell.
+ */
+export function aimSpan(cells: string[]): string | null {
+    if (cells.length < 2) return null
+    const box = sonarBox(cells.map(parseCoord))!
+    if (box.rows * box.cols !== cells.length) return `${cells.length} cells`
+    const from = formatCoord(box.row, box.col)
+    const to = formatCoord(box.row + box.rows - 1, box.col + box.cols - 1)
+    return `${box.cols}×${box.rows} patch ${from}–${to}`
 }
 
 // ── The ledger ──

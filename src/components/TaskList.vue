@@ -2,7 +2,7 @@
     <div class="task-list" @scroll="hide">
         <!-- One card per team: full name (it can run to three words), and how far along it is. -->
         <div v-if="teams.length" class="task-team-cards" role="group" aria-label="Whose tasks to show">
-            <button v-for="t in teams" :key="t.id" type="button" class="task-team-card"
+            <button v-for="t in mineFirst(teams, me?.team, (x) => x.id)" :key="t.id" type="button" class="task-team-card"
                 :aria-pressed="viewedTeam === t.id" :style="{ '--chip-color': teamColor(teams, t.id) }"
                 @click="pickedTeam = t.id">
                 <span class="task-team-name">
@@ -139,7 +139,7 @@
                                 <span class="task-card-part-name">{{ p.name }}</span>
                                 <!-- What the part takes; hover (or tap) an icon for its name. -->
                                 <span v-if="partItems(p).length" class="task-card-part-items">
-                                    <span v-for="item in partItems(p)" :key="item" class="task-card-part-item" :title="item"
+                                    <span v-for="item in partItems(p)" :key="item" class="task-card-part-item" :aria-label="item"
                                         :class="{ picked: pickedItem === p.name + '|' + item }"
                                         @pointerenter="pickItem($event, p.name, item)" @pointerleave="dropItem"
                                         @pointerup="pickItem($event, p.name, item)">
@@ -173,6 +173,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import type { TaskPart, TaskView } from '@/api/types'
 import { useGameData } from '@/composables/useGameData'
 import { useSession } from '@/composables/useSession'
+import { mineFirst } from '@/utils/mineFirst'
 import { useTeamTasks } from '@/composables/useTeamTasks'
 import { teamColor } from '@/utils/teamColors'
 import { partIcon, partItems, wikiImageUrl } from '@/utils/itemImage'

@@ -12,88 +12,151 @@
         <CrewBoard v-if="tab === 'crew'" />
 
         <template v-else>
-            <div class="stats-summary">
-                <div v-for="stat in summaryStats" :key="stat.label" class="stats-summary-card">
-                    <span class="stats-summary-value">{{ stat.value }}</span>
-                    <span class="stats-summary-label">{{ stat.label }}</span>
+            <!-- The game's numbers at a glance. -->
+            <dl class="stats-facts">
+                <div v-for="stat in summaryStats" :key="stat.label" class="stats-fact">
+                    <dt>{{ stat.label }}</dt>
+                    <dd>{{ stat.value }}</dd>
                 </div>
-            </div>
+            </dl>
 
+            <!-- Tasks an admin ticked off by hand (Dink missed them): a small stamped note under the numbers. -->
             <p v-if="handFixed > 0" class="stats-hand-fixed">
-                <strong>{{ handFixed }}</strong> {{ handFixed === 1 ? 'task' : 'tasks' }} had to be completed by hand
-                by an admin.
+                <span class="stats-hand-fixed-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z" /></svg>
+                </span>
+                <span><strong>{{ handFixed }}</strong> {{ handFixed === 1 ? 'task was' : 'tasks were' }} ticked off by hand by an admin</span>
             </p>
 
-            <h2 class="stats-subtitle">By Team</h2>
-            <div class="stats-team-table">
-                <div class="stats-team-row stats-team-row-head">
-                    <span>Team</span>
-                    <span>Tasks Done</span>
-                    <span>Shots Fired</span>
-                    <span>Hits</span>
-                    <span>Misses</span>
-                    <span>Ships Afloat</span>
-                </div>
-                <div v-for="row in teamRows" :key="row.teamId" class="stats-team-row">
-                    <span class="stats-team-name" :style="{ color: row.color }">
-                        {{ row.name }} <span class="stats-team-count">({{ row.memberCount }})</span>
+            <!-- Pet Bingo: every pet of the event sits in the snow till the end. Hover one for its story. -->
+            <section class="stats-section">
+                <h2 class="stats-subtitle">Pet Bingo <span class="stats-subtitle-count">{{ pets.length }}</span></h2>
+                <div class="stats-shelf" :class="{ empty: !pets.length }">
+                    <!-- A snow drift along the bottom, like the page's own, with no falling snow. -->
+                    <span class="stats-shelf-snow" aria-hidden="true">
+                        <svg viewBox="0 0 1440 60" preserveAspectRatio="none">
+                            <defs>
+                                <linearGradient id="pet-drift" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0" stop-color="#f4fbff" />
+                                    <stop offset="0.55" stop-color="#cfe6f5" />
+                                    <stop offset="1" stop-color="#9fc3dc" />
+                                </linearGradient>
+                            </defs>
+                            <path class="back" d="M0 34C60 22 120 20 190 28S330 16 420 22 560 30 640 20 800 12 880 24 1030 30 1110 18 1260 14 1330 24 1410 28 1440 26V60H0Z" />
+                            <path fill="url(#pet-drift)" d="M0 44C50 36 100 30 150 38S250 50 320 40 450 28 530 36 640 48 720 42 860 30 940 38 1060 50 1140 42 1260 30 1340 38 1420 46 1440 44V60H0Z" />
+                            <path class="rim" d="M0 44C50 36 100 30 150 38S250 50 320 40 450 28 530 36 640 48 720 42 860 30 940 38 1060 50 1140 42 1260 30 1340 38 1420 46 1440 44" />
+                        </svg>
                     </span>
-                    <span>{{ row.tasksCompleted }}</span>
-                    <span>{{ row.shotsFired }}</span>
-                    <span>{{ row.hits }}</span>
-                    <span>{{ row.misses }}</span>
-                    <span>{{ row.shipsAfloat }} / {{ row.shipsTotal }}</span>
-                </div>
-            </div>
-
-            <h2 class="stats-subtitle">Team Rosters</h2>
-            <p class="stats-hint">Find your name to see which fleet you're sailing with.</p>
-            <div class="stats-rosters">
-                <div v-for="t in teams" :key="t.id" class="stats-roster">
-                    <div class="stats-roster-head" :style="{ '--team-color': teamColor(teams, t.id) }">
-                        <span class="stats-roster-dot" />
-                        {{ t.name }} <span class="stats-team-count">({{ t.members.length }})</span>
-                    </div>
-                    <ul v-if="t.members.length" class="stats-roster-players">
-                        <li v-for="m in t.members" :key="m">{{ m }}</li>
+                    <p v-if="!pets.length" class="stats-shelf-empty">No pets yet. The first one to drop takes pride of place here.</p>
+                    <ul v-else class="stats-pets">
+                        <li v-for="p in pets" :key="p.id" class="stats-pet" tabindex="0"
+                            :style="{ '--team': teamColor(teams, p.team) }" :aria-label="petLabel(p)"
+                            :data-align="cardAlign[p.id]" @pointerenter="alignCard($event, p.id)" @focus="alignCard($event, p.id)">
+                            <span class="stats-pet-art">
+                                <ItemIcon v-if="!missingArt.has(p.id)" :src="wikiImageUrl(p.name)" alt="" @missing="noArt(p.id)" />
+                                <span v-else class="stats-pet-paw" aria-hidden="true">🐾</span>
+                            </span>
+                            <span class="stats-pet-card" role="tooltip">
+                                <b>{{ p.name }}</b>
+                                <!-- The player in their team's colour says the team too. -->
+                                <span class="stats-pet-who">{{ p.player }}<template v-if="p.alt"> (on {{ p.alt }})</template></span>
+                                <time :datetime="p.at">{{ whenFormat.format(new Date(p.at)) }}</time>
+                            </span>
+                        </li>
                     </ul>
-                    <p v-else class="stats-roster-empty">No players registered.</p>
                 </div>
-            </div>
+            </section>
 
-            <h2 class="stats-subtitle">Players</h2>
-            <p v-if="!playerStats.some((p) => p.tasks.length)" class="stats-hint">No player-credited completions.</p>
-            <div v-else class="stats-team-table">
-                <div class="stats-player-row stats-player-row-head">
-                    <span>Player</span>
-                    <span>Team</span>
-                    <span>Tasks</span>
-                    <span>Completed</span>
+            <!-- One card per team: its numbers side by side, your own team first. -->
+            <section class="stats-section">
+                <h2 class="stats-subtitle">By team</h2>
+                <div class="stats-teams">
+                    <article v-for="row in teamRows" :key="row.teamId" class="stats-team" :style="{ '--team': row.color }">
+                        <header class="stats-team-head">
+                            <span class="stats-team-name">{{ row.name }}</span>
+                            <span v-if="row.teamId === me?.team" class="stats-you">You</span>
+                            <span class="stats-team-crew">{{ row.memberCount }} {{ row.memberCount === 1 ? 'sailor' : 'sailors' }}</span>
+                        </header>
+                        <dl class="stats-team-nums">
+                            <div><dt>Tasks done</dt><dd>{{ row.tasksCompleted }}</dd></div>
+                            <div><dt>Shots</dt><dd>{{ row.shotsFired }}</dd></div>
+                            <div><dt>Hits</dt><dd class="hit">{{ row.hits }}</dd></div>
+                            <div><dt>Misses</dt><dd>{{ row.misses }}</dd></div>
+                            <div><dt>Accuracy</dt><dd>{{ row.accuracy }}</dd></div>
+                        </dl>
+                        <div class="stats-team-fleet">
+                            <span class="stats-team-fleet-label">Fleet</span>
+                            <span class="stats-team-pips" aria-hidden="true">
+                                <i v-for="n in row.shipsTotal" :key="n" :class="{ sunk: n > row.shipsAfloat }" />
+                            </span>
+                            <span class="stats-team-fleet-count">{{ row.shipsAfloat }} / {{ row.shipsTotal }} afloat</span>
+                        </div>
+                    </article>
                 </div>
-                <div v-for="p in playerStats" :key="p.teamName + p.name" class="stats-player-row">
-                    <span class="stats-team-name">{{ p.name }}</span>
-                    <span :style="{ color: p.color }">{{ p.teamName }}</span>
-                    <span>{{ p.tasks.length }}</span>
-                    <span class="stats-player-tiles">
-                        <span v-for="name in p.tasks" :key="name" class="stats-coord-chip">{{ name }}</span>
-                        <template v-if="!p.tasks.length">—</template>
-                    </span>
+            </section>
+
+            <!-- Who finished the most tasks. -->
+            <section class="stats-section">
+                <h2 class="stats-subtitle">Top players</h2>
+                <p v-if="!playerStats.some((p) => p.tasks.length)" class="stats-hint">No player-credited completions yet.</p>
+                <ol v-else class="stats-leaders">
+                    <li v-for="(p, i) in playerStats.filter((x) => x.tasks.length)" :key="p.teamName + p.name"
+                        class="stats-leader" :class="medal(i)" :style="{ '--team': p.color }">
+                        <span class="stats-rank">{{ i + 1 }}</span>
+                        <span class="stats-leader-who">
+                            <b>{{ p.name }}</b>
+                            <span class="stats-leader-team">{{ p.teamName }}</span>
+                        </span>
+                        <span class="stats-leader-tasks">
+                            <span v-for="name in p.tasks.slice(0, 3)" :key="name" class="stats-chip">{{ name }}</span>
+                            <span v-if="p.tasks.length > 3" class="stats-chip more" :title="p.tasks.slice(3).join(', ')">
+                                +{{ p.tasks.length - 3 }} more
+                            </span>
+                        </span>
+                        <span class="stats-leader-count"><b>{{ p.tasks.length }}</b>{{ p.tasks.length === 1 ? 'task' : 'tasks' }}</span>
+                    </li>
+                </ol>
+            </section>
+
+            <section class="stats-section">
+                <h2 class="stats-subtitle">Team rosters</h2>
+                <p class="stats-hint">Find your name to see which fleet you're sailing with.</p>
+                <div class="stats-rosters">
+                    <div v-for="t in mineFirst(teams, me?.team, (x) => x.id)" :key="t.id" class="stats-roster"
+                        :style="{ '--team': teamColor(teams, t.id) }">
+                        <div class="stats-roster-head">
+                            <span class="stats-roster-dot" />
+                            {{ t.name }} <span class="stats-roster-count">{{ t.members.length }}</span>
+                        </div>
+                        <ul v-if="t.members.length" class="stats-roster-players">
+                            <li v-for="m in t.members" :key="m">{{ m }}</li>
+                        </ul>
+                        <p v-else class="stats-roster-empty">No players registered.</p>
+                    </div>
                 </div>
-            </div>
+            </section>
         </template>
     </div>
 </template>
 
 <script setup lang="ts">
 import '@/assets/statisticsView.css'
-import { computed, ref } from 'vue'
-import { useGameData } from '@/composables/useGameData'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import * as api from '@/api/client'
+import type { ActivityItem } from '@/api/types'
 import CrewBoard from '@/components/CrewBoard.vue'
-import { teamColor } from '@/utils/teamColors'
+import ItemIcon from '@/components/ItemIcon.vue'
+import { useGameData } from '@/composables/useGameData'
+import { useSession } from '@/composables/useSession'
 import { isHit } from '@/utils/gameModel'
+import { wikiImageUrl } from '@/utils/itemImage'
+import { mineFirst } from '@/utils/mineFirst'
+import { petShelf, type ShelfPet } from '@/utils/pets'
+import { teamColor } from '@/utils/teamColors'
 
 // Masked versions, so a shot's result doesn't show here before its countdown ends.
 const { state, teams, visibleFleets: fleets, visibleShots: shots } = useGameData()
+const { me } = useSession()
 
 // Overview: the game's numbers. Crew: who's playing right now and on what.
 const TABS = [
@@ -106,20 +169,65 @@ const completed = computed(() =>
     (state.value?.teams ?? []).flatMap((t) => t.completedTasks.map((c) => ({ teamId: t.id, ...c }))),
 )
 
+// ── Pets: every one of the game, from the feed filtered to pets (one call, however long the event). ──
+
+const petItems = ref<ActivityItem[]>([])
+async function loadPets() {
+    try {
+        petItems.value = await api.getFeed({ kind: 'pet', limit: 500 })
+    } catch {
+        // Keep the shelf as it was; the next refresh tries again.
+    }
+}
+loadPets()
+// A pet is Dink activity, which the stream doesn't announce: look again now and then, and on any game change.
+const petTimer = setInterval(() => document.visibilityState === 'visible' && loadPets(), 30000)
+onBeforeUnmount(() => clearInterval(petTimer))
+watch(() => state.value?.seq, loadPets)
+
+const pets = computed(() => petShelf(petItems.value))
+const missingArt = ref(new Set<number>())
+function noArt(id: number) {
+    missingArt.value = new Set(missingArt.value).add(id)
+}
+
+const whenFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+// A pet near the screen edge opens its card towards the middle, so it never runs off.
+const cardAlign = ref<Record<number, 'left' | 'right' | undefined>>({})
+function alignCard(e: Event, id: number) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    const mid = r.left + r.width / 2
+    const half = 110
+    cardAlign.value = { ...cardAlign.value, [id]: mid < half + 8 ? 'left' : mid > window.innerWidth - half - 8 ? 'right' : undefined }
+}
+
+function teamName(id: number) {
+    return teams.value.find((t) => t.id === id)?.name ?? 'A team'
+}
+
+function petLabel(p: ShelfPet) {
+    return `${p.name}: ${p.player}${p.alt ? ` (on ${p.alt})` : ''}, ${teamName(p.team)}, ${whenFormat.format(new Date(p.at))}`
+}
+
+// ── Numbers ──
+
 const summaryStats = computed(() => [
-    { label: 'Tasks Completed', value: completed.value.length },
-    { label: 'Attacks Made', value: shots.value.length },
-    { label: 'Total Hits', value: shots.value.filter((s) => isHit(s.result)).length },
-    { label: 'Total Misses', value: shots.value.filter((s) => s.result === 'miss').length },
+    { label: 'Tasks completed', value: completed.value.length },
+    { label: 'Attacks made', value: shots.value.length },
+    { label: 'Hits', value: shots.value.filter((s) => isHit(s.result)).length },
+    { label: 'Misses', value: shots.value.filter((s) => s.result === 'miss').length },
+    { label: 'Pets', value: pets.value.length },
 ])
 
 // Completed with no member credited: an admin completed them by hand.
 const handFixed = computed(() => completed.value.filter((c) => !c.by).length)
 
 const teamRows = computed(() =>
-    teams.value.map((team) => {
+    mineFirst(teams.value, me.value?.team, (t) => t.id).map((team) => {
         const fleet = fleets.value.find((f) => f.teamId === team.id)
         const teamShots = shots.value.filter((s) => s.attackerTeamId === team.id)
+        const hits = teamShots.filter((s) => isHit(s.result)).length
         return {
             teamId: team.id,
             name: team.name,
@@ -127,8 +235,9 @@ const teamRows = computed(() =>
             color: teamColor(teams.value, team.id),
             tasksCompleted: completed.value.filter((c) => c.teamId === team.id).length,
             shotsFired: teamShots.length,
-            hits: teamShots.filter((s) => isHit(s.result)).length,
+            hits,
             misses: teamShots.filter((s) => s.result === 'miss').length,
+            accuracy: teamShots.length ? `${Math.round((hits / teamShots.length) * 100)}%` : '–',
             shipsAfloat: fleet?.ships.filter((s) => !s.sunk).length ?? 0,
             shipsTotal: fleet?.ships.length ?? 0,
         }
@@ -151,4 +260,8 @@ const playerStats = computed(() => {
     )
     return rows.sort((a, b) => b.tasks.length - a.tasks.length || a.name.localeCompare(b.name))
 })
+
+function medal(i: number) {
+    return ['gold', 'silver', 'bronze'][i] ?? ''
+}
 </script>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BoardShape, LedgerEntry, ShopItem, ShopItemKey, TaskView } from '@/api/types'
 import {
+    aimSpan,
     aimProblem,
     barrageCells,
     buyProblem,
@@ -274,5 +275,24 @@ describe('sabotage', () => {
         expect(ledgerText(entry({ item: 'sabotage', count: 10, gold: 50 }), names)).toBe(
             'sabotaged 10 of Blue’s tasks: they need twice as much now',
         )
+    })
+})
+
+describe('aimSpan', () => {
+    it('names a full patch by its corners', () => {
+        expect(aimSpan(['D5', 'E5', 'F5', 'D6', 'E6', 'F6', 'D7', 'E7', 'F7'])).toBe('3×3 patch D5–F7')
+        expect(aimSpan(['A1', 'B1', 'A2', 'B2'])).toBe('2×2 patch A1–B2')
+    })
+
+    it('says a patch cut short by the board edge as it is', () => {
+        expect(aimSpan(['A1', 'B1', 'A2', 'B2', 'A3', 'B3'])).toBe('2×3 patch A1–B3')
+    })
+
+    it('counts a scattered aim instead', () => {
+        expect(aimSpan(['E5', 'E7', 'G6'])).toBe('3 cells')
+    })
+
+    it('says nothing extra for one cell', () => {
+        expect(aimSpan(['E6'])).toBeNull()
     })
 })

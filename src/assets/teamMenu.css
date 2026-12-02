@@ -1,0 +1,331 @@
+/* The nav's team button (TeamMenu.vue): a disc in the team's colour with the name
+   beside it, opening a small menu. Logged out the disc goes grey: a spectator. */
+.team-menu {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.team-menu-trigger {
+    --team: var(--color-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 3px 10px 3px 3px;
+    border: 1px solid #2a4a66;
+    border-radius: 999px;
+    background: rgba(var(--color-primary-rgb), 0.03);
+    color: var(--color-fg);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+}
+
+.team-menu-trigger:hover,
+.team-menu-trigger.open {
+    border-color: rgba(var(--color-primary-rgb), 0.55);
+    background: rgba(var(--color-primary-rgb), 0.07);
+}
+
+.team-menu-trigger:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.team-menu-disc {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    /* The team colour, lit from the top left. */
+    background:
+        radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.4), transparent 55%),
+        radial-gradient(circle at 50% 120%, rgba(0, 0, 0, 0.35), transparent 60%),
+        var(--team);
+    box-shadow: 0 0 0 2px var(--color-bg-deep), 0 0 0 3px color-mix(in srgb, var(--team) 60%, transparent);
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 15px;
+    /* Josefin's capitals sit high in their line. */
+    padding-top: 3px;
+    color: #fff;
+}
+
+.team-menu-trigger.guest .team-menu-disc {
+    padding-top: 0;
+    background: radial-gradient(circle at 35% 30%, #2a4a66, #10253a 70%);
+    box-shadow: 0 0 0 2px var(--color-bg-deep), 0 0 0 3px #2a4a66;
+    color: var(--color-fg-dim);
+}
+
+.team-menu-who {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.15;
+    white-space: nowrap;
+}
+
+.team-menu-who b {
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.team-menu-who span {
+    font-family: var(--font-sans);
+    font-size: 10px;
+    color: var(--color-muted);
+}
+
+.team-menu-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.team-menu-caret {
+    color: var(--color-muted);
+    transition: transform 0.15s;
+}
+
+.team-menu-trigger.open .team-menu-caret {
+    transform: rotate(180deg);
+}
+
+/* One 12px inset for every line of the menu, rows 36px tall, controls flush right. */
+.team-menu-pop {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 10px);
+    /* Over the nav's frost fringe and the page. */
+    z-index: 200;
+    width: 260px;
+    padding: 6px;
+    border: 1px solid #2a4a66;
+    border-radius: var(--radius-lg);
+    background: #0a1b2d;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+}
+
+.team-menu-head {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 10px 12px 8px;
+    font-size: 12px;
+    color: var(--color-fg-dim);
+}
+
+.team-menu-head b {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 17px;
+    line-height: 1;
+    /* Josefin's capitals sit high in their line. */
+    padding-top: 3px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-fg);
+}
+
+.team-menu-field {
+    display: flex;
+    gap: 6px;
+    padding: 2px 12px 8px;
+}
+
+/* Icy, like the Dink popup's copy box. */
+.team-menu-input {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 9px;
+    border: 1px solid rgba(205, 238, 255, 0.4);
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, rgba(205, 238, 255, 0.1), var(--color-bg-deep));
+    color: var(--color-ice);
+    font-family: var(--font-code);
+    font-size: 13px;
+}
+
+.team-menu-input::placeholder {
+    color: var(--color-muted);
+}
+
+.team-menu-input:focus {
+    outline: none;
+    border-color: var(--color-ice);
+    box-shadow: 0 0 10px rgba(205, 238, 255, 0.15);
+}
+
+/* The snow-white button, like the Dink popup's "I've done it!". */
+.team-menu-join {
+    padding: 8px 12px 5px;
+    border: 1px solid #e6f2fa;
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, #f2f9fd, #c9dfee);
+    color: #0b1c2b;
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.team-menu-join:hover:not(:disabled) {
+    box-shadow: 0 0 16px rgba(205, 238, 255, 0.45);
+}
+
+.team-menu-join:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.team-menu-error {
+    margin: 0;
+    padding: 0 12px 8px;
+    font-size: 12px;
+    color: #ffb3b3;
+}
+
+.team-menu-sep {
+    height: 1px;
+    margin: 6px 0;
+    background: var(--color-border);
+}
+
+.team-menu-row {
+    box-sizing: border-box;
+    width: 100%;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--color-fg-dim);
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-align: left;
+    cursor: pointer;
+}
+
+.team-menu-row:hover:not(.static),
+.team-menu-row:focus-visible {
+    background: rgba(var(--color-primary-rgb), 0.06);
+    color: var(--color-fg);
+    outline: none;
+}
+
+.team-menu-row.static {
+    cursor: default;
+}
+
+.team-menu-row.danger {
+    color: #ff8f8f;
+}
+
+.team-menu-row.danger:hover {
+    color: #ffb3b3;
+}
+
+.team-menu-lead {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    /* Josefin's capitals sit high in their line; the icons undo it. */
+    padding-top: 3px;
+}
+
+.team-menu-lead > .team-menu-icon,
+.team-menu-mute {
+    margin-top: -3px;
+}
+
+.team-menu-switch {
+    position: relative;
+    width: 26px;
+    height: 14px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: var(--color-border);
+    transition: background 0.15s;
+}
+
+.team-menu-switch span {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--color-fg);
+    transition: transform 0.15s;
+}
+
+.team-menu-switch.on {
+    background: var(--color-primary);
+}
+
+.team-menu-switch.on span {
+    background: var(--color-bg-deep);
+    transform: translateX(12px);
+}
+
+/* The sound row's icon, which mutes on click. */
+.team-menu-mute {
+    display: flex;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.team-menu-mute:hover {
+    color: var(--color-fg);
+}
+
+.team-menu-mute.muted {
+    color: var(--color-hit);
+}
+
+.team-menu-mute:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+.team-menu-slider {
+    width: 96px;
+    margin: 0;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+}
+
+/* Phones: just the disc and caret; the menu says who you are. */
+@media (max-width: 640px) {
+    .team-menu-who {
+        display: none;
+    }
+
+    .team-menu-trigger {
+        gap: 4px;
+        padding-right: 6px;
+    }
+}
