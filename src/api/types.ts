@@ -256,11 +256,25 @@ export interface TaskView {
     counts: Record<string, number>
     /** Everything that would move the task, dropped yet or not. Empty for open-ended tasks. */
     parts: TaskPart[]
+    /** What each member added, most first. Empty until a Dink drop counts (an admin tick adds nobody). */
+    crew: TaskCredit[]
     completed: boolean
     completedBy: string | null
     completedAt: string | null
     /** The enemy doubled it: `target` and each part's `need` are already doubled, the description isn't. */
     sabotaged: boolean
+}
+
+/**
+ * One member's share of a task. `counts` is keyed by the finest thing each drop
+ * matched: the item, even inside a compound task's part ("Ancient relic", not
+ * "Ancient artefacts"), else the boss, pet or part name, or "value"/"clue" for
+ * open-ended tasks. `total` sums them.
+ */
+export interface TaskCredit {
+    name: string
+    total: number
+    counts: Record<string, number>
 }
 
 export interface TaskPart {

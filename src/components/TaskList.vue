@@ -118,48 +118,50 @@
                     Sabotaged: it needs twice what the description says.
                 </p>
 
-                <template v-if="cardTask.parts.length">
+                <template v-if="cardSecs.length">
                     <p v-if="isAlternatives(cardTask)" class="task-card-sources">Any one of these finishes it.</p>
                     <p v-else-if="anyMix(cardTask)" class="task-card-sources">Any of these count, repeats included.</p>
-                    <!-- No sources: the description names any that aren't obvious. -->
-                    <ul class="task-card-parts">
-                        <!-- One item: a small chip. A part made of several items keeps a full
-                             row, so its item icons and their names have room. -->
-                        <template v-for="(p, i) in cardTask.parts" :key="p.name">
-                        <!-- Alternatives: an "OR" between options, so they don't read as all needed. -->
-                        <li v-if="i > 0 && isAlternatives(cardTask)" class="task-card-or" aria-hidden="true"><span>or</span></li>
-                        <li class="task-card-part"
-                            :class="{ got: partDone(p) || (p.need === null && p.count > 0), compound: partItems(p).length > 0 && !isAlternatives(cardTask),
-                                pill: isAlternatives(cardTask) }">
-                            <span class="task-card-slot">
-                                <TaskIcon v-if="partIcon(p, cardTask)" :key="p.name" :icon="partIcon(p, cardTask)" :name="p.name" />
-                                <span v-else class="task-card-glyph">{{ glyph(p) }}</span>
-                            </span>
-                            <span class="task-card-part-text">
-                                <span class="task-card-part-name">{{ p.name }}</span>
-                                <!-- What the part takes; hover (or tap) an icon for its name. -->
-                                <span v-if="partItems(p).length" class="task-card-part-items">
-                                    <span v-for="item in partItems(p)" :key="item" class="task-card-part-item" :aria-label="item"
-                                        :class="{ picked: pickedItem === p.name + '|' + item }"
-                                        @pointerenter="pickItem($event, p.name, item)" @pointerleave="dropItem"
-                                        @pointerup="pickItem($event, p.name, item)">
-                                        <TaskIcon :icon="wikiImageUrl(item)" :name="item" />
+                    <!-- Every item in sight: picture, name, how many dropped and who got
+                         them. Long lists come in sections (per owner, kind or part). -->
+                    <template v-for="(s, i) in cardSecs" :key="(s.title ?? '') + i">
+                        <div v-if="s.or" class="task-card-or" aria-hidden="true"><span>or</span></div>
+                        <section class="task-card-section" :class="{ done: s.done }">
+                            <h5 v-if="s.title" class="task-card-section-head">
+                                <span class="task-card-section-title">{{ s.title }}</span>
+                                <span v-if="s.tally" class="task-card-section-tally">{{ s.tally }}</span>
+                            </h5>
+                            <ul v-if="s.rows.length" class="task-card-items">
+                                <li v-for="r in s.rows" :key="r.name" class="task-card-item"
+                                    :class="{ got: r.got, wide: r.part?.kind === 'part' || r.part?.kind === 'option' }" :title="r.name">
+                                    <span class="task-card-slot">
+                                        <TaskIcon v-if="rowIcon(r)" :key="r.name" :icon="rowIcon(r)" :name="r.name" />
+                                        <span v-else class="task-card-glyph">{{ r.part ? glyph(r.part) : '◆' }}</span>
                                     </span>
-                                    <!-- The picked item's name, beside the icons: no blank line kept for it. -->
-                                    <span class="task-card-part-item-name">
-                                        {{ pickedItem?.startsWith(p.name + '|') ? pickedItem.slice(p.name.length + 1) : '' }}
+                                    <span class="task-card-item-text">
+                                        <span class="task-card-item-name">{{ r.label }}</span>
+                                        <!-- Who got it: a small pill each, wrapping onto more lines for a big crew. -->
+                                        <span v-if="r.who.length" class="task-card-item-who">
+                                            <span v-for="c in r.who" :key="c.name" class="task-card-credit">{{ c.name }}<b v-if="c.count">{{ c.count }}</b></span>
+                                        </span>
                                     </span>
-                                </span>
-                            </span>
-                            <span v-if="isAlternatives(cardTask) ? optionTally(p) : partTally(p)" class="task-card-part-count">{{
-                                isAlternatives(cardTask) ? optionTally(p) : partTally(p) }}</span>
-                        </li>
-                        </template>
-                    </ul>
+                                    <!-- How many, big on the right, centred down the row. -->
+                                    <span v-if="r.tally" class="task-card-item-count">{{ r.tally }}</span>
+                                </li>
+                            </ul>
+                        </section>
+                    </template>
                 </template>
 
+                <!-- Everyone who helped, most first. -->
+                <div v-if="cardCrew.length" class="task-card-crew">
+                    <span class="task-card-crew-label">Crew</span>
+                    <span v-for="c in cardCrew" :key="c.name" class="task-card-crew-chip">
+                        {{ c.name }}<b v-if="c.total !== null">{{ c.total.toLocaleString() }}</b>
+                    </span>
+                </div>
+
                 <p v-if="cardTask.completed" class="task-card-done">
-                    Completed by <strong>{{ cardTask.completedBy ?? 'an admin' }}</strong>
+                    ✓ Completed by <strong>{{ cardTask.completedBy ?? 'an admin' }}</strong>
                     <template v-if="cardTask.completedAt"> at {{ formatTime(cardTask.completedAt) }}</template>
                 </p>
             </div>
@@ -176,7 +178,8 @@ import { useSession } from '@/composables/useSession'
 import { mineFirst } from '@/utils/mineFirst'
 import { useTeamTasks } from '@/composables/useTeamTasks'
 import { teamColor } from '@/utils/teamColors'
-import { partIcon, partItems, wikiImageUrl } from '@/utils/itemImage'
+import { partIcon, wikiImageUrl } from '@/utils/itemImage'
+import { type CardRow, cardSections, crewLine } from '@/utils/taskCard'
 import { isAlternatives, isCipher, showsBar, taskPercent } from '@/utils/taskProgress'
 import { pins, splitPinned, togglePin } from '@/utils/pinnedTasks'
 import { inCategory, taskCategories } from '@/utils/taskCategories'
@@ -281,36 +284,14 @@ function anyMix(t: TaskView) {
     return t.target > 1 && t.parts.length > 1 && t.parts.every((p) => p.need === null)
 }
 
-function partDone(p: TaskPart) {
-    return p.need !== null && p.count >= p.need
-}
+// The card's body: sections of items, and the crew who helped.
+const cardSecs = computed(() => (cardTask.value ? cardSections(cardTask.value) : []))
+const cardCrew = computed(() => (cardTask.value ? crewLine(cardTask.value) : []))
 
-// Each-of tasks tick a part off once it's in (or count towards its own
-// target); any-mix tasks just say how many of that one have dropped.
-function partTally(p: TaskPart): string | null {
-    if (p.need === null) return p.count > 0 ? `×${p.count}` : null
-    if (p.need > 1) return `${Math.min(p.count, p.need)}/${p.need}`
-    return partDone(p) ? '✓' : null
-}
-
-// An option of an either-or task always shows how far along it is, "0/1"
-// included, so every option ends the same way.
-function optionTally(p: TaskPart): string | null {
-    if (p.need === null) return partTally(p)
-    return partDone(p) ? '✓' : `${Math.min(p.count, p.need)}/${p.need}`
-}
-
-// The item under a compound part whose name is showing: hovered with a mouse,
-// or the last one tapped. As "part|item", so the same item in two parts differs.
-const pickedItem = ref<string | null>(null)
-
-function pickItem(e: PointerEvent, part: string, item: string) {
-    if ((e.type === 'pointerenter') === (e.pointerType === 'mouse')) pickedItem.value = `${part}|${item}`
-}
-
-// A tapped name stays until the next tap; a finger "leaves" as soon as it lifts.
-function dropItem(e: PointerEvent) {
-    if (e.pointerType === 'mouse') pickedItem.value = null
+/** An item's picture by the name shown (a folded variant shows the plain item); other parts bring their own. */
+function rowIcon(r: CardRow) {
+    if (!r.part || r.part.kind === 'item' || r.part.kind === 'pet') return r.part?.icon ?? wikiImageUrl(r.name)
+    return cardTask.value ? partIcon(r.part, cardTask.value) : null
 }
 
 function glyph(p: TaskPart) {
@@ -328,7 +309,7 @@ function formatTime(ts: string) {
 // Information goes on hover; a tap opens it on touch screens, and a second tap
 // (or one anywhere else) closes it.
 
-const CARD_WIDTH = 340
+const CARD_WIDTH = 380
 const GAP = 10
 
 // By id, so the card follows live progress when /team/me refreshes.
@@ -349,7 +330,6 @@ async function show(task: TaskView, row: HTMLElement) {
         left = Math.max(8, Math.min(r.left, vw - CARD_WIDTH - 8))
         top = r.bottom + 6
     }
-    if (card.value?.id !== task.id) pickedItem.value = null
     card.value = { id: task.id, row, style: { left: `${Math.round(left)}px`, top: `${Math.round(top)}px` } }
     // Once it's drawn, nudge it up if it runs off the bottom of the screen.
     await nextTick()

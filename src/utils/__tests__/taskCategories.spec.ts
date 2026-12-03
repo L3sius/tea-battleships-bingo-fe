@@ -14,6 +14,7 @@ const task = (id: string, category: string | null): TaskView => ({
     done: 0,
     counts: {},
     parts: [],
+    crew: [],
     completed: false,
     completedBy: null,
     completedAt: null,
