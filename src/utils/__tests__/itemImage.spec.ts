@@ -53,4 +53,9 @@ describe('wikiImageUrl', () => {
             '/images/items/Coin_pouch_(man_&_woman).png',
         )
     })
+
+    it("finds a mirrored file whatever the name's capitals", () => {
+        // The game reports "Baby mole"; the mirror has it as Baby_Mole.png.
+        expect(localItemImagePath(wikiImageUrl('Baby mole'))).toBe('/images/items/Baby_Mole.png')
+    })
 })
