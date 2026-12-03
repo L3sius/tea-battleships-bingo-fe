@@ -1,0 +1,16 @@
+{
+  "characters": {
+    "solo-h": { "member": "Solo H", "wield": ["Ancient staff"] }
+  },
+  "animations": {
+    "staff-idle": 813,
+    "staff-walk": 1146,
+    "staff-run": 1210,
+    "barrage-cast": 1979,
+    "tea-sip": 3703
+  },
+  "spotanims": {
+    "ice-barrage-travel": 368,
+    "ice-barrage-impact": 369
+  }
+}

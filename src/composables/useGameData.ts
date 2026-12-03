@@ -34,6 +34,8 @@ export interface ShotFiredSignal {
     result: ShotResult
     sunkShipKey: string | null
     animationSeed: number
+    /** When the server recorded it, which picks the pool of attack styles it chooses from. */
+    firedAt: string
 }
 
 const session = useSession()
@@ -136,6 +138,7 @@ function handleEvent(evt: GameEvent, at: string) {
                     result: evt.result,
                     sunkShipKey: evt.ship,
                     animationSeed: evt.seed,
+                    firedAt: at,
                 },
                 at,
             )

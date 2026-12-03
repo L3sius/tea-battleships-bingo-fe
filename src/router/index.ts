@@ -18,6 +18,10 @@ const routes = [
     { path: '/admin', name: 'Admin', component: AdminView },
     // Standalone pop-out feed window — no nav chrome, no board, no sound.
     { path: '/feed', name: 'Feed', component: FeedView, meta: { bare: true } },
+    // Dev only: the OSRS character renderer on its own. Lazy, so three.js stays out of the main bundle.
+    ...(import.meta.env.DEV
+        ? [{ path: '/characters', name: 'CharactersLab', component: () => import('../views/CharactersLabView.vue') }]
+        : []),
 ]
 
 const router = createRouter({

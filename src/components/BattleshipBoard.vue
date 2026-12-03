@@ -73,6 +73,9 @@
                         <MolaniskAttack v-else-if="shot.attackType === 'molanisk'" :target-el="shot.targetEl"
                             :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
+                        <SoloHAttack v-else-if="shot.attackType === 'solo-h'" :target-el="shot.targetEl"
+                            :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
+                            @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
                         <StormStrike v-else :target-el="shot.targetEl" :result="shot.result"
                             :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
@@ -148,6 +151,7 @@ import StormStrike from './StormStrike.vue'
 import SnakeAttack from './SnakeAttack.vue'
 import SeamenAttack from './SeamenAttack.vue'
 import MolaniskAttack from './MolaniskAttack.vue'
+import SoloHAttack from './SoloHAttack.vue'
 
 const props = defineProps<{
     /** Whose waters these are. Shots shown are the ones fired INTO them. */
@@ -604,7 +608,7 @@ watch(
         const key = `${evt.attackerTeamId}:${evt.coord}`
         if (seenShots.has(key)) return
         seenShots.add(key)
-        const attackType = props.forceAttackType ?? attackTypeForSeed(evt.animationSeed)
+        const attackType = props.forceAttackType ?? attackTypeForSeed(evt.animationSeed, evt.firedAt)
         const mine = myPendingShots.delete(evt.coord)
         const targetEl = gridEl.value?.querySelector<HTMLElement>(`[data-coord="${evt.coord}"]`)
         if (targetEl) {
@@ -646,7 +650,7 @@ watch(
             targetEl,
             // A decoy landed as a hit; it plays as it did then.
             result: shot.result === 'decoy' ? 'hit' : shot.result,
-            attackType: props.forceAttackType ?? attackTypeForSeed(shot.animationSeed),
+            attackType: props.forceAttackType ?? attackTypeForSeed(shot.animationSeed, shot.firedAt),
             signal: null,
         })
     },

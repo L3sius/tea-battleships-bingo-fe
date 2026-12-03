@@ -1,0 +1,479 @@
+// Builds the OSRS characters and spell effects the attack animations draw, from the game cache,
+// into public/characters/ for src/characters/ to pose. Only the exported files ship; the cache
+// never leaves the machine that runs this. Re-run after a game update changes a look, or after
+// adding a character, animation or effect to scripts/characters.json.
+//
+// Members are dressed from tea-hub's members.json (the clan's one record of everyone's look), the
+// way the client dresses a player: default body parts (kits), replaced or hidden by worn items. The
+// dressing is ported from tea-hub's tools/members/export.mjs. Effects are spotanims (the game's
+// graphics, like a spell's projectile), with their own skeletons and fading faces.
+//
+// It borrows tea-tweetea-fe's character tools (osrscachereader, patched, and the qodat cache
+// lookup), so both sibling repos must be checked out and tea-tweetea-fe's tools installed
+// (npm install --prefix tools/characters). The cache is OSRS_CACHE or qodat's newest download.
+//
+// Usage: node scripts/export-characters.mjs [--hub <path to tea-hub>] [--tweetea <path to tea-tweetea-fe>]
+//
+//   index.json             { characters, animations, effects }, see src/characters/files.ts
+//   models/<name>.bin      a model (encodeModel); <slug>.<animation>.bin is a character holding
+//                          what that animation puts in their hands (a teacup while drinking)
+//   framemaps/<id>.bin     a skeleton (encodeFramemap)
+//   anims/<id>.bin         an animation (encodeAnimation)
+
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+const repoRoot = path.resolve(here, '..')
+const out = path.join(repoRoot, 'public', 'characters')
+
+function parseArgs(argv) {
+    const args = {
+        hub: path.resolve(repoRoot, '..', 'tea-hub'),
+        tweetea: path.resolve(repoRoot, '..', 'tea-tweetea-fe'),
+    }
+    for (let i = 0; i < argv.length; i++) {
+        if (argv[i] === '--hub' && argv[i + 1]) args.hub = path.resolve(argv[++i])
+        else if (argv[i] === '--tweetea' && argv[i + 1]) args.tweetea = path.resolve(argv[++i])
+    }
+    return args
+}
+
+const args = parseArgs(process.argv.slice(2))
+const tools = path.join(args.tweetea, 'tools', 'characters')
+const load = (file) => import(pathToFileURL(path.join(tools, file)).href)
+const { IndexType, ConfigType } = await load('node_modules/osrscachereader/src/index.js')
+const { default: ItemLoader } = await load('node_modules/osrscachereader/src/cacheReader/loaders/ItemLoader.js')
+const { default: KitLoader } = await load('node_modules/osrscachereader/src/cacheReader/loaders/KitLoader.js')
+const { default: SpotAnimLoader } = await load('node_modules/osrscachereader/src/cacheReader/loaders/SpotAnimLoader.js')
+const { openCache, framemapOf } = await load('cache.mjs')
+
+const config = JSON.parse(readFileSync(path.join(here, 'characters.json'), 'utf8'))
+const hubMembers = JSON.parse(readFileSync(path.join(args.hub, 'tools', 'members', 'members.json'), 'utf8')).members
+// Women's kit id to the men's kit of the same style (see tea-hub's export.mjs).
+const MALE_KIT = Object.assign(
+    {},
+    ...Object.values(JSON.parse(readFileSync(path.join(args.hub, 'tools', 'members', 'kit-pairs.json'), 'utf8'))),
+)
+
+// --- osrscachereader 1.1.3 predates newer cache opcodes; unpatched it misreads every field after them ---
+
+// Items: 4-byte model ids (44-54), flag 15 and the conditional ops 200-202, as tea-hub patches them.
+const itemOpcode = ItemLoader.prototype.handleOpcode
+ItemLoader.prototype.handleOpcode = function (def, op, d, last) {
+    if (op === 15) return
+    if (op === 44) def.inventoryModel = d.readInt32()
+    else if (op === 45) {
+        def.maleModel0 = d.readInt32()
+        def.maleOffset = d.readUint8()
+    } else if (op === 46) def.maleModel1 = d.readInt32()
+    else if (op === 47) def.maleModel2 = d.readInt32()
+    else if (op === 48) {
+        def.femaleModel0 = d.readInt32()
+        def.femaleOffset = d.readUint8()
+    } else if (op === 49) def.femaleModel1 = d.readInt32()
+    else if (op === 50) def.femaleModel2 = d.readInt32()
+    else if (op >= 51 && op <= 54) d.readInt32()
+    else if (op === 200) {
+        d.readUint8()
+        d.readUint8()
+        d.readString()
+    } else if (op === 201 || op === 202) {
+        d.readUint8()
+        d.readUint16()
+        d.readUint16()
+        if (op === 202) d.readUint16()
+        d.readInt32()
+        d.readInt32()
+        d.readString()
+    } else return itemOpcode.call(this, def, op, d, last)
+}
+// Kits: 4-byte model ids (5, 70+), and retextures read and dropped since the package's handler throws.
+const kitOpcode = KitLoader.prototype.handleOpcode
+KitLoader.prototype.handleOpcode = function (def, op, d) {
+    if (op === 5) def.models = Array.from({ length: d.readUint8() }, () => d.readInt32())
+    else if (op >= 70 && op < 80) d.readInt32()
+    else if (op === 41) {
+        const count = d.readUint8()
+        for (let i = 0; i < count * 2; i++) d.readInt16()
+    } else return kitOpcode.call(this, def, op, d)
+}
+// Spotanims: the model id became 4 bytes under opcode 3; without it every spotanim has no model.
+const spotOpcode = SpotAnimLoader.prototype.handleOpcode
+SpotAnimLoader.prototype.handleOpcode = function (def, op, d) {
+    if (op === 3) def.modelId = d.readInt32()
+    else return spotOpcode.call(this, def, op, d)
+}
+
+// --- Files (little-endian) ---
+
+class Writer {
+    bytes = []
+    u8(value) {
+        this.bytes.push(value & 0xff)
+    }
+    u16(value) {
+        if (value < 0 || value > 0xffff) throw new Error(`u16 out of range: ${value}`)
+        this.u8(value)
+        this.u8(value >> 8)
+    }
+    i16(value) {
+        if (value < -0x8000 || value > 0x7fff) throw new Error(`i16 out of range: ${value}`)
+        this.u16(value & 0xffff)
+    }
+    buffer() {
+        return Uint8Array.from(this.bytes)
+    }
+}
+
+/**
+ * u16 vertexCount, u16 faceCount, u8 flags (1: face alphas follow, 2: face alpha labels follow), u8 0,
+ * i16 x, y, z per vertex (game space: y down, a tile is 128), u8 label per vertex,
+ * u16 a, b, c per face, u16 HSL colour per face, [u8 alpha per face: 0 opaque, 255 hidden],
+ * [u8 alpha label per face: the group a fading animation (skeleton type 5) changes it with, 255 none].
+ */
+function encodeModel(model) {
+    const alphas = model.alphas.some((a) => a) ? model.alphas : null
+    const alphaLabels = model.alphaLabels.some((l) => l !== NO_ALPHA_LABEL) ? model.alphaLabels : null
+    const w = new Writer()
+    w.u16(model.labels.length)
+    w.u16(model.colors.length)
+    w.u8((alphas ? 1 : 0) | (alphaLabels ? 2 : 0))
+    w.u8(0)
+    for (const p of model.positions) w.i16(p)
+    for (const label of model.labels) w.u8(label)
+    for (const f of model.faces) w.u16(f)
+    for (const color of model.colors) w.u16(color)
+    if (alphas) for (const a of alphas) w.u8(a)
+    if (alphaLabels) for (const l of alphaLabels) w.u8(l)
+    return w.buffer()
+}
+
+/** u16 count, u8 type per entry, then per entry u8 length and the u8 labels it moves. */
+function encodeFramemap(framemap) {
+    const w = new Writer()
+    w.u16(framemap.types.length)
+    for (const type of framemap.types) w.u8(type)
+    for (const labels of framemap.frameMaps) {
+        w.u8(labels.length)
+        for (const label of labels) w.u8(label)
+    }
+    return w.buffer()
+}
+
+/**
+ * u16 framemap id, u16 frame count, then per frame u16 length in client ticks (20 ms), u16
+ * transform count, and per transform u16 framemap entry, i16 dx, dy, dz.
+ */
+function encodeAnimation(framemapId, frames, lengths) {
+    const w = new Writer()
+    w.u16(framemapId)
+    w.u16(frames.length)
+    frames.forEach((frame, i) => {
+        w.u16(Math.min(lengths[i] ?? 1, 0xffff))
+        w.u16(frame.indexFrameIds.length)
+        for (let t = 0; t < frame.indexFrameIds.length; t++) {
+            w.u16(frame.indexFrameIds[t])
+            w.i16(frame.translator_x[t])
+            w.i16(frame.translator_y[t])
+            w.i16(frame.translator_z[t])
+        }
+    })
+    return w.buffer()
+}
+
+// --- Models ---
+
+// A face from a part without fade groups: no fading animation touches it.
+const NO_ALPHA_LABEL = 255
+
+const emptyModel = () => ({ positions: [], labels: [], faces: [], colors: [], alphas: [], alphaLabels: [] })
+
+const recolorOf = (def) => ({
+    find: (def.recolorToFind ?? []).map((c) => c & 0xffff),
+    replace: (def.recolorToReplace ?? []).map((c) => c & 0xffff),
+})
+
+/** Appends a cache model to `into`, recoloured, and moved down by `offset` (an item's wear offset). */
+async function addPart(into, modelId, recolor, offset = 0) {
+    const def = (await cache.getFile(IndexType.MODELS, modelId)).def
+    const base = into.labels.length
+    const labels = new Uint8Array(def.vertexCount)
+    def.vertexGroups?.forEach((group, label) => {
+        for (const vertex of group ?? []) labels[vertex] = label
+    })
+    const alphaLabels = new Uint8Array(def.faceCount).fill(NO_ALPHA_LABEL)
+    def.faceLabelsAlpha?.forEach((group, label) => {
+        for (const face of group ?? []) alphaLabels[face] = label
+    })
+    for (let v = 0; v < def.vertexCount; v++) {
+        into.positions.push(def.vertexPositionsX[v], def.vertexPositionsY[v] + offset, def.vertexPositionsZ[v])
+        into.labels.push(labels[v])
+    }
+    for (let f = 0; f < def.faceCount; f++) {
+        into.faces.push(
+            def.faceVertexIndices1[f] + base,
+            def.faceVertexIndices2[f] + base,
+            def.faceVertexIndices3[f] + base,
+        )
+        const color = def.faceColors[f] & 0xffff
+        const swap = recolor.find.indexOf(color)
+        into.colors.push(swap >= 0 ? recolor.replace[swap] : color)
+        into.alphas.push((def.faceAlphas?.[f] ?? 0) & 0xff)
+        into.alphaLabels.push(alphaLabels[f])
+    }
+}
+
+// --- Dressing a player (ported from tea-hub's tools/members/export.mjs) ---
+
+// Where each body part (hair, jaw, torso, arms, hands, legs, feet) sits among the equipment slots:
+// an item worn in or hiding that slot replaces the body part.
+const KIT_SLOT = [8, 11, 4, 6, 9, 7, 10]
+const WEAPON_SLOT = 3
+const SHIELD_SLOT = 5
+// The look a new account starts with; -1 is no part (women have no jaw).
+const DEFAULT_KITS = {
+    male: [0, 10, 18, 26, 33, 36, 42],
+    female: [45, -1, 56, 61, 67, 70, 79],
+}
+
+// The client's body colours (OpenOSRS class292): for each of hair, torso, legs, boots and skin, the
+// colour every player model is drawn in, then the colour each choice swaps it for. A second table
+// shades hair and torso. Signed shorts as the client has them, masked where used.
+const BODY_FIND = [6798, 8741, 25238, 4626, 4550]
+const BODY_REPLACE = [
+    [6798, 107, 10283, 16, 4797, 7744, 5799, 4634, -31839, 22433, 2983, -11343, 8, 5281, 10438, 3650, -27322, -21845, 200, 571, 908, 21830, 28946, -15701, -14010],
+    [8741, 12, -1506, -22374, 7735, 8404, 1701, -27106, 24094, 10153, -8915, 4783, 1341, 16578, -30533, 25239, 8, 5281, 10438, 3650, -27322, -21845, 200, 571, 908, 21830, 28946, -15701, -14010],
+    [25238, 8742, 12, -1506, -22374, 7735, 8404, 1701, -27106, 24094, 10153, -8915, 4783, 1341, 16578, -30533, 8, 5281, 10438, 3650, -27322, -21845, 200, 571, 908, 21830, 28946, -15701, -14010],
+    [4626, 11146, 6439, 12, 4758, 10270],
+    [4550, 4537, 5681, 5673, 5790, 6806, 8076, 4574, 17050, 0, 127, -31821, -17991],
+]
+const SHADE_FIND = [-10304, 9104, -1, -1, -1]
+const SHADE_REPLACE = [
+    [6554, 115, 10304, 28, 5702, 7756, 5681, 4510, -31835, 22437, 2859, -11339, 16, 5157, 10446, 3658, -27314, -21965, 472, 580, 784, 21966, 28950, -15697, -14002],
+    [9104, 10275, 7595, 3610, 7975, 8526, 918, -26734, 24466, 10145, -6882, 5027, 1457, 16565, -30545, 25486, 24, 5392, 10429, 3673, -27335, -21957, 192, 687, 412, 21821, 28835, -15460, -14019],
+    [], [], [],
+]
+// Hair colours added after that client: Fashionscape's preview of each (RGB), matched to the
+// nearest game colour. Close, not exact.
+const NEWER_HAIR = { 25: [36, 37, 67], 26: [155, 13, 5], 27: [248, 203, 18], 28: [56, 2, 74], 29: [31, 155, 127] }
+
+/** The game colour (16-bit HSL) that src/characters/color.ts draws closest to `rgb`. */
+function nearestHsl(rgb) {
+    let best = 0
+    let bestDistance = Infinity
+    for (let hsl = 0; hsl < 0x10000; hsl++) {
+        const hue = ((hsl >> 10) & 63) / 64 + 0.5 / 64
+        const saturation = ((hsl >> 7) & 7) / 8 + 0.5 / 8
+        const lightness = (hsl & 127) / 128
+        const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation
+        const x = chroma * (1 - Math.abs(((hue * 6) % 2) - 1))
+        const m = lightness - chroma / 2
+        const [r, g, b] = [[chroma, x, 0], [x, chroma, 0], [0, chroma, x], [0, x, chroma], [x, 0, chroma], [chroma, 0, x]][
+            Math.min(5, Math.floor(hue * 6))
+        ]
+        const shown = [r, g, b].map((c) => Math.min(1, Math.max(0, c + m)) ** 0.6 * 255)
+        const distance = shown.reduce((sum, c, i) => sum + (c - rgb[i]) ** 2, 0)
+        if (distance < bestDistance) {
+            bestDistance = distance
+            best = hsl
+        }
+    }
+    return best
+}
+
+function recolorBody(model, colors) {
+    const swap = (from, to) => {
+        from &= 0xffff
+        to &= 0xffff
+        for (let f = 0; f < model.colors.length; f++) if (model.colors[f] === from) model.colors[f] = to
+    }
+    colors.forEach((choice, part) => {
+        if (choice < BODY_REPLACE[part].length) swap(BODY_FIND[part], BODY_REPLACE[part][choice])
+        else if (part === 0 && NEWER_HAIR[choice]) swap(BODY_FIND[0], nearestHsl(NEWER_HAIR[choice]))
+        if (choice < SHADE_REPLACE[part].length) swap(SHADE_FIND[part], SHADE_REPLACE[part][choice])
+        else if (part === 0 && NEWER_HAIR[choice])
+            swap(SHADE_FIND[0], nearestHsl(NEWER_HAIR[choice].map((c) => c * 0.85)))
+    })
+}
+
+/** A member's look from their hub entry: a Fashionscape loadout, or `gender` and item names. */
+function lookOf(member) {
+    const loadout = member.loadout
+    let partKits = Object.values(loadout?.kits ?? {})
+        .map((id) => kits.get(id))
+        .filter(Boolean)
+    const female = member.gender ? member.gender === 'female' : partKits.length > 0 && partKits[0].bodyPartId >= 7
+    if (!female) {
+        partKits = partKits.flatMap((kit) => {
+            if (kit.bodyPartId < 7) return [kit]
+            const male = MALE_KIT[kit.id]
+            if (male === undefined) console.warn(`  ! ${member.name}: no men's version of kit ${kit.id}, using the default`)
+            return male === undefined ? [] : [kits.get(male)]
+        })
+    }
+    const bodyKits = [...DEFAULT_KITS[female ? 'female' : 'male']]
+    for (const kit of partKits) bodyKits[kit.bodyPartId % 7] = kit.id
+
+    if (!loadout) {
+        const worn = member.items.map((name) => wornItem(name, female))
+        return { female, kits: bodyKits, colors: [0, 0, 0, 0, 0], worn }
+    }
+    const worn = Object.values(loadout.items ?? {})
+        .filter((id) => id >= 0)
+        .map((id) => {
+            const item = itemsById.get(id)
+            if (!item || (female ? item.femaleModel0 : item.maleModel0) < 0)
+                throw new Error(`${member.name}: item ${id} can't be worn`)
+            return item
+        })
+    const colors = ['HAIR', 'TORSO', 'LEGS', 'BOOTS', 'SKIN'].map((type) => loadout.colors?.[type] ?? 0)
+    return { female, kits: bodyKits, colors, worn }
+}
+
+/** The first item with this name (any case) that can be worn. */
+function wornItem(name, female) {
+    const found = items.find(
+        (i) =>
+            i.name?.toLowerCase() === name.toLowerCase() &&
+            i.wearPos1 >= 0 &&
+            (female ? i.femaleModel0 : i.maleModel0) >= 0,
+    )
+    if (!found) throw new Error(`No wearable item called "${name}"`)
+    return found
+}
+
+/** One model of the member: body parts not hidden by the worn items, then the items, recoloured. */
+async function dress({ female, worn, kits: bodyKits, colors }) {
+    const model = emptyModel()
+    const covered = new Set(worn.flatMap((i) => [i.wearPos1, i.wearPos2, i.wearPos3]))
+    for (const [part, kitId] of bodyKits.entries()) {
+        const kit = kits.get(kitId)
+        if (!kit || covered.has(KIT_SLOT[part])) continue
+        for (const id of kit.models) await addPart(model, id, recolorOf(kit))
+    }
+    for (const item of worn) {
+        const ids = female
+            ? [item.femaleModel0, item.femaleModel1, item.femaleModel2]
+            : [item.maleModel0, item.maleModel1, item.maleModel2]
+        const offset = (female ? item.femaleOffset : item.maleOffset) ?? 0
+        for (const id of ids) if (id >= 0) await addPart(model, id, recolorOf(item), offset)
+    }
+    recolorBody(model, colors)
+    return model
+}
+
+// --- Export ---
+
+const cache = await openCache()
+const items = (await cache.getAllDefs(IndexType.CONFIGS, ConfigType.ITEM)).filter(Boolean)
+const itemsById = new Map(items.map((i) => [i.id, i]))
+const kits = new Map((await cache.getAllDefs(IndexType.CONFIGS, ConfigType.IDENTKIT)).filter(Boolean).map((k) => [k.id, k]))
+
+rmSync(out, { recursive: true, force: true })
+for (const dir of ['models', 'framemaps', 'anims']) mkdirSync(path.join(out, dir), { recursive: true })
+
+const kb = (bytes) => `${(bytes.length / 1024).toFixed(1)} KB`
+
+const framemapsWritten = new Set()
+const animationsWritten = new Map()
+
+/** Writes an animation and its skeleton once; returns its id, skeleton and length in client ticks. */
+async function exportAnimation(id) {
+    if (animationsWritten.has(id)) return animationsWritten.get(id)
+    const skeleton = await framemapOf(cache, id)
+    if (typeof skeleton !== 'number') throw new Error(`animation ${id}: no frames we can read (${skeleton})`)
+    const seq = await cache.getDef(IndexType.CONFIGS, ConfigType.SEQUENCE, id)
+    const frames = await Promise.all(
+        seq.frameIDs.map((frameId) => cache.getDef(IndexType.FRAMES, frameId >> 16, frameId & 0xffff)),
+    )
+    if (!framemapsWritten.has(skeleton)) {
+        writeFileSync(path.join(out, 'framemaps', `${skeleton}.bin`), encodeFramemap(frames[0].framemap))
+        framemapsWritten.add(skeleton)
+    }
+    const bytes = encodeAnimation(skeleton, frames, seq.frameLengths)
+    writeFileSync(path.join(out, 'anims', `${id}.bin`), bytes)
+    const entry = { id, framemap: skeleton, ticks: seq.frameLengths.reduce((sum, length) => sum + length, 0) }
+    animationsWritten.set(id, entry)
+    console.log(`animation ${id} (skeleton ${skeleton}): ${kb(bytes)}`)
+    return entry
+}
+
+const index = { characters: {}, animations: {}, effects: {} }
+
+// Animations that put something in a hand for their length, like a teacup while drinking: the
+// slot (weapon or shield) and what goes in it, an item or nothing.
+const handOverrides = new Map()
+for (const [key, id] of Object.entries(config.animations)) {
+    const animation = await exportAnimation(id)
+    if (animation.framemap !== 0) throw new Error(`${key} (${id}) doesn't move the player skeleton`)
+    index.animations[key] = animation
+    const seq = await cache.getDef(IndexType.CONFIGS, ConfigType.SEQUENCE, id)
+    const hands = [
+        [WEAPON_SLOT, seq.rightHandItem],
+        [SHIELD_SLOT, seq.leftHandItem],
+    ].filter(([, value]) => value >= 0)
+    if (hands.length) handOverrides.set(key, hands)
+}
+
+/** The item a sequence puts in a hand: appearance values from 512 are items, lower ones empty it. */
+function handItem(value) {
+    if (value < 512) return null
+    const item = itemsById.get(value - 512)
+    if (!item) throw new Error(`no item ${value - 512} to hold`)
+    return item
+}
+
+const replaceSlot = (worn, slot, item) => [...worn.filter((i) => i.wearPos1 !== slot), ...(item ? [item] : [])]
+
+for (const [slug, character] of Object.entries(config.characters)) {
+    const member = hubMembers.find((m) => m.name.toLowerCase() === character.member.toLowerCase())
+    if (!member) throw new Error(`${character.member} isn't in tea-hub's members.json`)
+    const look = lookOf(member)
+    // What they hold here on top of their hub look, each replacing whatever was in its slot.
+    for (const name of character.wield ?? []) {
+        const item = wornItem(name, look.female)
+        look.worn = replaceSlot(look.worn, item.wearPos1, item)
+    }
+    const bytes = encodeModel(await dress(look))
+    writeFileSync(path.join(out, 'models', `${slug}.bin`), bytes)
+    const entry = { name: member.name, model: slug }
+    console.log(`${member.name}: wearing ${look.worn.map((i) => i.name).join(', ') || 'nothing'}, ${kb(bytes)}`)
+
+    // A second model for each animation that changes what's in their hands.
+    for (const [key, hands] of handOverrides) {
+        let worn = look.worn
+        for (const [slot, value] of hands) worn = replaceSlot(worn, slot, handItem(value))
+        const variant = `${slug}.${key}`
+        const variantBytes = encodeModel(await dress({ ...look, worn }))
+        writeFileSync(path.join(out, 'models', `${variant}.bin`), variantBytes)
+        entry.variants = { ...entry.variants, [key]: variant }
+        console.log(`  ${key}: holding ${worn.map((i) => i.name).join(', ')}, ${kb(variantBytes)}`)
+    }
+    index.characters[slug] = entry
+}
+
+const spotanims = (await cache.getAllFiles(IndexType.CONFIGS.id, ConfigType.SPOTANIM.id)) ?? []
+for (const [key, id] of Object.entries(config.spotanims)) {
+    const file = spotanims[id]
+    if (!file) throw new Error(`${key}: no spotanim ${id}`)
+    const def = new SpotAnimLoader().load(file.content, id)
+    if (def.modelId === undefined) throw new Error(`${key}: spotanim ${id} has no model`)
+    const model = emptyModel()
+    await addPart(model, def.modelId, recolorOf(def))
+    const modelName = `spot-${id}`
+    const bytes = encodeModel(model)
+    writeFileSync(path.join(out, 'models', `${modelName}.bin`), bytes)
+    index.effects[key] = {
+        model: modelName,
+        animation: def.animationId >= 0 ? await exportAnimation(def.animationId) : null,
+        // The client scales a spotanim after posing it: x and z by resizeX/128, y by resizeY/128.
+        scale: [def.resizeX ?? 128, def.resizeY ?? 128],
+    }
+    console.log(`${key} (spotanim ${id}, model ${def.modelId}): ${kb(bytes)}`)
+}
+
+writeFileSync(path.join(out, 'index.json'), JSON.stringify(index, null, 2) + '\n')
+console.log(`wrote ${path.relative(repoRoot, out)}`)
+process.exit(0)

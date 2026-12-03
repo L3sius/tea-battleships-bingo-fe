@@ -1,0 +1,64 @@
+{
+  "characters": {
+    "solo-h": {
+      "name": "Solo H",
+      "model": "solo-h",
+      "variants": {
+        "tea-sip": "solo-h.tea-sip"
+      }
+    }
+  },
+  "animations": {
+    "staff-idle": {
+      "id": 813,
+      "framemap": 0,
+      "ticks": 252
+    },
+    "staff-walk": {
+      "id": 1146,
+      "framemap": 0,
+      "ticks": 48
+    },
+    "staff-run": {
+      "id": 1210,
+      "framemap": 0,
+      "ticks": 34
+    },
+    "barrage-cast": {
+      "id": 1979,
+      "framemap": 0,
+      "ticks": 66
+    },
+    "tea-sip": {
+      "id": 3703,
+      "framemap": 0,
+      "ticks": 90
+    }
+  },
+  "effects": {
+    "ice-barrage-travel": {
+      "model": "spot-368",
+      "animation": {
+        "id": 1964,
+        "framemap": 871,
+        "ticks": 57
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "ice-barrage-impact": {
+      "model": "spot-369",
+      "animation": {
+        "id": 1965,
+        "framemap": 871,
+        "ticks": 227
+      },
+      "scale": [
+        128,
+        128
+      ]
+    }
+  }
+}

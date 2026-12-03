@@ -122,3 +122,50 @@ export function playSound(path: string) {
         // Ignore — construction itself can throw in unsupported environments.
     }
 }
+
+let audioContext: AudioContext | null = null
+
+/**
+ * A soft footstep crunching on snow, made on the fly. The game has no footstep sound for players
+ * to borrow, so this one is synthesised: a short burst of grainy noise through a band-pass for
+ * the crunch, over a low thud for the weight.
+ */
+export function playFootstep() {
+    try {
+        if (silenced || volume.value === 0) return
+        audioContext ??= new AudioContext()
+        const ctx = audioContext
+        // A suspended context's clock stands still, so steps scheduled while it wakes would all
+        // land at once when it does. Skip them instead; the next step plays on time.
+        if (ctx.state !== 'running') {
+            ctx.resume().catch(() => {})
+            return
+        }
+        const now = ctx.currentTime
+        const length = 0.13
+        const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate)
+        const data = buffer.getChannelData(0)
+        // Gated noise sounds like packed snow giving way rather than a hiss.
+        for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (Math.random() < 0.3 ? 1 : 0.2)
+
+        const layer = (type: BiquadFilterType, frequency: number, peak: number, decay: number) => {
+            const source = ctx.createBufferSource()
+            source.buffer = buffer
+            const filter = ctx.createBiquadFilter()
+            filter.type = type
+            filter.frequency.value = frequency
+            filter.Q.value = 0.8
+            const gain = ctx.createGain()
+            gain.gain.setValueAtTime(0.0001, now)
+            gain.gain.exponentialRampToValueAtTime(peak * volume.value, now + 0.01)
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + decay)
+            source.connect(filter).connect(gain).connect(ctx.destination)
+            source.start(now)
+            source.stop(now + length)
+        }
+        layer('bandpass', 1500 + Math.random() * 600, 0.32, length)
+        layer('lowpass', 180, 0.5, 0.08)
+    } catch {
+        // Web Audio can be missing or refused; a silent step is fine.
+    }
+}
