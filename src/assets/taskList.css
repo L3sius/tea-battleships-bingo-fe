@@ -208,7 +208,7 @@
     z-index: 150;
     box-sizing: border-box;
     /* TaskList.vue's CARD_WIDTH mirrors this, to place the card. */
-    width: 340px;
+    width: 380px;
     max-width: calc(100vw - 16px);
     max-height: calc(100vh - 16px);
     overflow-y: auto;
@@ -403,16 +403,6 @@ ol.task-card-riddles {
     color: var(--color-fg-dim);
 }
 
-/* The parts as chips that wrap; a part made of several items takes a full row. */
-.task-card-parts {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-}
-
 /* Between the options of an either-or task: a line with an "OR" pill. Full
    width, so each option sits on its own line. */
 .task-card-or {
@@ -444,59 +434,6 @@ ol.task-card-riddles {
     color: var(--color-ice);
 }
 
-.task-card-part {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    max-width: 100%;
-    padding: 2px 9px 2px 3px;
-    border: 1px solid var(--color-border);
-    border-radius: 999px;
-    background: var(--color-bg-alt);
-    font-size: 11px;
-    color: var(--color-fg-dim);
-}
-
-.task-card-part.got {
-    border-color: rgba(93, 207, 184, 0.6);
-    background: rgba(93, 207, 184, 0.1);
-}
-
-/* Inside a chip: a small round icon, greyed until you have one. */
-.task-card-part:not(.compound) .task-card-slot,
-.task-card-part.got:not(.compound) .task-card-slot {
-    width: 20px;
-    height: 20px;
-    border: none;
-    border-radius: 50%;
-    background: rgba(0, 0, 0, 0.35);
-}
-
-.task-card-part:not(.compound) .task-card-slot .task-icon img {
-    max-width: 17px;
-    max-height: 17px;
-}
-
-.task-card-part:not(.compound):not(.got) .task-card-slot .task-icon img {
-    filter: grayscale(1) brightness(0.65);
-}
-
-.task-card-part:not(.compound) .task-card-part-count {
-    margin-left: -2px;
-    /* Josefin's digits sit high in their line: line them up with the name. */
-    position: relative;
-    top: 1.5px;
-}
-
-.task-card-part.compound {
-    flex-basis: 100%;
-    align-items: flex-start;
-    gap: 9px;
-    padding: 5px 9px 5px 5px;
-    border-radius: var(--radius-lg);
-    font-size: 12px;
-}
-
 /* Inventory slot: what's still missing is greyed out, like an item you don't have yet. */
 .task-card-slot {
     flex-shrink: 0;
@@ -523,80 +460,208 @@ ol.task-card-riddles {
     max-height: 26px;
 }
 
-.task-card-part.got {
-    color: var(--color-fg);
-}
-
-/* What a compound part takes, as a row of small item icons. */
-.task-card-part-items {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 3px;
-    margin-top: 3px;
-}
-
-.task-card-part-item {
-    display: flex;
-    border-radius: 3px;
-    cursor: default;
-}
-
-.task-card-part-item.picked {
-    background: rgba(var(--color-primary-rgb), 0.16);
-}
-
-.task-card-part-item .task-icon {
-    position: static;
-    width: 22px;
-    height: 22px;
-    background: none;
-    border: none;
-}
-
-.task-card-part-item .task-icon img {
-    max-width: 20px;
-    max-height: 20px;
-}
-
-.task-card-part-items {
-    align-items: center;
-}
-
-.task-card-part-item-name {
-    /* Fills the rest of the icon row; a long name is cut short rather than wrapping. */
-    flex: 1 1 0;
-    min-width: 0;
-    margin-left: 4px;
-    line-height: 1.4;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    font-size: 11px;
-    color: var(--color-fg-dim);
-}
-
-.task-card-part.got .task-card-slot {
-    background: radial-gradient(circle, rgba(var(--color-primary-rgb), 0.16) 0%, rgba(0, 0, 0, 0.35) 75%);
-    border-color: rgba(var(--color-primary-rgb), 0.35);
-}
-
 .task-card-glyph {
     font-size: 13px;
     color: var(--color-fg-dim);
 }
 
-.task-card-part-text {
+/* One section of the card's items: a set's owner, a kind, or a part. */
+.task-card-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.task-card-section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0;
+    font-family: var(--font-menu);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-ice);
+}
+
+/* A rule from the title to its tally. */
+.task-card-section-head::after {
+    content: '';
+    order: 1;
+    flex: 1;
+    height: 1px;
+    align-self: center;
+    background: var(--color-border);
+}
+
+.task-card-section-tally {
+    order: 2;
+    font-family: var(--font-mono);
+    letter-spacing: 0;
+    color: var(--color-fg-dim);
+}
+
+.task-card-section.done .task-card-section-tally {
+    color: var(--color-progress);
+}
+
+/* A part of a compound task that is a row of its own (kills, dust): a full
+   line, so its name, tally and who added how much all have room. */
+.task-card-item.wide,
+.task-card-item:only-child {
+    grid-column: 1 / -1;
+}
+
+/* Items two to a line: picture, name, count, and who got it underneath. */
+.task-card-items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.task-card-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    padding: 6px 10px 6px 6px;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.task-card-item.got {
+    border-color: rgba(93, 207, 184, 0.45);
+    background: rgba(93, 207, 184, 0.08);
+}
+
+/* Still missing: greyed out, like an item you don't have yet. */
+.task-card-item:not(.got) .task-card-slot .task-icon img {
+    filter: grayscale(1);
+    opacity: 0.5;
+}
+
+.task-card-item.got .task-card-slot {
+    background: radial-gradient(circle, rgba(93, 207, 184, 0.18) 0%, rgba(0, 0, 0, 0.35) 75%);
+    border-color: rgba(93, 207, 184, 0.35);
+}
+
+.task-card-item-text {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
+    gap: 2px;
 }
 
-.task-card-part-count {
+.task-card-item-name {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.task-card-item-name {
+    font-size: 11.5px;
+    color: var(--color-fg-dim);
+}
+
+.task-card-item.got .task-card-item-name {
+    color: var(--color-fg);
+}
+
+.task-card-item-count {
     flex-shrink: 0;
+    margin-left: auto;
+    padding-left: 4px;
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--color-progress);
+}
+
+/* A tally on a part that hasn't dropped yet ("0/2") stays quiet. */
+.task-card-item:not(.got) .task-card-item-count {
+    color: var(--color-fg-dim);
+}
+
+/* Who got it: a pill each, wrapping, so a crew of eight still reads one by one. */
+.task-card-item-who {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 3px;
+}
+
+.task-card-credit {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    max-width: 100%;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: rgba(93, 207, 184, 0.14);
+    font-size: 10.5px;
+    line-height: 16px;
+    color: var(--color-progress);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.task-card-credit b {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--color-fg);
+}
+
+
+/* Everyone who helped, with their share. */
+.task-card-crew {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-border);
+}
+
+.task-card-crew-label {
+    margin-right: 2px;
+    font-family: var(--font-menu);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--color-fg-dim);
+}
+
+.task-card-crew-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 2px 8px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-bg-alt);
+    font-size: 11px;
+    color: var(--color-fg);
+}
+
+.task-card-crew-chip b {
     font-family: var(--font-mono);
     font-weight: 700;
     color: var(--color-progress);
+}
+
+/* Right under the crew, the footer needs no second rule. */
+.task-card-crew + .task-card-done {
+    padding-top: 0;
+    border-top: none;
 }
 
 .task-card-done {
@@ -734,11 +799,6 @@ ol.task-card-riddles {
     transition: width 0.3s;
 }
 
-/* A tally on a part that isn't finished (or can't be, in an any-mix task) stays quiet. */
-.task-card-part:not(.got) .task-card-part-count {
-    color: var(--color-fg-dim);
-}
-
 /* An enemy whiteout: the category and its tasks are frosted over until it ends. */
 /* Frosted like its rows (dashed, diagonal frost, dim text), so it never reads
    as the selected chip, which has a solid bright border and fill. */
@@ -794,34 +854,6 @@ ol.task-card-riddles {
     background: var(--color-ice-soft);
     font-size: 12px;
     color: var(--color-ice);
-}
-
-/* An option of an either-or task: always a slim pill like the others, even
-   when it takes several items. The items sit inline after the name, small;
-   their names are in each icon's tooltip. */
-.task-card-part.pill .task-card-part-text {
-    flex-direction: row;
-    align-items: center;
-    gap: 6px;
-}
-
-.task-card-part.pill .task-card-part-items {
-    margin-top: 0;
-    gap: 2px;
-}
-
-.task-card-part.pill .task-card-part-item .task-icon {
-    width: 16px;
-    height: 16px;
-}
-
-.task-card-part.pill .task-card-part-item .task-icon img {
-    max-width: 15px;
-    max-height: 15px;
-}
-
-.task-card-part.pill .task-card-part-item-name {
-    display: none;
 }
 
 /* A finished task: its icon sits on a green disc (and the ring, if it has

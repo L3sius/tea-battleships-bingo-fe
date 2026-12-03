@@ -1,17 +1,24 @@
 import type { TaskPart, TaskView } from '@/api/types'
+import mirrored from '@/assets/itemImages.json'
+
+// The files in the local mirror, by lower-cased name. The game and the task
+// config don't always agree on capitals (a drop says "Baby mole", the config
+// and the mirror "Baby Mole"), and file names are case-sensitive once served.
+const mirroredByLowerName = new Map((mirrored as string[]).map((f) => [f.toLowerCase(), f]))
 
 /**
  * The backend sends a full external wiki URL for a task's icon. We keep a
  * local mirror of them (see scripts/sync-item-images.mjs) for speed and to not
- * depend on the wiki's uptime — this just guesses the local path from that
- * URL's filename; the caller falls back to the original remote URL via the
- * <img> element's error handler if we don't have it yet.
+ * depend on the wiki's uptime — this finds the local file from that URL's
+ * filename, whatever its capitals; the caller falls back to the original
+ * remote URL via the <img> element's error handler if we don't have it yet.
  */
 export function localItemImagePath(imageUrl: string): string | null {
     try {
         const { pathname } = new URL(imageUrl)
         const filename = decodeURIComponent(pathname.split('/').pop() ?? '')
-        return filename ? `/images/items/${filename}` : null
+        if (!filename) return null
+        return `/images/items/${mirroredByLowerName.get(filename.toLowerCase()) ?? filename}`
     } catch {
         return null
     }

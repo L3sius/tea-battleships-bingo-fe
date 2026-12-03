@@ -2,11 +2,11 @@
     <div class="cannon-dim" :style="{ opacity: overlayOpacity }" role="dialog" aria-modal="true"
         :aria-label="`Cannon attack on ${coord}`"></div>
 
-    <div v-if="showTarget" class="cannon-target-label">
+    <div v-if="showTarget" class="cannon-target-label" :class="{ 'cannon-gone': phase === 'impact' }">
         TARGET:&nbsp;<span class="cannon-target-coord">{{ coord }}</span>
     </div>
 
-    <div v-if="showTarget && layout" class="cannon-reticle" :style="{ left: layout.tx + 'px', top: layout.ty + 'px' }">
+    <div v-if="showTarget && layout" class="cannon-reticle" :class="{ 'cannon-gone': phase === 'impact' }" :style="{ left: layout.tx + 'px', top: layout.ty + 'px' }">
         <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
             <polyline points="4,16 4,4 16,4" stroke="#ff5533" stroke-width="3.5" fill="none" stroke-linecap="round" />
             <polyline points="48,4 60,4 60,16" stroke="#ff5533" stroke-width="3.5" fill="none" stroke-linecap="round" />
@@ -18,7 +18,7 @@
         </svg>
     </div>
 
-    <div v-if="showCannon" class="cannon-rig-fixed" :style="cannonRigStyle">
+    <div v-if="showCannon" class="cannon-rig-fixed" :class="{ 'cannon-gone': phase === 'impact' }" :style="cannonRigStyle">
         <svg :width="cannonW" :height="cannonH" viewBox="0 0 130 195" aria-hidden="true">
             <ellipse cx="65" cy="191" rx="50" ry="7" fill="rgba(0,0,0,0.42)" />
 
@@ -327,6 +327,9 @@ function triggerImpact() {
     ball.value = null
     trail.value = []
     smokeOn.value = false
+    // The reveal plays on the board itself, so lift the dim to show it. The
+    // (now clear) backdrop still catches stray taps until the reveal is done.
+    overlayOpacity.value = 0
     resolvedResult.value = props.result
     emitBurstOnce()
 }

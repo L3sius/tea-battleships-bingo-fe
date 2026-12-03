@@ -199,3 +199,10 @@
     color: var(--color-fg);
     border-color: var(--color-secondary);
 }
+
+/* Once the shell lands the reveal plays on the board: the rig, its callout
+   and its reticle step out of the way. */
+.cannon-gone {
+    opacity: 0 !important;
+    transition: opacity 0.3s ease-out;
+}

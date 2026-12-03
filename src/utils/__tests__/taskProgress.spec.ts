@@ -15,6 +15,7 @@ function task(over: Partial<TaskView> = {}): TaskView {
         done: 0,
         counts: {},
         parts: [],
+        crew: [],
         completed: false,
         completedBy: null,
         completedAt: null,

@@ -757,16 +757,28 @@
     cursor: default;
 }
 
-/* The logged-in team can fire here: crosshair, and a ring on hover only, so a
-   board full of open water doesn't light up all at once. */
+/* The logged-in team can fire here: crosshair, and a scope reticle on the
+   hovered floe only, so a board full of open water doesn't light up all at
+   once. The reticle (corner brackets, crosshair ticks, a red aim dot) is
+   painted on the ice itself (::after), inside the floe's outline so its
+   clip never cuts the brackets. */
 .battle-board-cell.targetable {
     cursor: crosshair;
+    --reticle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='%23eef8ff' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 14V7h7M26 7h7v7M33 26v7h-7M14 33H7v-7' stroke-width='2'/%3E%3Cpath d='M20 11v5M20 24v5M11 20h5M24 20h5' stroke-width='1.5'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='2' fill='%23ff4a4a'/%3E%3C/svg%3E");
 }
 
 .battle-board-cell.targetable:hover {
     z-index: 1;
-    border-color: rgba(var(--color-primary-rgb), 0.7);
-    box-shadow: inset 0 0 0 2px rgba(var(--color-primary-rgb), 0.8);
+    border-color: transparent;
+    /* A touch of light on the floe under the scope. */
+    --floe-tint: rgba(var(--color-primary-rgb), 0.08);
+}
+
+.battle-board-cell.targetable:hover::after {
+    background:
+        var(--reticle) center / 100% 100% no-repeat,
+        linear-gradient(var(--floe-tint), var(--floe-tint)),
+        var(--floe-body);
 }
 
 /* ── Own fleet and placement ── */
@@ -959,4 +971,545 @@
     font-size: calc(var(--cell) * 0.42);
     font-weight: 900;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+/* ── The fire card ── */
+
+/* The cell being fired at keeps its scope on, ringed in red, while the card is open.
+   The ring sits just inside the cell, so an edge cell's isn't cut off by the board. */
+.battle-board-cell.aimed {
+    z-index: 2;
+    border-color: transparent;
+    outline: 2px solid #ff4a4a;
+    outline-offset: -1px;
+    border-radius: 6px;
+    --floe-tint: rgba(255, 74, 74, 0.12);
+}
+
+.battle-board-cell.aimed::after {
+    background:
+        var(--reticle) center / 100% 100% no-repeat,
+        linear-gradient(var(--floe-tint), var(--floe-tint)),
+        var(--floe-body);
+}
+
+/* A small card beside the cell. BattleshipBoard.vue's POP_WIDTH mirrors the width. */
+.fire-pop {
+    position: fixed;
+    z-index: 160;
+    box-sizing: border-box;
+    width: 240px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid rgba(var(--color-primary-rgb), 0.5);
+    border-radius: 12px;
+    background: var(--color-bg-deep);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6);
+    font-family: var(--font-sans);
+    animation: fire-pop-in 0.14s ease-out;
+}
+
+/* The arrow pointing at the cell: a rotated square on the card's near edge. */
+.fire-pop::before {
+    content: '';
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    background: var(--color-bg-deep);
+    border: 1px solid rgba(var(--color-primary-rgb), 0.5);
+    transform: rotate(45deg);
+}
+
+.fire-pop.right::before {
+    left: -7px;
+    top: calc(var(--arrow) - 6px);
+    border-top: none;
+    border-right: none;
+}
+
+.fire-pop.left::before {
+    right: -7px;
+    top: calc(var(--arrow) - 6px);
+    border-bottom: none;
+    border-left: none;
+}
+
+.fire-pop.below::before {
+    top: -7px;
+    left: calc(var(--arrow) - 6px);
+    border-right: none;
+    border-bottom: none;
+}
+
+@keyframes fire-pop-in {
+    from {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fire-pop {
+        animation: none;
+    }
+}
+
+.fire-pop-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fire-pop-coord {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1;
+    /* Josefin's caps sit high: more padding on top. */
+    padding: 5px 8px 2px;
+    border-radius: 5px;
+    background: var(--color-fg);
+    color: var(--color-bg-deep);
+}
+
+.fire-pop-waters {
+    font-family: var(--font-menu);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-ice);
+}
+
+/* Bullets as brass shells, with the count beside them. */
+.fire-pop-ammo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 12px;
+    color: var(--color-fg-dim);
+}
+
+.fire-pop-shells {
+    display: inline-flex;
+    gap: 3px;
+}
+
+.fire-pop-shell {
+    width: 7px;
+    height: 15px;
+    border-radius: 3px 3px 1px 1px;
+    background: #d9b45a;
+    box-shadow: inset 0 -4px 0 #a5843a;
+}
+
+.fire-pop-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.fire-pop-cancel,
+.fire-pop-fire {
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    /* Spinner and label on one centred line, never wrapping. */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    white-space: nowrap;
+    padding: 9px 0 6px;
+    border-radius: var(--radius);
+    font-family: var(--font-menu);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.fire-pop-cancel {
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-fg);
+}
+
+.fire-pop-cancel:hover:not(:disabled) {
+    background: rgba(var(--color-primary-rgb), 0.08);
+}
+
+.fire-pop-fire {
+    border: 1px solid #ff6a6a;
+    background: #ff4a4a;
+    color: #2a0606;
+}
+
+.fire-pop-fire:hover:not(:disabled) {
+    background: #ff6464;
+}
+
+.fire-pop-fire.firing {
+    cursor: progress;
+    opacity: 0.85;
+    letter-spacing: 0.04em;
+}
+
+/* The spinner sits in the flex row: no margin or nudge of its own. Josefin's
+   caps sit high in their line, so it drops a hair to meet them. */
+.fire-pop-fire .tile-modal-fire-spinner {
+    flex-shrink: 0;
+    margin: -2px 0 0;
+    vertical-align: 0;
+}
+
+.fire-pop button:disabled {
+    cursor: progress;
+}
+
+/* ── A shot landing: the board's own pieces (AttackImpact plays the rest) ── */
+
+/* A miss: the floe dips and sinks away (it's gone once the splash marker shows)… */
+.battle-board-cell.land-miss:has(> .shot-marker.miss)::before,
+.battle-board-cell.land-miss:has(> .shot-marker.miss)::after {
+    display: block;
+    animation: floe-sink 0.9s ease-out forwards;
+}
+
+@keyframes floe-sink {
+    0% {
+        transform: none;
+        opacity: 1;
+    }
+    30% {
+        transform: translateY(5px) scale(0.9);
+        opacity: 0.55;
+    }
+    70% {
+        transform: translateY(3px) scale(0.86);
+        opacity: 0.3;
+    }
+    100% {
+        transform: translateY(3px) scale(0.86);
+        opacity: 0;
+    }
+}
+
+/* …and the four floes round it rock in the swell. */
+.battle-board-cell.land-bob::before,
+.battle-board-cell.land-bob::after {
+    animation: floe-bob 0.7s 0.05s ease-in-out;
+}
+
+@keyframes floe-bob {
+    0%,
+    100% {
+        transform: none;
+    }
+    30% {
+        transform: translateY(3px);
+    }
+    60% {
+        transform: translateY(-2px);
+    }
+}
+
+/* A hit: the broken ice flares white-hot, then cools to its red glow… */
+.battle-board-cell.land-hit > .shot-marker {
+    animation: floe-burn 0.8s ease-out;
+}
+
+@keyframes floe-burn {
+    0% {
+        filter: brightness(2.6) saturate(0.4);
+    }
+    100% {
+        filter: none;
+    }
+}
+
+/* …and the whole board jolts. Only its pieces move: the grid itself can't take
+   a transform, or the fixed-position attack layers inside it would move too. */
+.battle-board-grid.jolt > .battle-board-cell,
+.battle-board-grid.jolt > .sunk-ship-reveal,
+.battle-board-grid.jolt > .own-ship,
+.battle-board-grid.jolt > .sinking-ship {
+    animation: board-jolt 0.42s linear;
+}
+
+@keyframes board-jolt {
+    0%,
+    100% {
+        transform: none;
+    }
+    15% {
+        transform: translate(-4px, 2px);
+    }
+    35% {
+        transform: translate(4px, -2px);
+    }
+    55% {
+        transform: translate(-3px, 1px);
+    }
+    75% {
+        transform: translate(2px, 0);
+    }
+}
+
+/* Sunk: the real ship over its own cells rocks, leans and slides under, cut
+   off at the waterline. Lying across it goes nose down; lying down the board
+   it leans sideways, stern first. */
+.sinking-ship {
+    position: relative;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.sinking-hull {
+    position: absolute;
+    inset: 0;
+    container-type: size;
+    transform-origin: 62% 90%;
+    animation: hull-sink-across 3s forwards;
+}
+
+.sinking-ship.vertical .sinking-hull {
+    transform-origin: 50% 100%;
+    animation-name: hull-sink-down;
+}
+
+.sinking-hull img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* Art is drawn bow up: lying across, it turns a quarter, as the wreck does. */
+.sinking-ship:not(.vertical) .sinking-hull img {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 100cqh;
+    height: 100cqw;
+    transform: rotate(90deg);
+}
+
+@keyframes hull-sink-across {
+    0% {
+        opacity: 0;
+        transform: translateY(6px);
+        clip-path: inset(0 0 0 0);
+        animation-timing-function: ease-out;
+    }
+    13% {
+        opacity: 1;
+        transform: none;
+        animation-timing-function: ease-in-out;
+    }
+    22% {
+        transform: rotate(-2deg);
+        animation-timing-function: ease-in-out;
+    }
+    31% {
+        transform: rotate(1.5deg);
+        animation-timing-function: ease-in-out;
+    }
+    40% {
+        transform: rotate(-1deg);
+        clip-path: inset(0 0 0 0);
+        animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+    }
+    65% {
+        opacity: 1;
+        transform: translate(4px, 10px) rotate(-7deg);
+        clip-path: inset(0 0 22% 0);
+        animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+    }
+    87% {
+        opacity: 0.85;
+        transform: translate(9px, 26px) rotate(-12deg);
+        clip-path: inset(0 0 68% 0);
+        animation-timing-function: ease-in;
+    }
+    100% {
+        opacity: 0;
+        transform: translate(11px, 34px) rotate(-13deg);
+        clip-path: inset(0 0 100% 0);
+    }
+}
+
+@keyframes hull-sink-down {
+    0% {
+        opacity: 0;
+        transform: translateY(6px);
+        clip-path: inset(0 0 0 0);
+        animation-timing-function: ease-out;
+    }
+    13% {
+        opacity: 1;
+        transform: none;
+        animation-timing-function: ease-in-out;
+    }
+    22% {
+        transform: rotate(-2deg);
+        animation-timing-function: ease-in-out;
+    }
+    31% {
+        transform: rotate(1.5deg);
+        animation-timing-function: ease-in-out;
+    }
+    40% {
+        transform: rotate(1deg);
+        clip-path: inset(0 0 0 0);
+        animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+    }
+    65% {
+        opacity: 1;
+        transform: translate(-2px, 8px) rotate(3deg);
+        clip-path: inset(0 0 22% 0);
+        animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+    }
+    87% {
+        opacity: 0.85;
+        transform: translate(-5px, 20px) rotate(6deg);
+        clip-path: inset(0 0 68% 0);
+        animation-timing-function: ease-in;
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-6px, 26px) rotate(10deg);
+        clip-path: inset(0 0 100% 0);
+    }
+}
+
+/* The ring where it goes under, and the bubbles after it. */
+.sinking-wake {
+    position: absolute;
+    left: 50%;
+    bottom: 6px;
+    width: 90%;
+    min-width: calc(var(--cell) * 1.6);
+    height: 16px;
+    margin-bottom: -8px;
+    translate: -50% 0;
+    border-radius: 50%;
+    border: 1.5px solid #cdeeff;
+    opacity: 0;
+    animation: sink-wake 3s ease-out forwards;
+}
+
+@keyframes sink-wake {
+    0%,
+    50% {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+    63% {
+        opacity: 0.6;
+    }
+    100% {
+        opacity: 0;
+        transform: scale(1.35);
+    }
+}
+
+.sinking-bubble {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    margin-left: -3px;
+    border-radius: 50%;
+    border: 1px solid #cdeeff;
+    opacity: 0;
+    animation: sink-bubble 2.7s ease-out forwards;
+}
+
+@keyframes sink-bubble {
+    0%,
+    60% {
+        opacity: 0;
+        transform: translate(0, 0) scale(0.6);
+    }
+    66% {
+        opacity: 0.9;
+        transform: translate(0, -6px) scale(1);
+    }
+    78% {
+        transform: translate(3px, -22px);
+    }
+    90% {
+        opacity: 0.7;
+        transform: translate(-2px, -36px);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(1px, -44px) scale(1.2);
+    }
+}
+
+/* Then the wreck settles where it went down, and its name is stamped on it,
+   the same stamp as a hit's. */
+.sunk-ship-reveal.settling {
+    animation: wreck-settle 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes wreck-settle {
+    from {
+        opacity: 0;
+        transform: translateY(6px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.ship-sunk-stamp {
+    position: fixed;
+    z-index: 335;
+    pointer-events: none;
+    padding: 6px 14px 2px;
+    border: 3px solid #ff4a4a;
+    border-radius: 6px;
+    background: rgba(6, 18, 32, 0.7);
+    color: #ff4a4a;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 24px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: 0;
+    animation: ship-sunk-stamp 2.2s cubic-bezier(0.2, 1.6, 0.4, 1) forwards;
+}
+
+@keyframes ship-sunk-stamp {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) rotate(-8deg) scale(2);
+    }
+    14%,
+    86% {
+        opacity: 1;
+        transform: translate(-50%, -50%) rotate(-8deg) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) rotate(-8deg) scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .battle-board-grid.jolt > *,
+    .battle-board-cell.land-bob::before,
+    .battle-board-cell.land-bob::after,
+    .sinking-wake,
+    .sinking-bubble {
+        animation: none;
+    }
 }

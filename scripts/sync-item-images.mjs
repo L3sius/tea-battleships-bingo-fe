@@ -12,7 +12,11 @@
 // we ask the wiki's API for the real file and save it under the name the site
 // asks for, so those icons only work from this local mirror.
 //
+// It then lists every mirrored file in src/assets/itemImages.json, which the
+// site uses to find an image whatever capitals its name comes with.
+//
 // Usage: node scripts/sync-item-images.mjs [--backend <path to tea-battleships-bingo-be>]
+//        node scripts/sync-item-images.mjs --manifest-only   (just rewrite the list)
 
 import { readdir, readFile, writeFile, mkdir, access } from 'node:fs/promises'
 import path from 'node:path'
@@ -175,6 +179,23 @@ async function fileExists(p) {
     }
 }
 
+/**
+ * Lists every mirrored file in src/assets/itemImages.json, so the site can
+ * find one whatever capitals a name comes with (src/utils/itemImage.ts).
+ */
+async function writeManifest() {
+    const files = (await readdir(outDir)).filter((f) => !f.startsWith('.')).sort()
+    const manifest = path.join(repoRoot, 'src', 'assets', 'itemImages.json')
+    await writeFile(manifest, JSON.stringify(files, null, 4) + '\n')
+    console.log(`Listed ${files.length} mirrored images in ${path.relative(repoRoot, manifest)}`)
+}
+
+if (process.argv.includes('--manifest-only')) {
+    await mkdir(outDir, { recursive: true })
+    await writeManifest()
+    process.exit(0)
+}
+
 async function main() {
     const { backend } = parseArgs(process.argv.slice(2))
     const configDir = path.join(backend, 'config')
@@ -240,6 +261,8 @@ async function main() {
         }
         await new Promise((r) => setTimeout(r, 150))
     }
+
+    await writeManifest()
 
     console.log(`\nDone: ${downloaded} downloaded, ${alreadyHad} already had, ${failed.length} failed`)
     if (failed.length) {
