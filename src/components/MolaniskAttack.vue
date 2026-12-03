@@ -39,7 +39,8 @@ const props = defineProps<{
     defenderName: string | null
 }>()
 
-const emit = defineEmits<{ done: []; burst: [] }>()
+/** clear: the attack has left the tile, so a ship sunk there can be seen going down. */
+const emit = defineEmits<{ done: []; burst: []; clear: [] }>()
 
 // A slayer bell is rung over the tile, and what answers it is a swarm. The bell
 // swings and throws off rings; then molanisks scuttle in from every edge and
@@ -262,6 +263,7 @@ onMounted(() => {
     if (PREFERS_REDUCED_MOTION) {
         arrived = true
         swarmGone = true
+        emit('clear')
         maybeShowBurst()
         return
     }
@@ -293,6 +295,7 @@ function maybeShowBurst() {
                 molanisks.value = []
                 rings.value = []
                 swarmGone = true
+                emit('clear')
                 maybeDone()
             }, LEAVE_MS)
         },

@@ -33,7 +33,8 @@ const props = defineProps<{
     defenderName: string | null
 }>()
 
-const emit = defineEmits<{ done: []; burst: [] }>()
+/** clear: the attack has left the tile, so a ship sunk there can be seen going down. */
+const emit = defineEmits<{ done: []; burst: []; clear: [] }>()
 
 // Snakes pour in from every side of the screen and all strike the tile at the
 // same instant. Bodies are the snakes-and-ladders ribbon — a tapered outline
@@ -258,6 +259,7 @@ onMounted(() => {
     if (PREFERS_REDUCED_MOTION) {
         arrived = true
         snakesGone = true
+        emit('clear')
         maybeShowBurst()
         return
     }
@@ -285,6 +287,7 @@ function maybeShowBurst() {
             cancelAnimationFrame(frame)
             snakes.value = []
             snakesGone = true
+            emit('clear')
             maybeDone()
         }, LEAVE_MS)
     }, Math.max(0, BITE_END_MS - elapsed))

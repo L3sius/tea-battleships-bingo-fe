@@ -30,7 +30,8 @@ const props = defineProps<{
     defenderName: string | null
 }>()
 
-const emit = defineEmits<{ done: []; burst: [] }>()
+/** clear: the attack has left the tile, so a ship sunk there can be seen going down. */
+const emit = defineEmits<{ done: []; burst: []; clear: [] }>()
 
 // A swarm of sperm-like swimmers races in from every side: plain white whipping
 // tails, Harry's face as the head. Built like SnakeAttack (a ribbon rebuilt every
@@ -218,6 +219,7 @@ onMounted(() => {
     if (PREFERS_REDUCED_MOTION) {
         arrived = true
         swarmGone = true
+        emit('clear')
         maybeShowBurst()
         return
     }
@@ -245,6 +247,7 @@ function maybeShowBurst() {
             cancelAnimationFrame(frame)
             swimmers.value = []
             swarmGone = true
+            emit('clear')
             maybeDone()
         }, LEAVE_MS)
     }, Math.max(0, HIT_END_MS - elapsed))

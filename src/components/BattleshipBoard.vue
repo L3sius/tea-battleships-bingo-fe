@@ -10,7 +10,7 @@
                 <span v-for="row in rows" :key="row" class="battle-board-label">{{ row }}</span>
             </div>
 
-            <div class="battle-board-grid" ref="gridEl">
+            <div class="battle-board-grid" :class="{ jolt }" ref="gridEl">
                 <template v-if="shape && ownerId !== null">
                     <div v-for="cell in cells" :key="cell.coord" class="battle-board-cell" :class="cellClasses(cell)"
                         :style="cellGridStyle(cell)" :data-coord="cell.coord" @click="onCellClick(cell)"
@@ -44,11 +44,19 @@
 
                     <!-- Anyone else's board: only ships already sunk, where they really lay. -->
                     <div v-for="ship in wrecks" :key="'sunk-' + ship.key" class="sunk-ship-reveal"
-                        :class="{ vertical: ship.orientation === 'vertical', 'has-img': ship.image }"
+                        :class="{ vertical: ship.orientation === 'vertical', 'has-img': ship.image, settling: isSettling(ship) }"
                         :style="hullGridStyle(ship)" :title="`${possessive(ownerName)} ${ship.displayName}, sunk`">
                         <img v-if="ship.image" class="sunk-ship-img" :src="shipImageSrc(ship.image)"
                             :alt="ship.displayName" @error="onShipImgError(ship.image)" />
                         <template v-else>{{ ship.displayName }}</template>
+                    </div>
+
+                    <!-- The ship a shot just finished, going down where it lay before its wreck settles. -->
+                    <div v-for="ship in sinkingShips" :key="'sinking-' + ship.key" class="sinking-ship"
+                        :class="{ vertical: ship.orientation === 'vertical' }" :style="hullGridStyle(ship)" aria-hidden="true">
+                        <div class="sinking-hull"><img :src="shipImageSrc(ship.image!)" alt="" /></div>
+                        <span class="sinking-wake"></span>
+                        <span v-for="(b, i) in sinkBubbles(ship)" :key="i" class="sinking-bubble" :style="b"></span>
                     </div>
 
                     <template v-for="shot in activeShots" :key="shot.id">
@@ -66,13 +74,16 @@
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
                         <SnakeAttack v-else-if="shot.attackType === 'snake'" :target-el="shot.targetEl"
                             :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
-                            @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
+                            @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)"
+                            @clear="onShotClear(shot.id)" />
                         <SeamenAttack v-else-if="shot.attackType === 'seamen'" :target-el="shot.targetEl"
                             :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
-                            @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
+                            @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)"
+                            @clear="onShotClear(shot.id)" />
                         <MolaniskAttack v-else-if="shot.attackType === 'molanisk'" :target-el="shot.targetEl"
                             :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
-                            @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
+                            @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)"
+                            @clear="onShotClear(shot.id)" />
                         <SoloHAttack v-else-if="shot.attackType === 'solo-h'" :target-el="shot.targetEl"
                             :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
@@ -85,32 +96,36 @@
             </div>
         </div>
 
-        <div v-if="targetCoord" class="tile-modal-backdrop" @click.self="closeModal">
-            <div class="tile-modal">
-                <div class="tile-modal-header">
-                    <div class="tile-modal-header-left">
-                        <span class="tile-modal-coord">{{ targetCoord }}</span>
-                        <span class="tile-modal-status-pill ready">{{ firing ? 'Firing…' : 'Target' }}</span>
-                    </div>
-                    <button class="tile-modal-close" :disabled="firing" @click="closeModal">✕</button>
+        <!-- Firing: a small card beside the cell, so the board stays in view. A
+             stray click never spends a bullet: it takes this card's Fire. -->
+        <Teleport to="body">
+            <div v-if="targetCoord" ref="popEl" class="fire-pop" :class="pop?.side ?? 'right'"
+                :style="pop?.style ?? { visibility: 'hidden' }" role="dialog" :aria-label="`Fire at ${targetCoord}`">
+                <div class="fire-pop-head">
+                    <span class="fire-pop-coord">{{ targetCoord }}</span>
+                    <span class="fire-pop-waters">{{ possessive(ownerName) }} waters</span>
                 </div>
-
-                <div class="tile-modal-body">
-                    <p class="tile-modal-description">
-                        Fire one bullet at <strong>{{ targetCoord }}</strong> in {{ possessive(ownerName) }} waters?
-                        You have <strong>{{ bullets }}</strong> {{ bullets === 1 ? 'bullet' : 'bullets' }}.
-                    </p>
-                </div>
-
-                <div class="tile-modal-footer">
-                    <button class="tile-modal-cancel-btn" :disabled="firing" @click="closeModal">Cancel</button>
-                    <button class="tile-modal-fire-btn" :class="{ firing }" :disabled="firing" @click="fireTarget">
+                <p class="fire-pop-ammo">
+                    <span class="fire-pop-shells" aria-hidden="true">
+                        <span v-for="n in Math.min(bullets ?? 0, SHELLS_SHOWN)" :key="n" class="fire-pop-shell" />
+                    </span>
+                    {{ bullets }} {{ bullets === 1 ? 'bullet' : 'bullets' }}
+                </p>
+                <div class="fire-pop-actions">
+                    <!-- Nothing to cancel once the shot is away: the firing button takes the row. -->
+                    <button v-if="!firing" type="button" class="fire-pop-cancel" @click="closeModal">Cancel</button>
+                    <button ref="fireBtn" type="button" class="fire-pop-fire" :class="{ firing }" :disabled="firing" @click="fireTarget">
                         <span v-if="firing" class="tile-modal-fire-spinner" aria-hidden="true" />
-                        {{ firing ? 'Attack incoming…' : '⚓ Fire' }}
+                        {{ firing ? 'Incoming…' : 'Fire' }}
                     </button>
                 </div>
             </div>
-        </div>
+        </Teleport>
+
+        <Teleport to="body">
+            <div v-for="st in sunkStamps" :key="st.key" class="ship-sunk-stamp" :style="{ left: st.left + 'px', top: st.top + 'px' }"
+                aria-hidden="true">{{ st.text }}</div>
+        </Teleport>
 
         <Teleport to="body">
             <div v-if="tip" class="tile-hover-tip" :class="{ below: tip.below }" :style="tip.style">
@@ -130,12 +145,12 @@
 
 <script setup lang="ts">
 import '@/assets/battleshipBoard.css'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { BoardShape, Decoy, Orientation, OwnShip, Shield, ShotResult } from '@/api/types'
 import type { FleetShip, Shot, Team } from '@/utils/gameModel'
 import { ATTACK_WARNING_MS, type ShotFiredSignal } from '@/composables/useGameData'
 import { placementProblem, shipCells } from '@/utils/board'
-import { formatCoord } from '@/utils/coord'
+import { formatCoord, parseCoord } from '@/utils/coord'
 import { hullAt, shipImageSrc, wreckOf, type Wreck } from '@/utils/wrecks'
 import { possessive } from '@/utils/possessive'
 import { attackTypeForSeed, type AttackType } from '@/utils/attackTypes'
@@ -359,7 +374,7 @@ function onShipImgError(name: string | null) {
     if (name) failedShipImages.value = new Set(failedShipImages.value).add(name)
 }
 
-const wrecks = computed(() => {
+const allWrecks = computed(() => {
     if (props.ownShips) return []
     // A wreck whose finishing shot is still animating waits for the impact.
     const hidden = new Set([...pendingReveal.value, ...inFlightCoords.value])
@@ -369,6 +384,38 @@ const wrecks = computed(() => {
         return [{ ...wreck, image: wreck.image && !failedShipImages.value.has(wreck.image) ? wreck.image : null }]
     })
 })
+
+/** A ship going down under a shot that just landed: its art sinks first, the wreck after. */
+const sinkingShips = computed(() =>
+    allWrecks.value.filter((w) => w.image && w.cells.some((c) => sinkingCoords.value.has(c))),
+)
+
+/** A ship sunk under an attack still on the tile: it waits, as hit ice, for the tile to clear. */
+const heldShips = computed(() => allWrecks.value.filter((w) => w.cells.some((c) => heldCoords.value.has(c))))
+
+const wrecks = computed(() =>
+    allWrecks.value.filter((w) => !sinkingShips.value.includes(w) && !heldShips.value.includes(w)),
+)
+
+function isSettling(ship: Wreck) {
+    return ship.cells.some((c) => settlingCoords.value.has(c))
+}
+
+/** Bubbles off a sinking hull: along it when it lies across, up its length when it lies down the board. */
+function sinkBubbles(ship: Wreck) {
+    if (ship.orientation === 'horizontal') {
+        return [-0.35, -0.15, 0.05, 0.25].map((a, i) => ({
+            left: `${(50 + a * 100).toFixed(0)}%`,
+            top: 'calc(50% + 14px)',
+            animationDelay: `${i * 0.1}s`,
+        }))
+    }
+    return [[-10, 0.7], [8, 0.45], [-4, 0.2], [10, 0.05]].map(([dx, b], i) => ({
+        left: `calc(50% + ${dx}px)`,
+        top: `calc(${((1 - b!) * 100).toFixed(0)}% - 10px)`,
+        animationDelay: `${i * 0.1}s`,
+    }))
+}
 
 const hullCells = computed(() => {
     const set = new Set<string>()
@@ -415,7 +462,11 @@ function isTargetable(cell: Cell) {
 function cellClasses(cell: Cell) {
     if (!cell.playable) return { 'off-board': true }
     const inPreview = preview.value?.cells.has(cell.coord)
+    const landing = landed.value.get(cell.coord)
     return {
+        'land-miss': landing === 'miss',
+        'land-hit': landing === 'hit' || landing === 'sunk',
+        'land-bob': bobbing.value.has(cell.coord),
         'sunk-cell': wrecks.value.some((w) => w.cells.includes(cell.coord)),
         fired: shotAt.value.has(cell.coord),
         targetable: isTargetable(cell),
@@ -424,11 +475,12 @@ function cellClasses(cell: Cell) {
         placeable: !!props.canPlace && (!!selectedShip.value || ownShipAt.value.has(cell.coord)),
         aimable: !!props.aim,
         shielded: shieldUntil.value.has(cell.coord),
+        aimed: targetCoord.value === cell.coord,
     }
 }
 
 // Clicks are actions: place the ship in hand, pick up a placed one, or aim.
-// Firing goes through a confirm dialog so a stray click never spends a bullet.
+// Firing goes through the fire card beside the cell, so a stray click never spends a bullet.
 const targetCoord = ref<string | null>(null)
 
 function onCellClick(cell: Cell) {
@@ -455,6 +507,83 @@ function onCellClick(cell: Cell) {
 function closeModal() {
     if (!firing.value) targetCoord.value = null
 }
+
+// ── The fire card ──
+// Beside the cell: to its right, else its left, else (a narrow screen) under it.
+// Its arrow points at the cell, and it follows the cell when the page scrolls.
+
+const POP_WIDTH = 240
+const POP_GAP = 12
+const SHELLS_SHOWN = 10
+const popEl = ref<HTMLElement | null>(null)
+const fireBtn = ref<HTMLButtonElement | null>(null)
+const pop = ref<{ side: 'right' | 'left' | 'below'; style: Record<string, string> } | null>(null)
+
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, Math.max(lo, hi)))
+
+function placePop() {
+    const coord = targetCoord.value
+    const cellEl = coord ? gridEl.value?.querySelector<HTMLElement>(`[data-coord="${coord}"]`) : null
+    if (!cellEl) {
+        pop.value = null
+        return
+    }
+    const r = cellEl.getBoundingClientRect()
+    const vw = window.innerWidth
+    const vh = window.innerHeight
+    const h = popEl.value?.offsetHeight ?? 140
+    const midY = r.top + r.height / 2
+    const midX = r.left + r.width / 2
+    if (r.right + POP_GAP + POP_WIDTH <= vw - 8 || r.left - POP_GAP - POP_WIDTH >= 8) {
+        const side = r.right + POP_GAP + POP_WIDTH <= vw - 8 ? 'right' : 'left'
+        const left = side === 'right' ? r.right + POP_GAP : r.left - POP_GAP - POP_WIDTH
+        const top = clamp(midY - h / 2, 8, vh - h - 8)
+        pop.value = { side, style: { left: `${Math.round(left)}px`, top: `${Math.round(top)}px`, '--arrow': `${Math.round(clamp(midY - top, 14, h - 14))}px` } }
+        return
+    }
+    const left = clamp(midX - POP_WIDTH / 2, 8, vw - POP_WIDTH - 8)
+    pop.value = { side: 'below', style: { left: `${Math.round(left)}px`, top: `${Math.round(r.bottom + POP_GAP)}px`, '--arrow': `${Math.round(clamp(midX - left, 14, POP_WIDTH - 14))}px` } }
+}
+
+// Placed twice: once to draw it, then again now that its height is known.
+watch(targetCoord, async (coord) => {
+    pop.value = null
+    if (!coord) return
+    await nextTick()
+    placePop()
+    await nextTick()
+    placePop()
+    fireBtn.value?.focus({ preventScroll: true })
+})
+
+function onPopScroll() {
+    if (targetCoord.value) placePop()
+}
+
+// A click anywhere but the card (or a cell, which picks a new target) puts it away.
+function onDocPointerDown(e: PointerEvent) {
+    if (!targetCoord.value) return
+    const t = e.target as Element | null
+    if (popEl.value?.contains(t) || t?.closest?.('.battle-board-cell.targetable')) return
+    closeModal()
+}
+
+function onKey(e: KeyboardEvent) {
+    if (e.key === 'Escape' && targetCoord.value) closeModal()
+}
+
+onMounted(() => {
+    window.addEventListener('scroll', onPopScroll, true)
+    window.addEventListener('resize', onPopScroll)
+    document.addEventListener('pointerdown', onDocPointerDown)
+    document.addEventListener('keydown', onKey)
+})
+onUnmounted(() => {
+    window.removeEventListener('scroll', onPopScroll, true)
+    window.removeEventListener('resize', onPopScroll)
+    document.removeEventListener('pointerdown', onDocPointerDown)
+    document.removeEventListener('keydown', onKey)
+})
 
 // ── Hover ──
 
@@ -539,6 +668,8 @@ interface ActiveShot {
     attackType: AttackType
     /** This client fired it: its outcome toast waits for the burst. */
     signal: ShotFiredSignal | null
+    /** The attack has left the tile (only the styles that stay on it after impact say so). */
+    clear: boolean
 }
 
 let nextShotId = 0
@@ -586,7 +717,7 @@ async function fireTarget() {
         return
     }
 
-    // Hold the dialog open with the button spinning for the warning window, so
+    // Hold the card open with the button spinning for the warning window, so
     // the firer sees the same countdown everyone else is getting.
     fireTimer = setTimeout(() => {
         firing.value = false
@@ -597,6 +728,7 @@ async function fireTarget() {
 function onShotBurst(coord: string) {
     pendingReveal.value.delete(coord)
     const shot = activeShots.value.find((s) => s.coord === coord)
+    if (shot?.result) land(coord, shot.result, LINGERING.has(shot.attackType) && !shot.clear)
     if (shot) emit('shot-landed', `${shot.attackerTeamId}:${coord}`)
     if (shot?.signal) emit('fire-result', shot.signal)
 }
@@ -621,6 +753,7 @@ watch(
                 result: evt.result,
                 attackType,
                 signal: mine ? evt : null,
+                clear: false,
             })
             // Keep the result hidden page-wide until this animation lands.
             emit('shot-claimed', key)
@@ -652,16 +785,141 @@ watch(
             result: shot.result === 'decoy' ? 'hit' : shot.result,
             attackType: props.forceAttackType ?? attackTypeForSeed(shot.animationSeed, shot.firedAt),
             signal: null,
+            clear: false,
         })
     },
 )
 
 onUnmounted(() => clearTimeout(fireTimer))
 
+// ── The board's part of a shot landing ──
+// AttackImpact plays the flash, the words and the stamp over the cell; the
+// board moves its own pieces at the same burst: a miss sinks the floe and
+// rocks the four round it, a hit jolts the board and flares the broken ice,
+// and a ship that's sunk goes down where it lay before its wreck settles and
+// its name is stamped on it. Some styles (molanisks, seamen, snakes) stay on
+// the tile a while after impact; a ship they sank waits for them to leave
+// before it goes down, so the sinking is never hidden under them.
+
+const LINGERING = new Set<AttackType>(['molanisk', 'seamen', 'snake'])
+
+const LAND_MS = 1000
+const JOLT_MS = 420
+const SINK_MS = 3000
+const STAMP_MS = 2200
+
+const landed = ref<Map<string, ShotResult>>(new Map())
+const jolt = ref(false)
+const sinkingCoords = ref<Set<string>>(new Set())
+const heldCoords = ref<Set<string>>(new Set())
+const settlingCoords = ref<Set<string>>(new Set())
+const sunkStamps = ref<{ key: string; text: string; left: number; top: number }[]>([])
+let landTimers: ReturnType<typeof setTimeout>[] = []
+
+/** The floes round a miss, which rock as it lands. */
+const bobbing = computed(() => {
+    const out = new Set<string>()
+    for (const [coord, result] of landed.value) {
+        if (result !== 'miss') continue
+        const { row, col } = parseCoord(coord)
+        for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+            if (row + dr! >= 0 && col + dc! >= 0) out.add(formatCoord(row + dr!, col + dc!))
+        }
+    }
+    return out
+})
+
+function later(fn: () => void, ms: number) {
+    landTimers.push(setTimeout(fn, ms))
+}
+
+function withCoord<T>(set: Set<T>, coord: T, on: boolean) {
+    const next = new Set(set)
+    if (on) next.add(coord)
+    else next.delete(coord)
+    return next
+}
+
+function land(coord: string, result: ShotResult, waitForClear: boolean) {
+    landed.value = new Map(landed.value).set(coord, result)
+    later(() => {
+        const next = new Map(landed.value)
+        next.delete(coord)
+        landed.value = next
+    }, LAND_MS)
+    if (result === 'miss') return
+    jolt.value = true
+    later(() => (jolt.value = false), JOLT_MS)
+    if (result !== 'sunk') return
+    if (waitForClear) heldCoords.value = withCoord(heldCoords.value, coord, true)
+    else sink(coord)
+}
+
+/** The tile under a shot is clear of its attack: a ship held for it goes down now. */
+function onShotClear(id: number) {
+    const shot = activeShots.value.find((s) => s.id === id)
+    if (!shot) return
+    shot.clear = true
+    if (heldCoords.value.has(shot.coord)) sink(shot.coord)
+}
+
+function sink(coord: string) {
+    heldCoords.value = withCoord(heldCoords.value, coord, false)
+    sinkingCoords.value = withCoord(sinkingCoords.value, coord, true)
+    later(() => {
+        sinkingCoords.value = withCoord(sinkingCoords.value, coord, false)
+        settlingCoords.value = withCoord(settlingCoords.value, coord, true)
+        stampWreck(coord)
+    }, SINK_MS)
+    later(() => {
+        settlingCoords.value = withCoord(settlingCoords.value, coord, false)
+        sunkStamps.value = sunkStamps.value.filter((s) => s.key !== coord)
+    }, SINK_MS + STAMP_MS)
+}
+
+/** "Destroyer sunk", stamped in the middle of the wreck the shot at coord finished. */
+function stampWreck(coord: string) {
+    const ship = allWrecks.value.find((w) => w.cells.includes(coord))
+    const grid = gridEl.value
+    if (!ship || !grid) return
+    const rects = ship.cells
+        .map((c) => grid.querySelector<HTMLElement>(`[data-coord="${c}"]`)?.getBoundingClientRect())
+        .filter((r): r is DOMRect => !!r)
+    if (!rects.length) return
+    const left = (Math.min(...rects.map((r) => r.left)) + Math.max(...rects.map((r) => r.right))) / 2
+    const top = (Math.min(...rects.map((r) => r.top)) + Math.max(...rects.map((r) => r.bottom))) / 2
+    // Keep the stamp on the board: a ship by the edge gets it nudged inwards.
+    // Its width is estimated from the text (24px caps, wide spacing, padding).
+    const text = `${ship.displayName} sunk`
+    const half = (text.length * 20 + 40) / 2
+    const board = grid.getBoundingClientRect()
+    const lo = Math.max(board.left, 0) + half
+    const hi = Math.min(board.right, window.innerWidth) - half
+    sunkStamps.value = [
+        ...sunkStamps.value,
+        { key: coord, text, left: lo <= hi ? Math.min(Math.max(left, lo), hi) : (lo + hi) / 2, top },
+    ]
+}
+
+function clearLanding() {
+    landTimers.forEach(clearTimeout)
+    landTimers = []
+    landed.value = new Map()
+    jolt.value = false
+    heldCoords.value = new Set()
+    sinkingCoords.value = new Set()
+    settlingCoords.value = new Set()
+    sunkStamps.value = []
+}
+
+onUnmounted(clearLanding)
+
 function onShotDone(id: number) {
     const shot = activeShots.value.find((s) => s.id === id)
     if (shot) {
         pendingReveal.value.delete(shot.coord)
+        // In case the attack ended (or was skipped) without saying the tile was clear.
+        if (heldCoords.value.has(shot.coord)) sink(shot.coord)
         // Safety net in case the animation ended without a burst.
         emit('shot-landed', `${shot.attackerTeamId}:${shot.coord}`)
     }
@@ -670,7 +928,11 @@ function onShotDone(id: number) {
 
 // The page's auto-switch waits for this before counting down its return.
 watch(
-    () => activeShots.value.length > 0,
+    () =>
+        activeShots.value.length > 0 ||
+        heldCoords.value.size > 0 ||
+        sinkingCoords.value.size > 0 ||
+        settlingCoords.value.size > 0,
     (active) => emit('animating', active),
 )
 
@@ -681,6 +943,7 @@ watch(
     () => props.ownerId,
     () => {
         if (!firing.value) targetCoord.value = null
+        clearLanding()
         if (!activeShots.value.length) return
         for (const s of activeShots.value) {
             pendingReveal.value.delete(s.coord)
