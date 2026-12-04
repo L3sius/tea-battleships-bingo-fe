@@ -1,7 +1,11 @@
+/* The admin page: the site's winter look (frost cards, Josefin capitals, team
+   colours on the edges, ice-floe primary buttons, snowed-in popups) at a
+   working density. */
+
 .admin-view {
-    max-width: 1100px;
+    max-width: 1180px;
     margin: 0 auto;
-    padding: 32px 20px 60px;
+    padding: 24px 20px 60px;
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -9,13 +13,10 @@
     color: var(--color-fg);
 }
 
-.admin-title {
-    margin: 0;
-    font-family: var(--font-display);
-    text-transform: uppercase;
-    font-weight: 700;
-    font-size: 22px;
-    color: var(--color-primary);
+.admin-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
 }
 
 .admin-card {
@@ -24,12 +25,84 @@
     gap: 10px;
     padding: 16px 18px;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    background: var(--color-bg-alt);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(180deg, var(--color-card) 0%, var(--color-bg-alt) 100%);
 }
 
-.admin-login {
-    max-width: 360px;
+/* Team cards carry their colour down the left edge, as the task list's picker does. */
+.admin-team,
+.admin-board {
+    border-left: 3px solid var(--team, var(--color-border));
+}
+
+.admin-title {
+    margin: 0;
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: 0.06em;
+    color: var(--color-primary);
+}
+
+.admin-section-title,
+.admin-team-name,
+.admin-board-title,
+.admin-task-title {
+    margin: 0;
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 0.05em;
+    color: var(--color-primary);
+}
+
+.admin-team-name {
+    color: var(--team, var(--color-primary));
+    font-size: 18px;
+}
+
+.admin-subtitle,
+.admin-label {
+    margin: 0;
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-fg-dim);
+}
+
+.admin-subtitle {
+    margin-top: 6px;
+}
+
+.admin-hint {
+    margin: 0;
+    font-size: 13px;
+    color: var(--color-fg-dim);
+}
+
+.admin-note {
+    margin: 0;
+    padding: 6px 10px;
+    border: 1px dashed rgba(205, 238, 255, 0.35);
+    border-radius: var(--radius);
+    background: var(--color-ice-soft);
+    font-size: 13px;
+}
+
+.admin-warn {
+    color: #e0a83c;
+}
+
+.admin-gold {
+    color: var(--color-gold);
+}
+
+.admin-spacer {
+    flex: 1;
 }
 
 .admin-toolbar,
@@ -41,34 +114,12 @@
     gap: 8px;
 }
 
-.admin-spacer {
-    flex: 1;
+.admin-inline-tight {
+    display: inline-flex;
+    gap: 6px;
 }
 
-.admin-phase {
-    padding: 4px 12px;
-    border-radius: 999px;
-    border: 1px solid var(--color-border);
-    font-family: var(--font-display);
-    text-transform: uppercase;
-    font-weight: 600;
-    font-size: 13px;
-}
-
-.admin-phase.running {
-    border-color: #5cb85c;
-    color: #8fd68f;
-}
-
-.admin-phase.finished {
-    border-color: var(--color-primary);
-    color: var(--color-primary);
-}
-
-.admin-label {
-    font-size: 13px;
-    color: var(--color-fg-dim);
-}
+/* ── Controls ── */
 
 .admin-input {
     padding: 7px 10px;
@@ -80,34 +131,83 @@
     font-size: 13px;
 }
 
+.admin-input:focus {
+    outline: none;
+    border-color: rgba(var(--color-primary-rgb), 0.6);
+}
+
+.admin-narrow {
+    width: 120px;
+}
+
 .admin-btn {
-    padding: 6px 12px;
+    /* Josefin's capitals sit high in their line: more padding on top. */
+    padding: 8px 14px 5px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
     background: transparent;
     color: var(--color-fg);
-    font: inherit;
-    font-size: 13px;
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
     cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, filter 0.15s;
 }
 
 .admin-btn:hover:not(:disabled) {
-    border-color: var(--color-primary);
+    border-color: rgba(var(--color-primary-rgb), 0.6);
 }
 
 .admin-btn:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: default;
 }
 
+.admin-btn:focus-visible,
+.admin-chip-btn:focus-visible,
+.admin-tab:focus-visible,
+.admin-task-row:focus-visible,
+.admin-item:focus-visible,
+.admin-team-pick:focus-visible,
+.admin-toggle:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+/* The main action: a slab of ice, as Port Sarim's buy button. */
 .admin-btn.primary {
-    border-color: var(--color-primary);
-    color: var(--color-primary);
+    border: none;
+    padding: 9px 16px 6px;
+    background: linear-gradient(145deg, #e8f4fb 0%, #b9d6ea 55%, #8fb6d2 100%);
+    clip-path: polygon(3% 12%, 50% 4%, 97% 10%, 99% 50%, 96% 90%, 50% 96%, 4% 88%, 1% 50%);
+    color: #0b1c2b;
+}
+
+.admin-btn.primary:hover:not(:disabled) {
+    filter: drop-shadow(0 0 8px rgba(205, 238, 255, 0.45)) brightness(1.06);
 }
 
 .admin-btn.danger {
     border-color: var(--color-sunk);
     color: #ffb3b3;
+}
+
+.admin-btn.danger:hover:not(:disabled) {
+    border-color: var(--color-hit);
+    background: rgba(139, 0, 0, 0.22);
+}
+
+.admin-btn.ghost {
+    border-color: transparent;
+    color: var(--color-fg-dim);
+}
+
+.admin-btn.ghost:hover:not(:disabled) {
+    border-color: var(--color-border);
+    color: var(--color-fg);
 }
 
 .admin-link {
@@ -118,6 +218,10 @@
     font: inherit;
     font-size: 12px;
     cursor: pointer;
+}
+
+.admin-link:hover {
+    text-decoration: underline;
 }
 
 .admin-link.danger {
@@ -132,71 +236,77 @@
     background: rgba(139, 0, 0, 0.18);
     color: #ffb3b3;
     font-size: 13px;
+}
+
+/* Filter and pick chips, as the task list's. */
+.admin-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.admin-chip-btn {
+    box-sizing: border-box;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px 0;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: transparent;
+    font-family: var(--font-menu);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--color-fg-dim);
     cursor: pointer;
 }
 
-.admin-code-reveal {
-    border-color: var(--color-primary);
+.admin-chip-btn:hover {
+    border-color: rgba(var(--color-primary-rgb), 0.5);
 }
 
-.admin-code-reveal p {
-    margin: 0;
-    font-size: 14px;
+.admin-chip-btn[aria-pressed='true'] {
+    border-color: var(--team, var(--color-primary));
+    background: color-mix(in srgb, var(--team, rgb(var(--color-primary-rgb))) 16%, transparent);
+    color: var(--color-fg);
 }
 
-.admin-code {
-    align-self: flex-start;
-    padding: 8px 14px;
-    border-radius: var(--radius);
-    background: var(--color-bg-deep);
-    font-family: var(--font-code);
-    font-size: 20px;
-    letter-spacing: 0.08em;
-    color: var(--color-primary);
-    user-select: all;
+/* A ship not yet on the board. */
+.admin-chip-btn:not(.placed):not([aria-pressed='true']) {
+    border-style: dashed;
 }
 
-.admin-team-name,
-.admin-section-title {
-    margin: 0;
-    font-family: var(--font-display);
-    text-transform: uppercase;
-    font-size: 17px;
-    color: var(--color-primary);
+.admin-fleet .admin-chip-btn.placed::before {
+    content: '✓';
+    color: var(--color-complete);
 }
 
-.admin-team-stat {
-    font-size: 13px;
-    color: var(--color-fg-dim);
-}
-
-.admin-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-}
-
-.admin-table th {
-    text-align: left;
+.admin-chip-count {
+    margin-left: 2px;
+    font-family: var(--font-mono);
     font-weight: 600;
+    letter-spacing: 0;
     color: var(--color-fg-dim);
 }
 
-.admin-table th,
-.admin-table td {
-    padding: 6px 8px;
-    border-bottom: 1px solid var(--color-border);
-    vertical-align: middle;
-}
-
+/* A static tag: an account, a crew member. */
 .admin-chip {
     display: inline-flex;
     align-items: center;
     gap: 4px;
     margin: 2px 6px 2px 0;
-    padding: 1px 6px;
-    border-radius: 3px;
-    background: rgba(255, 255, 255, 0.06);
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(var(--color-primary-rgb), 0.08);
+    font-size: 12px;
+}
+
+.admin-chip b {
+    font-family: var(--font-mono);
+    color: var(--color-fg-dim);
 }
 
 .admin-chip-x {
@@ -208,29 +318,314 @@
     cursor: pointer;
 }
 
-.admin-warn {
+.admin-chip-x:hover {
+    color: #ff8a8a;
+}
+
+.admin-badge {
+    padding: 3px 10px 1px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    font-family: var(--font-menu);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.admin-badge.ok {
+    color: var(--color-complete);
+}
+
+.admin-badge.warn {
     color: #e0a83c;
 }
 
-.admin-mono {
+/* ── Toolbar, scoreboard, tabs ── */
+
+.admin-toolbar {
+    padding-bottom: 4px;
+}
+
+.admin-phase,
+.admin-live {
+    padding: 4px 12px 2px;
+    border-radius: 999px;
+    border: 1px solid var(--color-border);
+    font-family: var(--font-menu);
+    text-transform: uppercase;
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--color-fg-dim);
+}
+
+.admin-phase.running {
+    border-color: var(--color-complete);
+    color: var(--color-complete);
+}
+
+.admin-phase.finished {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+.admin-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-color: transparent;
+}
+
+.admin-live::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    margin-top: -2px;
+    border-radius: 50%;
+    background: var(--color-muted);
+}
+
+.admin-live.on::before {
+    background: var(--color-complete);
+    box-shadow: 0 0 6px var(--color-complete);
+}
+
+.admin-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px 4px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-fg-dim);
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.admin-toggle svg {
+    width: 15px;
+    height: 15px;
+    margin-top: -3px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+}
+
+.admin-toggle[aria-pressed='true'] {
+    border-color: #e0a83c;
+    color: #e0a83c;
+}
+
+.admin-scoreboard {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+}
+
+.admin-score {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 14px;
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--team);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--team) 7%, var(--color-bg-alt));
+}
+
+.admin-score-name {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--team);
+}
+
+.admin-score-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--color-fg-dim);
+}
+
+.admin-score-stats b {
+    font-size: 16px;
+    color: var(--color-fg);
+}
+
+.admin-score-stats .admin-gold b {
+    color: var(--color-gold);
+}
+
+/* Section links, set like the top nav's. */
+.admin-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.admin-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 2px 8px;
+    border: none;
+    background: none;
+    color: var(--color-muted);
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color 0.15s;
+}
+
+.admin-tab:hover {
+    color: var(--color-fg);
+}
+
+.admin-tab[aria-current='page'] {
+    color: var(--color-primary-light);
+    text-shadow: 0 0 10px rgba(205, 238, 255, 0.45);
+}
+
+/* A frost line under the open section. */
+.admin-tab[aria-current='page']::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--color-ice), transparent);
+}
+
+.admin-tab-badge {
+    min-width: 18px;
+    padding: 3px 5px 1px;
+    border-radius: 999px;
+    background: #e0a83c;
+    color: #0b1c2b;
+    font-size: 10px;
+    letter-spacing: 0;
+    text-align: center;
+}
+
+/* ── Login and new code ── */
+
+.admin-login {
+    align-self: center;
+    width: min(360px, 100%);
+    margin-top: 40px;
+}
+
+.admin-code-reveal {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 24px rgba(205, 238, 255, 0.08);
+}
+
+.admin-code-reveal p {
+    margin: 0;
+    font-size: 14px;
+}
+
+.admin-code,
+.admin-url {
+    padding: 8px 14px;
+    border-radius: var(--radius);
+    background: var(--color-bg-deep);
     font-family: var(--font-code);
+    color: var(--color-primary);
+    user-select: all;
+    word-break: break-all;
 }
 
-.admin-command {
-    color: var(--color-fg-dim);
-    word-break: break-word;
+.admin-code {
+    font-size: 20px;
+    letter-spacing: 0.08em;
 }
 
-.admin-hint {
-    margin: 0;
+.admin-url {
     font-size: 13px;
-    color: var(--color-fg-dim);
 }
 
-.admin-list {
-    margin: 0;
-    padding-left: 18px;
+/* ── Tables ── */
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
     font-size: 13px;
+}
+
+.admin-table th {
+    text-align: left;
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+.admin-table th,
+.admin-table td {
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--color-border-soft);
+    vertical-align: middle;
+}
+
+.admin-table tbody tr:hover {
+    background: rgba(var(--color-primary-rgb), 0.03);
+}
+
+.admin-table .num {
+    text-align: right;
+    font-family: var(--font-mono);
+}
+
+.admin-row-end {
+    text-align: right;
+    white-space: nowrap;
+}
+
+/* ── Teams ── */
+
+.admin-team-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr));
+    gap: 14px;
+    align-items: start;
+}
+
+/* Dink health beside a member's name. */
+.admin-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin: 0 8px 1px 0;
+    border-radius: 50%;
+    background: var(--color-complete);
+}
+
+.admin-dot.quiet {
+    background: #e0a83c;
+}
+
+.admin-dot.never {
+    background: transparent;
+    border: 1.5px solid #e0a83c;
 }
 
 .admin-fleet {
@@ -242,60 +637,649 @@
     border-radius: var(--radius);
 }
 
-.admin-fleet-ships {
-    display: flex;
-    flex-wrap: wrap;
-}
-
-.admin-ship {
-    border: 1px dashed var(--color-border);
-    color: var(--color-fg);
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
-}
-
-.admin-ship.placed {
-    border-style: solid;
-}
-
-.admin-ship.selected {
-    border-color: var(--color-primary);
-    color: var(--color-primary);
-}
-
 /* The board sizes its cells from these, as the home page's centre column does. */
-.admin-fleet-board {
+.admin-board-frame {
     --cell: 34px;
     --label-col: 30px;
     display: flex;
     justify-content: center;
+    overflow-x: auto;
 }
 
-.admin-fleet-badge {
-    padding: 2px 10px;
-    border-radius: 999px;
-    border: 1px solid #e0a83c;
-    color: #e0a83c;
-    font-size: 12px;
-    font-weight: 600;
+.admin-strangers {
+    border-color: rgba(224, 168, 60, 0.45);
 }
 
-.admin-fleet-badge.ready {
-    border-color: #5cb85c;
-    color: #8fd68f;
+/* ── Team picker ── */
+
+.admin-team-picker {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 8px;
 }
 
-/* Port Sarim levers under each team. */
-.admin-shop {
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid var(--color-border-soft);
+.admin-team-pick {
     display: flex;
     flex-direction: column;
+    gap: 3px;
+    padding: 9px 12px 8px;
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--team);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--color-fg-dim);
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.admin-team-pick:hover {
+    border-color: color-mix(in srgb, var(--team) 55%, var(--color-border));
+    border-left-color: var(--team);
+}
+
+.admin-team-pick[aria-pressed='true'] {
+    border-color: var(--team);
+    background: color-mix(in srgb, var(--team) 14%, transparent);
+    color: var(--color-fg);
+}
+
+.admin-team-pick-name {
+    font-family: var(--font-menu);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.admin-team-pick-detail {
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+
+/* ── Tasks ── */
+
+.admin-tasks {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 14px;
+    align-items: start;
+}
+
+.admin-tasks-list {
+    max-height: 70vh;
+    overflow-y: auto;
     gap: 6px;
 }
 
-.admin-narrow {
-    width: 110px;
+/* The task icon is placed absolutely in the public list; here it sits in the row. */
+.admin-view .task-icon {
+    position: static;
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+}
+
+.admin-view .task-icon img {
+    max-width: 24px;
+    max-height: 24px;
+}
+
+.admin-task-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 5px 10px;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius);
+    /* Frost creeps across the row as the task fills, as on the public list. */
+    background: linear-gradient(90deg, rgba(205, 238, 255, 0.1) var(--fill, 0%), transparent var(--fill, 0%));
+    color: var(--color-fg);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.admin-task-row:hover {
+    border-color: rgba(var(--color-primary-rgb), 0.4);
+}
+
+.admin-task-row[aria-pressed='true'] {
+    border-color: var(--team, var(--color-primary));
+    box-shadow: inset 3px 0 0 var(--team, var(--color-primary));
+}
+
+.admin-task-row.done {
+    color: var(--color-fg-dim);
+}
+
+.admin-task-name {
+    flex: 1;
+    min-width: 0;
+}
+
+.admin-tag {
+    margin-left: 6px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: rgba(205, 238, 255, 0.12);
+    font-size: 11px;
+}
+
+.admin-task-count {
+    font-family: var(--font-mono);
+    color: var(--color-fg-dim);
+    white-space: nowrap;
+}
+
+.admin-done {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.admin-done summary {
+    padding: 6px 0;
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-fg-dim);
+    cursor: pointer;
+}
+
+.admin-done[open] .admin-task-row {
+    margin-bottom: 6px;
+}
+
+.admin-task-detail {
+    position: sticky;
+    top: 12px;
+}
+
+.admin-task-detail.empty {
+    min-height: 120px;
+    justify-content: center;
+    text-align: center;
+}
+
+.admin-task-head {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.admin-task-head .task-icon {
+    width: 44px;
+    height: 44px;
+}
+
+.admin-task-head .task-icon img {
+    max-width: 36px;
+    max-height: 36px;
+}
+
+.admin-task-desc {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--color-fg-dim);
+}
+
+.admin-task-progress {
+    margin: 6px 0 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--color-fg-dim);
+}
+
+.admin-task-progress b {
+    font-size: 16px;
+    color: var(--color-fg);
+}
+
+.admin-task-section {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.admin-task-section-title {
+    display: flex;
+    gap: 6px;
+    margin: 4px 0 0;
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-fg-dim);
+}
+
+.admin-task-section.done .admin-task-section-title {
+    color: var(--color-complete);
+}
+
+.admin-task-items {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.admin-task-items li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+    padding: 3px 8px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    color: var(--color-muted);
+}
+
+.admin-task-items li.got {
+    background: rgba(93, 207, 184, 0.07);
+    color: var(--color-fg);
+}
+
+.admin-task-item-name {
+    flex: 1 1 140px;
+}
+
+.admin-task-item-tally {
+    font-family: var(--font-mono);
+    font-weight: 600;
+}
+
+.admin-task-crew {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+}
+
+.admin-task-done {
+    margin: 0;
+    color: var(--color-complete);
+    font-size: 14px;
+}
+
+.admin-fix {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-border-soft);
+}
+
+.admin-fix-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+
+.admin-fix-row .admin-label {
+    min-width: 48px;
+}
+
+.admin-fix-row select.admin-input {
+    flex: 1 1 160px;
+    min-width: 0;
+}
+
+.admin-amount {
+    width: 72px;
+}
+
+/* ── Port Sarim ── */
+
+.admin-shop {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 14px;
+    align-items: start;
+}
+
+.admin-purse {
+    display: flex;
+    gap: 18px;
+    margin: 0;
+    font-family: var(--font-mono);
+    color: var(--color-fg-dim);
+}
+
+.admin-purse b {
+    font-size: 22px;
+    color: var(--color-fg);
+}
+
+.admin-purse .admin-gold b {
+    color: var(--color-gold);
+}
+
+.admin-effects {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.admin-effects li {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 5px 10px;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius);
+    font-size: 13px;
+}
+
+.admin-items {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 6px;
+}
+
+.admin-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--color-fg-dim);
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-align: left;
+    cursor: pointer;
+}
+
+.admin-item .item-icon {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+.admin-item:hover {
+    border-color: rgba(var(--color-primary-rgb), 0.5);
+}
+
+.admin-item[aria-pressed='true'] {
+    border-color: var(--color-primary);
+    background: rgba(var(--color-primary-rgb), 0.12);
+    color: var(--color-fg);
+}
+
+.admin-aim {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.admin-board-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    font-size: 14px;
+}
+
+.admin-board-title .admin-hint {
+    font-family: var(--font-sans);
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.admin-aim-foot {
+    margin: 0;
+    font-size: 13px;
+    color: var(--color-fg-dim);
+    text-align: center;
+}
+
+.admin-aim-foot.bad {
+    color: #ff8a8a;
+}
+
+/* ── Board ── */
+
+.admin-spoiler {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    border-style: dashed;
+}
+
+.admin-spoiler p {
+    flex: 1 1 320px;
+    margin: 0;
+    font-size: 13px;
+    color: var(--color-fg-dim);
+}
+
+.admin-spoiler.shown {
+    border-color: #e0a83c;
+}
+
+.admin-boards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+    gap: 14px;
+}
+
+/* ── History ── */
+
+.admin-filters {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 20px;
+}
+
+.admin-history-seq,
+.admin-history-time {
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    color: var(--color-muted);
+}
+
+.admin-history-text {
+    width: 100%;
+}
+
+.admin-team-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin: 0 8px 1px 0;
+    border-radius: 50%;
+}
+
+.admin-kind {
+    display: inline-block;
+    padding: 3px 7px 1px;
+    border-radius: 3px;
+    background: rgba(var(--color-primary-rgb), 0.08);
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-fg-dim);
+}
+
+.admin-kind.fix {
+    background: rgba(224, 168, 60, 0.16);
+    color: #e0a83c;
+}
+
+.admin-kind.dink {
+    background: rgba(93, 207, 184, 0.12);
+    color: var(--color-complete);
+}
+
+.admin-kind.shot {
+    background: rgba(224, 48, 42, 0.14);
+    color: #ff8a8a;
+}
+
+.admin-kind.shop {
+    background: rgba(242, 207, 91, 0.12);
+    color: var(--color-gold);
+}
+
+/* ── Toasts ── */
+
+.admin-toasts {
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + var(--snow-drift-height, 0px));
+    z-index: 320;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: none;
+}
+
+.admin-toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    max-width: min(420px, calc(100vw - 32px));
+    padding: 10px 12px 10px 14px;
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--color-complete);
+    border-radius: var(--radius);
+    background: var(--color-card);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    font-size: 13px;
+    pointer-events: auto;
+    animation: admin-toast-in 0.2s ease-out;
+}
+
+.admin-toast.error {
+    border-left-color: var(--color-hit);
+    color: #ffc9c9;
+}
+
+.admin-toast-x {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-fg-dim);
+    font-size: 11px;
+    cursor: pointer;
+}
+
+@keyframes admin-toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-toast {
+        animation: none;
+    }
+}
+
+/* ── Confirm: the site's snowed-in popup ── */
+
+.admin-confirm-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 310;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(4, 8, 14, 0.78);
+}
+
+.admin-confirm {
+    position: relative;
+    width: min(440px, 92vw);
+    padding: 32px 24px 20px;
+    border: 1px solid rgba(205, 238, 255, 0.35);
+    border-radius: var(--radius);
+    background: var(--color-bg-alt);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 28px rgba(140, 205, 255, 0.08);
+}
+
+.admin-confirm::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 20px;
+    pointer-events: none;
+    background: var(--snow-edge) repeat-x top left / 120px 20px;
+}
+
+.admin-confirm-title {
+    margin: 0;
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--color-primary);
+    overflow-wrap: anywhere;
+}
+
+.admin-confirm-body {
+    margin: 10px 0 0;
+    font-size: 14px;
+    color: var(--color-fg-dim);
+}
+
+.admin-confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+/* ── Narrow screens: one column ── */
+
+@media (max-width: 860px) {
+    .admin-tasks,
+    .admin-shop {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin-task-detail {
+        position: static;
+    }
+
+    .admin-tasks-list {
+        max-height: none;
+    }
+
+    .admin-board-frame {
+        --cell: 28px;
+        --label-col: 24px;
+        justify-content: flex-start;
+    }
 }

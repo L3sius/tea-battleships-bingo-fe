@@ -256,7 +256,7 @@ export interface TaskView {
     counts: Record<string, number>
     /** Everything that would move the task, dropped yet or not. Empty for open-ended tasks. */
     parts: TaskPart[]
-    /** What each member added, most first. Empty until a Dink drop counts (an admin tick adds nobody). */
+    /** What each member added, most first. A hand completion adds nobody; hand-added progress credits whoever the admin picked. */
     crew: TaskCredit[]
     completed: boolean
     completedBy: string | null
@@ -416,6 +416,8 @@ export type AdminAction =
     | { type: 'start_game' }
     | { type: 'end_game' }
     | { type: 'complete_task'; team: number; task: string; member?: string }
+    /** `key` is one of the task's `parts` names; left out for an open-ended task. */
+    | { type: 'add_progress'; team: number; task: string; key?: string; amount: number; member?: string }
     | { type: 'adjust_gold'; team: number; amount: number }
     | { type: 'give_item'; team: number; item: ShopItemKey; target?: string; category?: string }
     | { type: 'reset_shop'; team: number; what: ShopReset }
