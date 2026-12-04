@@ -28,7 +28,8 @@ const props = defineProps<{
     defenderName: string | null
 }>()
 
-const emit = defineEmits<{ done: []; burst: [] }>()
+/** clear: the ice has melted off the tile, so a ship sunk there can be seen going down. */
+const emit = defineEmits<{ done: []; burst: []; clear: [] }>()
 
 // The clan leader runs on with his ancient staff, casts Ice Barrage at the cell, and while the
 // ice block holds it he has a sip of tea and passes comment, then wanders off. He and the ice
@@ -112,6 +113,7 @@ function skip() {
     landed = true
     soloGone = true
     staged.value = false
+    once('clear', () => emit('clear'))
     maybeShowBurst()
 }
 
@@ -233,7 +235,8 @@ async function stage(rect: DOMRect) {
 
         // The ice block on the cell.
         const iced = t - timeline.landAt
-        if (iced >= 0 && iced < Math.min(clips.impact.animation.ticks, ICE_HOLD + ICE_FADE)) {
+        const iceGone = Math.min(clips.impact.animation.ticks, ICE_HOLD + ICE_FADE)
+        if (iced >= 0 && iced < iceGone) {
             once('impact', () => playSound('/sounds/ice-barrage-impact.m4a'))
             ice.show(clips.impact.animation.frames[frameAt(clips.impact.animation, iced, false)] ?? null, effects)
             ice.setOpacity(iced < ICE_HOLD ? 1 : 1 - (iced - ICE_HOLD) / ICE_FADE)
@@ -245,6 +248,7 @@ async function stage(rect: DOMRect) {
             landed = true
             maybeShowBurst()
         }
+        if (iced >= iceGone) once('clear', () => emit('clear'))
 
         render(canvas, shown, view)
         if (soloGone && iced >= ICE_HOLD + ICE_FADE) {
