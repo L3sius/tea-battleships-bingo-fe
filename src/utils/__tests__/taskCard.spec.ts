@@ -112,7 +112,8 @@ describe('cardSections', () => {
         expect(sections).toHaveLength(1)
         expect(sections[0]!.rows.map((r) => [r.label, r.tally, r.who])).toEqual([
             ['Hallowfell', '0/2', []],
-            ['Granite dust', '40/7,500', [{ name: 'Woox', count: '40' }]],
+            // Tallies use the viewer's locale, so build the expected separator the same way.
+            ['Granite dust', `40/${(7500).toLocaleString()}`, [{ name: 'Woox', count: '40' }]],
         ])
     })
 
