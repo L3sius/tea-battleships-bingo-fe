@@ -18,7 +18,8 @@ When this frontend changes in a way the skill should know about, update the Fron
 - `../tea-battleships-bingo-be`: Java 25 + Spring Boot + SQLite. Its `docs/api.md` is the contract; `src/api/types.ts` is hand-mirrored from it.
 - Public `GET /rules`, `/state` and the SSE `/stream`; `/team/*` with `X-Team-Code`; `/admin/*` with `X-Admin-Code` (the `/admin` page, not in the nav).
 - `src/composables/useGameData.ts` loads and streams the public game; `useSession.ts` holds the team and admin codes and the team's own `/team/me`; `useActivity.ts` polls the public `/feed` (filtered server-side by team and task progress) and `useTeamTasks.ts` loads any team's `/teams/{id}/tasks`. `src/utils/gameModel.ts` flattens `/state` into the shot and fleet shapes the components use.
-- `VITE_API_BASE_URL` picks the backend. For local play, run the backend's `dev` profile (`.\gradlew.bat bootRun --args=--spring.profiles.active=dev`, codes `red`, `blue`, admin `admin`; on an empty database it seeds a game six hours in, or a fresh setup with `--battleships.dev-seed=setup`) and start Vite with `VITE_API_BASE_URL=http://localhost:8080`.
+- `VITE_API_BASE_URL` picks the backend. For local play, run the backend's `dev` profile (`.\gradlew.bat bootRun --args=--spring.profiles.active=dev`, codes `red`, `blue`, admin `admin`; on an empty database it seeds a game six hours in, or a fresh setup with `--battleships.dev-seed=setup`) and start Vite (`.env` points at `http://localhost:8080`; `.env.production` at the live API).
+- Production: the site at `https://tea-osrs.com` and the API under `https://tea-osrs.com/api`, both on the clan droplet. Pushes to `master` deploy the site (README, "Deploying"); the backend deploys from its repo's `deploy/`.
 - Task icons are wiki URLs in the backend's `config/challenges.json`; `npm run sync-item-images` mirrors them into `public/images/items/`.
 
 ## Look
