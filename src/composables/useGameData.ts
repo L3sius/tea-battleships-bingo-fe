@@ -121,8 +121,13 @@ const refreshState = coalesced(async () => {
     state.value = await api.getState()
 })
 const refreshMe = coalesced(session.refreshMe)
+// The tasks and Port Sarim's items only appear in /rules from the start.
+const refreshRules = coalesced(async () => {
+    rules.value = await api.getRules()
+})
 
 function refreshAll() {
+    refreshRules()
     refreshState()
     refreshMe()
 }
@@ -150,6 +155,8 @@ function handleEvent(evt: GameEvent, at: string) {
             break
         case 'roster_changed':
         case 'game_started':
+            refreshAll()
+            break
         case 'game_finished':
         // A Port Sarim line can change either team (a plunder, a revealed decoy), and the ledger is on /state.
         case 'port_sarim':

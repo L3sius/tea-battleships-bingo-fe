@@ -12,14 +12,19 @@
 
 <script setup lang="ts">
 import '@/assets/mobileNav.css'
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import ItemIcon from '@/components/ItemIcon.vue'
+import { useGameData } from '@/composables/useGameData'
 import { GOLD_ICON } from '@/utils/portSarim'
 
-const sections = [
+const { rules } = useGameData()
+
+// Port Sarim's items stay secret until the game starts, so its tab waits for them.
+const sections = computed(() => [
     { path: '/', label: 'Board', icon: '⚓' },
-    { path: '/port-sarim', label: 'Port', image: GOLD_ICON },
+    ...(rules.value?.shop.items.length ? [{ path: '/port-sarim', label: 'Port', image: GOLD_ICON }] : []),
     { path: '/rules', label: 'Rules', icon: '📜' },
     { path: '/stats', label: 'Stats', icon: '📊' },
-]
+])
 </script>

@@ -28,6 +28,7 @@ export interface RulesResponse {
     board: BoardShape
     fleet: ShipSpec[]
     endsAt: string | null
+    /** 0 until the game starts: the tasks are secret during setup. */
     tasks: number
     shop: ShopRules
 }
@@ -55,7 +56,7 @@ export interface Find {
     max: number
 }
 
-/** Port Sarim. `items` is empty when the event has no shop. */
+/** Port Sarim. `items` is empty when the event has no shop, and until the game starts. */
 export interface ShopRules {
     startingGold: number
     salvage: { miss: Find; hit: Find }

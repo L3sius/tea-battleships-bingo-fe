@@ -34,17 +34,22 @@
 
 <script setup lang="ts">
 import '@/assets/topNav.css'
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import DinkSetupModal from '@/components/DinkSetupModal.vue'
 import TeamMenu from '@/components/TeamMenu.vue'
+import { useGameData } from '@/composables/useGameData'
 
 /** `tasksCompleted` is null when there's no count the viewer may see. */
 defineProps<{ tasksCompleted: { count: number; label: string } | null; attacksMade: number }>()
 
-const sections = [
+const { rules } = useGameData()
+
+// Port Sarim's items stay secret until the game starts, so its link waits for them.
+const sections = computed(() => [
     { path: '/', label: 'Board' },
-    { path: '/port-sarim', label: 'Port Sarim' },
+    ...(rules.value?.shop.items.length ? [{ path: '/port-sarim', label: 'Port Sarim' }] : []),
     { path: '/rules', label: 'Rules' },
     { path: '/stats', label: 'Statistics' },
-]
+])
 </script>

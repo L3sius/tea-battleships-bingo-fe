@@ -33,11 +33,12 @@
             </div>
         </header>
 
-        <p v-if="!items.length && rules" class="ps-closed">Port Sarim is closed for this event.</p>
+        <!-- Before the start the server keeps the stock secret, so a link from before then lands here. -->
+        <p v-if="!items.length && rules && state?.phase === 'setup'" class="ps-closed">Port Sarim opens when the battle starts.</p>
+        <p v-else-if="!items.length && rules" class="ps-closed">Port Sarim is closed for this event.</p>
 
         <template v-else>
-            <p v-if="state?.phase === 'setup'" class="ps-note">The shops open when the game starts. Here’s what they’ll stock.</p>
-            <p v-else-if="state?.phase === 'finished'" class="ps-note">The game is over. The docks are quiet.</p>
+            <p v-if="state?.phase === 'finished'" class="ps-note">The game is over. The docks are quiet.</p>
             <p v-else-if="!me" class="ps-note">Log in with your team code to trade.</p>
 
             <div class="ps-layout">

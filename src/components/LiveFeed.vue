@@ -138,7 +138,7 @@
 
 <script setup lang="ts">
 import '@/assets/liveFeed.css'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Fleet, Shot, Team } from '@/utils/gameModel'
 import { teamColor } from '@/utils/teamColors'
@@ -231,12 +231,18 @@ function powerText(line: PowerUpLine): string {
     })
 }
 
+// The task list is secret until the game starts (the server sends none), so its tab waits too.
+const tasksOpen = computed(() => !!state.value && state.value.phase !== 'setup')
 const tabs = computed(() => [
     // "Feed": the panel's own title already says Live Feed.
     { key: 'feed' as const, label: 'Feed', count: null },
     { key: 'battle' as const, label: 'Battles', count: String(battle.value.length + powerUps.value.length) },
-    { key: 'tasks' as const, label: 'Tasks', count: null },
+    ...(tasksOpen.value ? [{ key: 'tasks' as const, label: 'Tasks', count: null }] : []),
 ])
+// An admin undoing the start takes the tab away again.
+watch(tasksOpen, (open) => {
+    if (!open && tab.value === 'tasks') tab.value = 'feed'
+})
 
 function teamName(id: number): string {
     return props.teams.find((t) => t.id === id)?.name ?? `Team ${id}`

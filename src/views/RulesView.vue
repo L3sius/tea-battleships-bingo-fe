@@ -107,7 +107,7 @@ import { playableCells } from '@/utils/board'
 import { GOLD_ICON, ITEM_INFO } from '@/utils/portSarim'
 import { localItemImagePath } from '@/utils/itemImage'
 
-const { rules } = useGameData()
+const { rules, state } = useGameData()
 
 /** Text with **bold** runs, rendered as <strong> without any HTML from the string. */
 const RichText = defineComponent({
@@ -273,10 +273,12 @@ const sections = computed<Section[]>(() => {
             icon: 'list',
             lead: `${tasks ? `${tasks} tasks` : 'A list of tasks'}, the same for both teams. Each completed task earns one bullet.`,
             points: [
+                ...(state.value?.phase === 'setup' ? ['The task list and Port Sarim’s stock are **revealed when the battle starts**.'] : []),
                 'See your list and progress in the Live Feed’s **Tasks** tab.',
                 'Loot, kill counts, agility laps, slayer tasks, clue caskets, combat achievements and pets all come in through Dink. **Each task counts once.**',
                 '**Bullets never expire**: spend them or save them.',
                 'Both teams’ tasks and bullets are public, so the other side can see what you’re holding.',
+                '**Dink missed a drop?** Send an organiser a screenshot and they’ll add it to the task.',
             ],
             fineLabel: 'Which task gets my drop?',
             fine: [
@@ -299,10 +301,10 @@ const sections = computed<Section[]>(() => {
             id: 'firing',
             title: 'Firing',
             icon: 'target',
-            lead: 'Pick the enemy in the Fleets panel, click a cell you haven’t fired at, and confirm.',
+            lead: 'Pick the enemy in the Fleets panel and click a cell you haven’t fired at. A card opens beside it: hit **Fire** to spend a bullet.',
             points: [
-                `Every shot plays a **${warnSeconds}-second “Attack incoming”** countdown for everyone, with a siren, and the target’s card blinks.`,
-                'Switch to their waters to watch the shot land.',
+                `Every shot plays a **${warnSeconds}-second “Attack incoming”** countdown for everyone, with a siren, and the target’s tab blinks.`,
+                'The board **switches to the target’s waters** to show the shot land, then goes back to what you were watching.',
                 'A hit doesn’t say which ship it struck. **Sink the whole ship and its shape is revealed.**',
             ],
         },
