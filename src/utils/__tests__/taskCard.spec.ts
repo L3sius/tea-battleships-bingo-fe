@@ -83,6 +83,24 @@ describe('cardSections', () => {
         expect(list!.rows.map((r) => r.label)).toEqual(['Earth warrior', 'Ghoul', 'Imp'])
     })
 
+    it('does not double the plural of an ending that already ends in s', () => {
+        const parts = ['Bronze', 'Iron', 'Steel'].map((k) => part(`${k} boots`))
+        expect(cardSections(task(parts))[0]!.title).toBe('Boots')
+    })
+
+    it('splits coloured sets of one kind into a section per colour instead of folding them', () => {
+        const pieces = ['hat', 'robe top', 'boots']
+        const parts = ['', ' (light)', ' (dark)'].flatMap((c) => pieces.map((p) => part(`Mystic ${p}${c}`)))
+        parts[4]!.count = 1
+        const sections = cardSections(task(parts))
+        expect(sections.map((s) => s.title)).toEqual(['Blue mystic', 'Light mystic', 'Dark mystic'])
+        expect(sections[1]!.rows.map((r) => [r.label, r.name, r.got])).toEqual([
+            ['Hat', 'Mystic hat (light)', false],
+            ['Robe top', 'Mystic robe top (light)', true],
+            ['Boots', 'Mystic boots (light)', false],
+        ])
+    })
+
     it('gives a compound task a section per part, its items credited one by one', () => {
         const artefacts = ['Ancient emblem', 'Ancient relic']
         const parts = [

@@ -77,14 +77,14 @@ function partTally(p: TaskPart, alternatives: boolean): string | null {
     return done ? '✓' : null
 }
 
-/** A row per item of a simple list, variants folded into the plain item. */
-function listRows(task: TaskView): CardRow[] {
+/** A row per item of a simple list, variants folded into the plain item unless `fold` is off. */
+function listRows(task: TaskView, fold = true): CardRow[] {
     const names = task.parts.map((p) => p.name)
     const rows: CardRow[] = []
     const byName = new Map<string, { row: CardRow; credits: Map<string, number>; count: number; part: TaskPart }>()
     for (const p of task.parts) {
         const plain = base(p.name)
-        const folded = plain !== p.name && names.some((n) => same(n, plain))
+        const folded = fold && plain !== p.name && names.some((n) => same(n, plain))
         const shown = folded ? plain : p.name
         let entry = byName.get(shown.toLowerCase())
         if (!entry) {
@@ -115,6 +115,26 @@ function owner(name: string): [string, string] | null {
 function numbered(name: string): [string, string] | null {
     const m = /^(.+)\s+(\S+)\s+(\d+)$/.exec(name)
     return m ? [m[1]!, `${capital(m[2]!)} ${m[3]}`] : null
+}
+
+// The game leaves one colour of a set unmarked: "Mystic hat" is the blue one.
+const UNMARKED_SET: Record<string, string> = { mystic: 'Blue' }
+
+/**
+ * Coloured sets of one kind ("Mystic hat", "Mystic hat (light)", "Mystic hat
+ * (dark)"): "Mystic hat (light)" → ["Light mystic", "Hat"]. Null unless every
+ * name starts with the same word and some carry a variant.
+ */
+function variants(names: string[]): ((name: string) => [string, string] | null) | null {
+    const words = names.map((n) => n.split(/\s+/)[0]!.toLowerCase())
+    if (words.some((w) => w !== words[0]) || names.every((n) => base(n) === n)) return null
+    const word = words[0]!
+    return (name) => {
+        const piece = base(name).split(/\s+/).slice(1).join(' ')
+        if (!piece) return null
+        const colour = /\(([^)]*)\)$/.exec(name)?.[1]
+        return [`${colour ? capital(colour) : (UNMARKED_SET[word] ?? 'Plain')} ${word}`, capital(piece)]
+    }
 }
 
 /**
@@ -192,6 +212,9 @@ function partSections(task: TaskView): CardSection[] {
 export function cardSections(task: TaskView): CardSection[] {
     if (!task.parts.length) return []
     if (task.parts.some((p) => p.kind === 'part' || p.kind === 'option')) return partSections(task)
+    const colours = variants(task.parts.map((p) => p.name))
+    const coloured = colours && grouped(listRows(task, false), colours)
+    if (coloured) return coloured
     const rows = listRows(task)
     const sets = grouped(rows, owner) ?? grouped(rows, numbered)
     if (sets) return sets
@@ -201,7 +224,8 @@ export function cardSections(task: TaskView): CardSection[] {
     const ending = sharedEnding(rows.map((r) => r.name))
     if (!ending) return [{ title: null, tally: null, done: false, or: false, rows: ordered }]
     const cut = (r: CardRow) => ({ ...r, label: r.name.slice(0, r.name.length - ending.length).trim() })
-    return [{ title: capital(ending) + 's', tally: null, done: false, or: false, rows: ordered.map(cut) }]
+    const title = capital(ending) + (ending.endsWith('s') ? '' : 's')
+    return [{ title, tally: null, done: false, or: false, rows: ordered.map(cut) }]
 }
 
 /** The crew line under the card: everyone who helped, with their share when the units match. */
