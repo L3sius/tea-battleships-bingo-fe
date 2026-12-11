@@ -94,8 +94,9 @@
                             :seed="shot.seed"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)"
                             @clear="onShotClear(shot.id)" />
-                        <StormStrike v-else :target-el="shot.targetEl" :result="shot.result"
+                        <TemporossStorm v-else :target-el="shot.targetEl" :result="shot.result"
                             :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
+                            :seed="shot.seed"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
                     </template>
                 </template>
@@ -166,7 +167,7 @@ import { ITEM_INFO, sonarBox, type BoardAim, type SonarReading } from '@/utils/p
 import { cellTip, plainTip, type CellTip } from '@/utils/cellTip'
 import ItemIcon from './ItemIcon.vue'
 import CannonShot from './CannonShot.vue'
-import StormStrike from './StormStrike.vue'
+import TemporossStorm from './TemporossStorm.vue'
 import SnakeAttack from './SnakeAttack.vue'
 import SeamenAttack from './SeamenAttack.vue'
 import MolaniskAttack from './MolaniskAttack.vue'
