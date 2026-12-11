@@ -1,0 +1,178 @@
+{
+    "welcome-1": {
+        "text": "Ahoy there, and a merry winter to you! I am Earl Grey, and I bid you welcome to Battleships: Iced Tea.",
+        "ms": 7441
+    },
+    "welcome-2": {
+        "text": "Pour yourself something warm, for I shall teach you all you need to send the enemy fleet to the bottom of the frozen sea.",
+        "ms": 6574
+    },
+    "game-1": {
+        "text": "Two teams, two hidden fleets, and one frozen sea. Here is the whole game in a teacup.",
+        "ms": 6337
+    },
+    "game-2": {
+        "text": "Complete tasks in Old School RuneScape to earn bullets. Fire those bullets into the enemy’s waters. Sink every last one of their ships, and the winter is yours!",
+        "ms": 9970
+    },
+    "dink-1": {
+        "text": "But first, the game must see your drops. For that, we use the Dink plugin in RuneLite.",
+        "ms": 5680
+    },
+    "dink-2": {
+        "text": "Press Dink setup at the top of the page and follow the steps. It takes but a minute, and without it, your hard work goes unseen.",
+        "ms": 7315
+    },
+    "dink-3": {
+        "text": "Make sure your account, and any alts, are on your team’s roster: a drop on an alt counts for you. And mind this: nothing counts before the battle begins.",
+        "ms": 9575
+    },
+    "board-1": {
+        "text": "Now, behold the battlefield!",
+        "ms": 2543
+    },
+    "board-2": {
+        "text": "Each team hides its fleet in its own waters, and fires into the enemy’s. Both boards are the very same shape.",
+        "ms": 6650
+    },
+    "board-3": {
+        "text": "These are your waters, and your fleet: from little one-cell dingies to a mighty five-cell carrier.",
+        "ms": 6458
+    },
+    "board-4": {
+        "text": "Ships lie straight, across or down. They may touch one another, but they never overlap.",
+        "ms": 5498
+    },
+    "board-5": {
+        "text": "You can see every shot the enemy has fired at you. That cross on your battleship? A hit. Ouch.",
+        "ms": 6060
+    },
+    "board-6": {
+        "text": "Before the battle, only the captains hold the team code. They log in with it and place the fleet, and nobody else can see where it lies.",
+        "ms": 7564
+    },
+    "board-7": {
+        "text": "When the battle begins, the captains share the code with their team. Log in at the top of the page, and anyone with the code can fire.",
+        "ms": 7201
+    },
+    "tasks-1": {
+        "text": "Now, how does one come by bullets? Why, with tasks!",
+        "ms": 4188
+    },
+    "tasks-2": {
+        "text": "Both teams get the very same list, and every task you complete earns your team one bullet. Let me show you the kinds you will meet.",
+        "ms": 7405
+    },
+    "tasks-3": {
+        "text": "Some are simple: one drop, and the task is done. Get a Dragon warhammer, and there is your bullet.",
+        "ms": 5993
+    },
+    "tasks-4": {
+        "text": "Some ask for several. The ring fills as you go, and the card shows who got what, so you know whom to thank.",
+        "ms": 6520
+    },
+    "tasks-5": {
+        "text": "Some give you a choice. Where the card says “or”, any one way will finish it: the visage, or three hundred wyverns slain.",
+        "ms": 8155
+    },
+    "tasks-6": {
+        "text": "Others want every part. The cape and the quiver both, and only then is the task complete.",
+        "ms": 5835
+    },
+    "tasks-7": {
+        "text": "Kill counts and agility laps count too, one by one, all the way to the target.",
+        "ms": 4872
+    },
+    "tasks-8": {
+        "text": "And the cunning ones are clue tasks. A riddle tells you where to open your casket. Solve it, open it in the right spot, and the task is yours.",
+        "ms": 8492
+    },
+    "tasks-9": {
+        "text": "Loot, kill counts, laps, slayer tasks, caskets, combat achievements and pets all come in through Dink. Each task counts once, and a drop goes to the task it fits most closely.",
+        "ms": 11948
+    },
+    "tasks-10": {
+        "text": "Bullets never expire: spend them at once, or save them for the perfect moment. And should Dink ever miss a drop, send an organiser a screenshot, and they will put it right.",
+        "ms": 9999
+    },
+    "tasks-11": {
+        "text": "One more thing: both teams’ tasks and bullets are public. The enemy can see what you are holding, and you can see theirs.",
+        "ms": 6947
+    },
+    "firing-1": {
+        "text": "And now, the fun part. Let us fire!",
+        "ms": 2941
+    },
+    "firing-2": {
+        "text": "Pick the enemy in the Fleets panel, and click a cell you have not fired at. A card opens beside it. Press Fire, and one bullet is spent.",
+        "ms": 8057
+    },
+    "firing-3": {
+        "text": "Every shot sounds the alarm for both teams: a countdown, and then the cannon roars.",
+        "ms": 5875
+    },
+    "firing-4": {
+        "text": "Splash! A miss. The ice sinks into the sea. No matter, there are plenty more cells to try.",
+        "ms": 6132
+    },
+    "firing-5": {
+        "text": "Let us try another.",
+        "ms": 1061
+    },
+    "firing-6": {
+        "text": "A hit! The ice cracks and glows red. But mark this: a hit never tells you which ship you struck.",
+        "ms": 6644
+    },
+    "firing-7": {
+        "text": "So we fire beside it...",
+        "ms": 1698
+    },
+    "firing-8": {
+        "text": "And down she goes! Sink every cell of a ship, and only then is her shape revealed for all to see.",
+        "ms": 6542
+    },
+    "firing-9": {
+        "text": "In the Fleets panel, a ship is only ever afloat or sunk. Nobody learns how damaged a ship is until she goes under.",
+        "ms": 7341
+    },
+    "port-sarim-1": {
+        "text": "Now, a word about gold. Every team starts with a little, and more washes up as you play.",
+        "ms": 5473
+    },
+    "port-sarim-2": {
+        "text": "Any shot may salvage some gold from the sea. And when you lose a ship, your team is paid for the wreck, so even a sinking brings some comfort.",
+        "ms": 7929
+    },
+    "port-sarim-3": {
+        "text": "Spend your gold at Port Sarim, on power-ups. Let me show you a few of its wares.",
+        "ms": 4764
+    },
+    "port-sarim-4": {
+        "text": "Sonar sounds out the enemy waters, and an Ice Shield guards your own. A Decoy Buoy fools the enemy, Frozen Powder and Snow Blind spoil their aim, and a Lifeboat saves a sinking crew.",
+        "ms": 12045
+    },
+    "port-sarim-5": {
+        "text": "Each item can be bought only once per game, and nothing restocks. Every purchase is announced to both teams, except where a decoy hides.",
+        "ms": 8445
+    },
+    "port-sarim-6": {
+        "text": "There are more wares on those shelves, but those, my friend, you shall discover when the battle begins.",
+        "ms": 5453
+    },
+    "winning-1": {
+        "text": "Keep an eye on the live feed and the harbour gossip. Every shot, every task and every purchase is told there as it happens.",
+        "ms": 7383
+    },
+    "winning-2": {
+        "text": "The first team to sink the whole enemy fleet wins the winter!",
+        "ms": 3522
+    },
+    "winning-3": {
+        "text": "If no fleet is sunk by the end of the event, the team that sank more ships wins. If that is a tie, then more cells hit, and then whoever got there first.",
+        "ms": 8872
+    },
+    "farewell-1": {
+        "text": "That is all from me. The rules page has every detail, should you need it. Now go forth, complete your tasks, and may your cannons fly true!",
+        "ms": 8108
+    }
+}

@@ -5,8 +5,9 @@
     </button>
 
     <Teleport to="body">
-        <div v-if="open" class="dink-setup-backdrop" @click.self="onBackdrop">
-            <div class="dink-setup-modal" role="dialog" aria-label="Dink setup guide">
+        <div v-if="open || shownByTour" class="dink-setup-backdrop" :class="{ 'in-tour': shownByTour && !open }"
+            @click.self="onBackdrop">
+            <div class="dink-setup-modal" role="dialog" aria-label="Dink setup guide" :inert="shownByTour && !open">
                 <div class="dink-setup-header">
                     <div>
                         <h2 class="dink-setup-title">Dink Setup</h2>
@@ -50,12 +51,16 @@
 
 <script setup lang="ts">
 import '@/assets/dinkSetupModal.css'
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { DINK_CONFIG_URL } from '@/api/client'
+import { useTour } from '@/composables/useTour'
 
 const SEEN_KEY = 'bb:dink-guide-seen'
 
 const configUrl = DINK_CONFIG_URL
+/** Earl's tour opens it to show the steps, then shuts it again (tour/script.ts, "dink-setup"). */
+const tourState = useTour()
+const shownByTour = computed(() => tourState.open.value && tourState.scene.value.parts.includes('dink-setup'))
 const open = ref(false)
 /** true only when auto-shown on first visit: dismissable by button / ✕ only */
 const forced = ref(false)
@@ -123,10 +128,20 @@ onMounted(() => {
     } catch {
         seen = false
     }
-    if (!seen) {
+    if (seen) return
+    const show = () => {
         open.value = true
         forced.value = true
     }
+    // A first visit opens Earl Grey's tour too: the guide waits for it to finish, since he sends
+    // people here anyway.
+    const tour = useTour()
+    if (!tour.open.value && !tour.unseen()) return show()
+    const stop = watch(tour.open, (touring) => {
+        if (touring) return
+        stop()
+        show()
+    })
 })
 
 onUnmounted(() => {

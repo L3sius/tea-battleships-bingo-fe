@@ -15,7 +15,8 @@ export function useTeamTasks(teamId: Ref<number | null>) {
     async function refresh() {
         const id = ++request
         const team = teamId.value
-        if (team === null) {
+        // Negative ids are the tour's made-up teams (tour/world.ts): nothing to fetch.
+        if (team === null || team < 0) {
             tasks.value = []
             return
         }

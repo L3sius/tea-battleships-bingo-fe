@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { RouterView, useRoute } from 'vue-router'
-import { computed } from 'vue'
+import { RouterView, useRoute, useRouter } from 'vue-router'
+import { computed, onMounted } from 'vue'
 import TopNav from '@/components/TopNav.vue'
 import MobileNav from '@/components/MobileNav.vue'
 import Snowfall from '@/components/Snowfall.vue'
@@ -9,6 +9,8 @@ import { useSession } from '@/composables/useSession'
 import { useAppVersion } from '@/composables/useAppVersion'
 import UpdateBottle from '@/components/UpdateBottle.vue'
 import HoverTip from '@/components/HoverTip.vue'
+import TourOverlay from '@/components/tour/TourOverlay.vue'
+import { useTour } from '@/composables/useTour'
 
 const { state, visibleShots: shots } = useGameData()
 const { me } = useSession()
@@ -18,6 +20,11 @@ const { outdated, reload } = useAppVersion()
 const route = useRoute()
 // Chrome-less routes (the pop-out feed window).
 const bare = computed(() => route.meta.bare === true)
+
+// A first visit opens Earl Grey's tour on whichever page it lands; after that, How to play replays it.
+const tour = useTour()
+const router = useRouter()
+onMounted(() => router.isReady().then(() => !bare.value && tour.startIfNew()))
 
 // Real aggregates only — no fabricated countdown/score.
 const tasksCompleted = computed(() =>
@@ -36,4 +43,6 @@ const attacksMade = computed(() => shots.value.length)
     <RouterView />
   </main>
   <MobileNav v-if="!bare" />
+  <!-- How to play: Earl Grey's tour, over whichever page is open. -->
+  <TourOverlay v-if="!bare" />
 </template>

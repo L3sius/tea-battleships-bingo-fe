@@ -1,0 +1,16 @@
+[
+    {
+        "recording": "tour-raw.mp3",
+        "words": "tour-words.json",
+        "from": "welcome-1",
+        "to": "port-sarim-3",
+        "note": "The first full read; its old item-by-item Port Sarim lines are not used."
+    },
+    {
+        "recording": "tour-wares-raw.mp3",
+        "words": "tour-wares-words.json",
+        "from": "port-sarim-4",
+        "to": "farewell-1",
+        "note": "The shorter Port Sarim wares line, read on to the end."
+    }
+]

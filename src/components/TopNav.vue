@@ -25,6 +25,10 @@
         </nav>
 
         <div class="top-nav-aside">
+            <button type="button" class="top-nav-tour" title="A tour of the game with Earl Grey" @click="tour.start()">
+                <span aria-hidden="true">?</span><span class="top-nav-tour-label">How to play</span>
+            </button>
+            <span class="top-nav-aside-sep" aria-hidden="true" />
             <DinkSetupModal />
             <span class="top-nav-aside-sep" aria-hidden="true" />
             <TeamMenu />
@@ -39,11 +43,13 @@ import { RouterLink } from 'vue-router'
 import DinkSetupModal from '@/components/DinkSetupModal.vue'
 import TeamMenu from '@/components/TeamMenu.vue'
 import { useGameData } from '@/composables/useGameData'
+import { useTour } from '@/composables/useTour'
 
 /** `tasksCompleted` is null when there's no count the viewer may see. */
 defineProps<{ tasksCompleted: { count: number; label: string } | null; attacksMade: number }>()
 
 const { rules } = useGameData()
+const tour = useTour()
 
 // Port Sarim's items stay secret until the game starts, so its link waits for them.
 const sections = computed(() => [
