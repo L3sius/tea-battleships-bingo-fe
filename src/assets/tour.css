@@ -889,3 +889,67 @@ body:has(.tour) .mobile-nav {
 .tour-organiser-name {
     color: #ffffff;
 }
+
+/* A first visit's offer of the tour (TourInvite.vue): the click on Start is what lets his voice play. */
+.tour-invite {
+    position: fixed;
+    inset: 0;
+    z-index: 140;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(3, 9, 17, 0.72);
+}
+
+.tour-invite-card {
+    width: min(440px, 100%);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 24px 26px 20px;
+    border: 1px solid rgba(205, 238, 255, 0.35);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(180deg, rgba(14, 33, 51, 0.97) 0%, rgba(8, 20, 33, 0.98) 100%);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.tour-invite-title {
+    margin: 0;
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 22px;
+}
+
+.tour-invite-text {
+    margin: 0;
+    line-height: 1.5;
+    color: var(--color-fg-dim);
+}
+
+.tour-invite-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.tour-invite-start {
+    height: 38px;
+    padding: 0 20px;
+    border: 1px solid rgba(var(--color-primary-rgb), 0.7);
+    border-radius: var(--radius);
+    background: rgba(var(--color-primary-rgb), 0.18);
+    color: var(--color-fg);
+    font-family: var(--font-menu);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+}
+
+.tour-invite-start:hover {
+    background: rgba(var(--color-primary-rgb), 0.3);
+}

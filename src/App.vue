@@ -10,6 +10,7 @@ import { useAppVersion } from '@/composables/useAppVersion'
 import UpdateBottle from '@/components/UpdateBottle.vue'
 import HoverTip from '@/components/HoverTip.vue'
 import TourOverlay from '@/components/tour/TourOverlay.vue'
+import TourInvite from '@/components/tour/TourInvite.vue'
 import { useTour } from '@/composables/useTour'
 
 const { state, visibleShots: shots } = useGameData()
@@ -21,7 +22,7 @@ const route = useRoute()
 // Chrome-less routes (the pop-out feed window).
 const bare = computed(() => route.meta.bare === true)
 
-// A first visit opens Earl Grey's tour on whichever page it lands; after that, How to play replays it.
+// A first visit offers Earl Grey's tour on whichever page it lands; after that, How to play replays it.
 const tour = useTour()
 const router = useRouter()
 onMounted(() => router.isReady().then(() => !bare.value && tour.startIfNew()))
@@ -45,4 +46,5 @@ const attacksMade = computed(() => shots.value.length)
   <MobileNav v-if="!bare" />
   <!-- How to play: Earl Grey's tour, over whichever page is open. -->
   <TourOverlay v-if="!bare" />
+  <TourInvite v-if="!bare" />
 </template>

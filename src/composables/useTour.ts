@@ -29,6 +29,11 @@ function markSeen() {
 }
 
 const open = ref(false)
+/**
+ * A first visit asks before the tour starts: the browser lets his voice and music play only after
+ * a click on the page, so the click on "Start the tour" is what lets him be heard from his first line.
+ */
+const invited = ref(false)
 const index = ref(0)
 const scene = shallowRef<Scene>(sceneBefore(0))
 const spotlight = ref<Spot | null>(null)
@@ -108,6 +113,9 @@ function landFire(coord: string) {
 }
 
 function start(at = 0) {
+    // Seen once it starts, so reloading the page mid-tour doesn't open it again.
+    markSeen()
+    invited.value = false
     open.value = true
     play(at, { jump: true })
 }
@@ -138,14 +146,23 @@ function unseen() {
     return !readSeen()
 }
 
-/** Opens the tour on a first visit; afterwards only "How to play" does. */
+/** Offers the tour on a first visit; afterwards only "How to play" opens it. */
 function startIfNew() {
-    if (!open.value && !readSeen()) start()
+    if (!open.value && !readSeen()) invited.value = true
+}
+
+/** "Not now" on the first visit's offer: "How to play" still opens it later. */
+function decline() {
+    invited.value = false
+    markSeen()
 }
 
 export function useTour() {
     return {
         open,
+        invited,
+        /** The tour, or the offer of it, is on screen. */
+        busy: computed(() => open.value || invited.value),
         index,
         scene,
         spotlight,
@@ -158,6 +175,7 @@ export function useTour() {
         isLast: computed(() => index.value === LINES.length - 1),
         start,
         startIfNew,
+        decline,
         unseen,
         close,
         next,

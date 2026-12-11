@@ -136,8 +136,8 @@ onMounted(() => {
     // A first visit opens Earl Grey's tour too: the guide waits for it to finish, since he sends
     // people here anyway.
     const tour = useTour()
-    if (!tour.open.value && !tour.unseen()) return show()
-    const stop = watch(tour.open, (touring) => {
+    if (!tour.busy.value && !tour.unseen()) return show()
+    const stop = watch(tour.busy, (touring) => {
         if (touring) return
         stop()
         show()
