@@ -1,6 +1,6 @@
-/* Full-viewport canvas Tempoross, its lightning cloud and the lightning are drawn into. Below
+/* The full-viewport canvas an attack drawn with the game's models goes into (useAttackStage). Below
    the shared impact effects (attackImpact.css, z-index 334+) so the hit/miss burst lands on top. */
-.tempoross-storm {
+.attack-canvas {
     position: fixed;
     inset: 0;
     width: 100vw;

@@ -1,5 +1,5 @@
 <template>
-    <canvas v-if="staged" ref="canvasEl" class="tempoross-storm" aria-hidden="true" />
+    <canvas v-if="staged" ref="canvasEl" class="attack-canvas" aria-hidden="true" />
     <div v-if="speech" class="overhead-text" :style="{ left: `${speech.x}px`, top: `${speech.y}px` }">
         {{ speech.text }}
     </div>
@@ -9,14 +9,16 @@
 </template>
 
 <script setup lang="ts">
-import '@/assets/temporossStorm.css'
+import '@/assets/attackCanvas.css'
 import '@/assets/overheadText.css'
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { ref } from 'vue'
 import type { ShotResult } from '@/api/types'
-import { loadAnimation, loadFramemap, loadIndex, loadModel, type Animation, type Framemap } from '@/characters/files'
-import { frameAt, TICK_MS } from '@/characters/pose'
+import { loadAnimationClips, loadNpc, pose } from '@/characters/clips'
+import { loadIndex } from '@/characters/files'
 import type { Figure } from '@/characters/stage'
-import { castLine, planStorm, sinkLine, type StormPlan } from '@/utils/tempoross'
+import { useAttackStage } from '@/composables/useAttackStage'
+import { overheadX } from '@/utils/overhead'
+import { castLine, planStorm, sinkLine } from '@/utils/tempoross'
 import { playSound } from '@/utils/sound'
 import AttackImpact from './AttackImpact.vue'
 
@@ -38,9 +40,6 @@ const emit = defineEmits<{ done: []; burst: [] }>()
 // Tempoross sinks back under. Tempoross, its cloud and the lightning are the game's own models and
 // animations (src/characters/, exported by scripts/export-characters.mjs), drawn into one
 // full-viewport canvas like the Kraken; the sounds are the game's own too (scripts/sounds.json).
-
-const PREFERS_REDUCED_MOTION =
-    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
 
 // The timeline, in client ticks (20 ms).
 /**
@@ -74,99 +73,45 @@ const FADE_IN = 10
 const FADE_OUT = 15
 /** Turned towards the cell and the viewer. */
 const TURN = Math.PI / 3
-/** How high the cloud floats over the cell, in game units at its own size. */
-const CLOUD_LIFT = 0
 /** How high over Tempoross its lines go, in game units. */
 const SPEECH_HEIGHT = 40
 
-interface Pos {
-    x: number
-    y: number
-}
-
-const canvasEl = ref<HTMLCanvasElement | null>(null)
-const staged = ref(false)
-const targetPos = ref<Pos | null>(null)
-const burst = ref<ShotResult | null>(null)
 const speech = ref<{ x: number; y: number; text: string } | null>(null)
 
-interface Clip {
-    animation: Animation
-    skeleton: Framemap
-}
-
-let frame = 0
-let startedAt = 0
-let struck = false
-let impactDone = false
-let stormGone = false
-let disposed = false
-const figures: Figure[] = []
-const played = new Set<string>()
-
-/** Does something once per attack, however many frames pass its moment. */
-function once(key: string, play: () => void) {
-    if (played.has(key)) return
-    played.add(key)
-    play()
-}
-
-onMounted(async () => {
-    const rect = props.targetEl.getBoundingClientRect()
-    targetPos.value = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
-    if (PREFERS_REDUCED_MOTION) return skip()
-    try {
-        await stage(rect)
-    } catch {
-        // No WebGL, or the models failed to load: the shot still lands, just without the storm.
-        skip()
-    }
-})
-
-function skip() {
-    speech.value = null
-    staged.value = false
-    struck = true
-    stormGone = true
-    maybeShowBurst()
-}
+const { canvasEl, staged, targetPos, burst, once, track, alive, openCanvases, animate, strike, finish, onImpactDone } =
+    useAttackStage({
+        props,
+        parts: ['storm'],
+        stage,
+        onSkip: () => (speech.value = null),
+        onBurst: () => emit('burst'),
+        onDone: () => emit('done'),
+    })
 
 async function stage(rect: DOMRect) {
     const [{ Figure, ScreenGround, render }, index] = await Promise.all([import('@/characters/stage'), loadIndex()])
-    function need<T>(value: T | null | undefined, what: string): T {
-        if (!value) throw new Error(`export lacks ${what}`)
-        return value
-    }
-    const animation = async (key: string): Promise<Clip> => {
-        const entry = need(index.animations[key], key)
-        const [anim, skeleton] = await Promise.all([loadAnimation(entry.id), loadFramemap(entry.framemap)])
-        return { animation: anim, skeleton }
-    }
-    const npc = async (key: string, aboveGround = false): Promise<Figure> => {
-        const entry = need(index.npcs?.[key], key)
-        const figure = new Figure(await loadModel(entry.model), { scale: entry.scale, aboveGround })
-        figures.push(figure)
-        return figure
-    }
-
-    const [rise, ready, cast, sink, grow, charge, attack, shrink, bolt] = await Promise.all([
-        animation('tempoross-spawn'),
-        animation('tempoross-ready'),
-        animation('tempoross-cast'),
-        animation('tempoross-death'),
-        animation('cloud-grow'),
-        animation('cloud-charge'),
-        animation('cloud-attack'),
-        animation('cloud-shrink'),
-        animation('cloud-strike'),
+    const [clips, bossNpc, cloudNpc, lightningNpc] = await Promise.all([
+        loadAnimationClips(index, {
+            rise: 'tempoross-spawn',
+            ready: 'tempoross-ready',
+            cast: 'tempoross-cast',
+            sink: 'tempoross-death',
+            grow: 'cloud-grow',
+            charge: 'cloud-charge',
+            attack: 'cloud-attack',
+            shrink: 'cloud-shrink',
+            bolt: 'cloud-strike',
+        }),
+        loadNpc(index, 'tempoross'),
+        loadNpc(index, 'lightning-cloud'),
+        loadNpc(index, 'lightning-strike'),
     ])
+    const { rise, ready, cast, sink, grow, charge, attack, shrink, bolt } = clips
+    if (!alive()) return
     // Tempoross rises out of the sea and sinks back into it, so nothing under the water shows.
-    const [boss, cloud, lightning] = await Promise.all([
-        npc('tempoross', true),
-        npc('lightning-cloud'),
-        npc('lightning-strike'),
-    ])
-    if (disposed) return
+    const boss = track(new Figure(bossNpc.model, { scale: bossNpc.scale, aboveGround: true }))
+    const cloud = track(new Figure(cloudNpc.model, { scale: cloudNpc.scale }))
+    const lightning = track(new Figure(lightningNpc.model, { scale: lightningNpc.scale }))
 
     const width = window.innerWidth
     const height = window.innerHeight
@@ -178,13 +123,8 @@ async function stage(rect: DOMRect) {
     for (const f of [cloud, lightning]) f.root.scale.setScalar(plan.cloudScale)
     boss.root.rotation.y = -plan.dir * TURN
 
-    staged.value = true
-    await nextTick()
-    const canvas = canvasEl.value
-    if (!canvas || disposed) return
-    const ratio = Math.min(2, window.devicePixelRatio || 1)
-    canvas.width = Math.round(width * ratio)
-    canvas.height = Math.round(height * ratio)
+    const [canvas] = (await openCanvases(width, height)) ?? []
+    if (!canvas) return
 
     const tl = timelineOf({
         rise: rise.animation.ticks,
@@ -197,14 +137,8 @@ async function stage(rect: DOMRect) {
     })
     const view = ground.view()
     const bossTop = boss.height + SPEECH_HEIGHT
-    startedAt = performance.now()
 
-    const pose = (figure: Figure, clip: Clip, ticks: number, loop: boolean) =>
-        figure.show(clip.animation.frames[frameAt(clip.animation, ticks, loop)] ?? null, clip.skeleton)
-
-    const tick = (now: number) => {
-        if (disposed) return
-        const t = Math.floor((now - startedAt) / TICK_MS)
+    animate((t) => {
         const shown: Figure[] = []
 
         // Tempoross: surfacing, waiting, casting, waiting, sinking.
@@ -219,7 +153,7 @@ async function stage(rect: DOMRect) {
         }
         const text = lineAt(t, tl)
         speech.value = text
-            ? { x: onScreen(plan.boss.x, text, width), y: plan.boss.y - ground.rise(bossTop) - 6, text }
+            ? { x: overheadX(plan.boss.x, text, width), y: plan.boss.y - ground.rise(bossTop) - 6, text }
             : null
 
         // The cloud over the cell: gathering, crackling, striking, blowing over.
@@ -228,7 +162,7 @@ async function stage(rect: DOMRect) {
             else if (t < tl.attackAt) pose(cloud, charge, t - tl.chargeAt, true)
             else if (t < tl.shrinkAt) pose(cloud, attack, t - tl.attackAt, false)
             else pose(cloud, shrink, (t - tl.shrinkAt) * CLOUD_RATE, false)
-            ground.place(cloud, plan.cell.x, plan.cell.y, CLOUD_LIFT * plan.cloudScale)
+            ground.place(cloud, plan.cell.x, plan.cell.y)
             shown.push(cloud)
         }
         // Its lightning onto the cell.
@@ -239,24 +173,14 @@ async function stage(rect: DOMRect) {
         }
 
         soundsAt(t, tl)
-        if (t >= tl.strikeAt && !struck) {
-            struck = true
-            maybeShowBurst()
-        }
-        if (t >= tl.goneAt && t >= tl.cloudGoneAt && !stormGone) {
-            stormGone = true
-            speech.value = null
-            maybeDone()
-        }
+        if (t >= tl.strikeAt) once('strike', strike)
 
         render(canvas, shown, view)
-        if (stormGone) {
-            staged.value = false
-            return
-        }
-        frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
+        if (t < tl.goneAt || t < tl.cloudGoneAt) return false
+        speech.value = null
+        finish('storm')
+        return true
+    })
 }
 
 interface Timeline {
@@ -297,12 +221,6 @@ function timelineOf(ticks: Record<'rise' | 'cast' | 'grow' | 'attack' | 'bolt' |
     }
 }
 
-/** Where to centre a line over x so it isn't cut off at the screen's edge, at about 8px a letter. */
-function onScreen(x: number, text: string, width: number): number {
-    const half = text.length * 4 + 6
-    return Math.min(width - half, Math.max(half, x))
-}
-
 /** What Tempoross bellows `t` ticks in, if anything: as it casts, and as it sinks. */
 function lineAt(t: number, tl: Timeline): string | null {
     if (t >= tl.castAt && t < tl.castAt + CAST_SPEECH) return castLine(props.seed)
@@ -315,34 +233,8 @@ function lineAt(t: number, tl: Timeline): string | null {
 function soundsAt(t: number, tl: Timeline) {
     if (t >= 0) once('surface', () => playSound('/sounds/tempoross-surface.m4a'))
     // The crack is right at the start of the game's lightning sound; the thunder rolls after it.
-    if (t >= tl.strikeAt - CRACK_LEAD) once('strike', () => playSound('/sounds/tempoross-lightning.m4a'))
+    if (t >= tl.strikeAt - CRACK_LEAD) once('crack', () => playSound('/sounds/tempoross-lightning.m4a'))
     if (t >= tl.strikeAt + THUNDER_AFTER) once('thunder', () => playSound('/sounds/thunder.m4a'))
     if (t >= tl.sinkAt) once('sink', () => playSound('/sounds/tempoross-descend.m4a'))
 }
-
-// Reveal once the lightning is on the cell AND the real result is known, whichever is later.
-// AttackImpact owns the hit/miss/sunk reveal; Tempoross sinks regardless.
-watch(() => props.result, maybeShowBurst)
-
-function maybeShowBurst() {
-    if (!struck || !props.result || burst.value) return
-    burst.value = props.result
-    emit('burst')
-}
-
-function onImpactDone() {
-    impactDone = true
-    maybeDone()
-}
-
-// The reveal finishes before Tempoross has sunk; wait for both.
-function maybeDone() {
-    if (impactDone && stormGone) emit('done')
-}
-
-onUnmounted(() => {
-    disposed = true
-    cancelAnimationFrame(frame)
-    for (const figure of figures) figure.dispose()
-})
 </script>

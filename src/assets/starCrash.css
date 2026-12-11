@@ -1,15 +1,3 @@
-/* Full-viewport canvas the shooting star and the prospectors are drawn into. Below the shared
-   impact effects (attackImpact.css, z-index 334+) so the hit/miss burst lands on top. */
-.star-crash {
-    position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
-    z-index: 245;
-    pointer-events: none;
-    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
-}
-
 /* The game message announcing the star, as a line in the game's chatbox: black on parchment.
    Under the canvas and the trail, so the star comes down in front of it. */
 .star-sighted {

@@ -1,15 +1,3 @@
-/* Full-viewport canvas the gunner, the dwarf multicannon and the ball are drawn into. Below the
-   shared impact effects (attackImpact.css, z-index 334+) so the hit/miss burst lands on top. */
-.cannon-shot {
-    position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
-    z-index: 245;
-    pointer-events: none;
-    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
-}
-
 /* The flash and smoke at the muzzle as it fires, and the ball's burning trail. Over the canvas,
    still under the impact. */
 .cannon-muzzle-flash {

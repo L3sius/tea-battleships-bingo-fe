@@ -1,5 +1,5 @@
 <template>
-    <canvas v-if="staged" ref="canvasEl" class="cannon-shot" aria-hidden="true" />
+    <canvas v-if="staged" ref="canvasEl" class="attack-canvas" aria-hidden="true" />
     <div v-if="speech" class="overhead-text" :style="{ left: `${speech.x}px`, top: `${speech.y}px` }">
         {{ speech.text }}
     </div>
@@ -15,13 +15,15 @@
 </template>
 
 <script setup lang="ts">
+import '@/assets/attackCanvas.css'
 import '@/assets/cannonShot.css'
 import '@/assets/overheadText.css'
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { ref } from 'vue'
 import type { ShotResult } from '@/api/types'
-import { loadAnimation, loadFramemap, loadIndex, loadModel, type Animation, type Framemap } from '@/characters/files'
-import { frameAt, TICK_MS } from '@/characters/pose'
+import { loadAnimationClip, loadAnimationClips, need, pose, type Clip } from '@/characters/clips'
+import { loadIndex, loadModel } from '@/characters/files'
 import type { Figure } from '@/characters/stage'
+import { useAttackStage } from '@/composables/useAttackStage'
 import {
     aimCannon,
     ballAt,
@@ -61,9 +63,6 @@ const emit = defineEmits<{ done: []; burst: [] }>()
 // drawn, so a team with none sends a deckhand. Everything is the game's own models and
 // animations (src/characters/, exported by scripts/export-characters.mjs), drawn into one
 // full-viewport canvas like Solo H.
-
-const PREFERS_REDUCED_MOTION =
-    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
 
 // The timeline, in client ticks (20 ms).
 /** The gunner plants their feet before setting up. */
@@ -109,56 +108,23 @@ interface Pos {
     y: number
 }
 
-const canvasEl = ref<HTMLCanvasElement | null>(null)
-const staged = ref(false)
-const targetPos = ref<Pos | null>(null)
-const burst = ref<ShotResult | null>(null)
 const muzzle = ref<Pos | null>(null)
 const speech = ref<{ x: number; y: number; text: string } | null>(null)
 const trail = ref<Pos[]>([])
 
-interface Clip {
-    animation: Animation
-    skeleton: Framemap
-}
-
-let frame = 0
-let startedAt = 0
-let landed = false
-let impactDone = false
-let gunnerGone = false
-let disposed = false
-const figures: Figure[] = []
-const played = new Set<string>()
-
-/** Plays something once per attack, however many frames pass its moment. */
-function once(key: string, play: () => void) {
-    if (played.has(key)) return
-    played.add(key)
-    play()
-}
-
-onMounted(async () => {
-    const rect = props.targetEl.getBoundingClientRect()
-    targetPos.value = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
-    if (PREFERS_REDUCED_MOTION) return skip()
-    try {
-        await stage(rect)
-    } catch {
-        // No WebGL, or the models failed to load: the shot still lands, just without the cannon.
-        skip()
-    }
-})
-
-function skip() {
-    speech.value = null
-    landed = true
-    gunnerGone = true
-    staged.value = false
-    muzzle.value = null
-    trail.value = []
-    maybeShowBurst()
-}
+const { canvasEl, staged, targetPos, burst, once, track, alive, openCanvases, animate, strike, finish, isFinished, onImpactDone } =
+    useAttackStage({
+        props,
+        parts: ['gunner'],
+        stage,
+        onSkip: () => {
+            speech.value = null
+            muzzle.value = null
+            trail.value = []
+        },
+        onBurst: () => emit('burst'),
+        onDone: () => emit('done'),
+    })
 
 async function stage(rect: DOMRect) {
     const [{ Figure, ScreenGround, render, PITCH }, index] = await Promise.all([
@@ -166,41 +132,20 @@ async function stage(rect: DOMRect) {
         loadIndex(),
     ])
     const gunner = pickGunner(props.crew, index.members ?? {}, props.seed)
-    const gunnerModel = gunner?.model ?? index.characters['deckhand']?.model
-    const ball = index.effects['cannonball']
-    const parts = PARTS.map((key) => index.props?.[key]?.model)
-    if (!gunnerModel || !ball || parts.some((p) => !p)) throw new Error('export lacks the cannon')
-    const need = (key: string) => {
-        const entry = index.animations[key]
-        if (!entry) throw new Error(`export lacks ${key}`)
-        return entry
-    }
-    const people = [need('idle'), need('walk'), need('run'), need('place')]
-    const turns = COMPASS.map((c) => need(`cannon-turn-${c}`))
-    const fires = COMPASS.map((c) => need(`cannon-fire-${c}`))
-
-    const [personModel, ballModel, ...partModels] = await Promise.all([
-        loadModel(gunnerModel),
+    const ball = need(index.effects['cannonball'], 'the cannonball')
+    const [personModel, ballModel, partModels, clips, turnsByCompass, firesByCompass] = await Promise.all([
+        loadModel(need(gunner?.model ?? index.characters['deckhand']?.model, 'a gunner')),
         loadModel(ball.model),
-        ...parts.map((p) => loadModel(p!)),
+        Promise.all(PARTS.map((key) => loadModel(need(index.props?.[key]?.model, key)))),
+        loadAnimationClips(index, { idle: 'idle', walk: 'walk', run: 'run', place: 'place' }),
+        Promise.all(COMPASS.map((c) => loadAnimationClip(index, `cannon-turn-${c}`))),
+        Promise.all(COMPASS.map((c) => loadAnimationClip(index, `cannon-fire-${c}`))),
     ])
-    const [idleAnim, walkAnim, runAnim, placeAnim] = await Promise.all(people.map((e) => loadAnimation(e.id)))
-    const [turnAnims, fireAnims, player, cannonSkeleton] = await Promise.all([
-        Promise.all(turns.map((e) => loadAnimation(e.id))),
-        Promise.all(fires.map((e) => loadAnimation(e.id))),
-        loadFramemap(people[0]!.framemap),
-        loadFramemap(turns[0]!.framemap),
-    ])
-    if (disposed) return
+    if (!alive()) return
 
-    const make = (model: typeof personModel) => {
-        const figure = new Figure(model)
-        figures.push(figure)
-        return figure
-    }
-    const person = make(personModel)
-    const ballFigure = make(ballModel)
-    const stages = partModels.map(make)
+    const person = track(new Figure(personModel))
+    const ballFigure = track(new Figure(ballModel))
+    const stages = partModels.map((model) => track(new Figure(model)))
 
     const width = window.innerWidth
     const height = window.innerHeight
@@ -217,31 +162,17 @@ async function stage(rect: DOMRect) {
     // Set down turned so the barrels' short sweep ends on the cell.
     for (const part of stages) part.root.rotation.y = -aim.offset
 
-    staged.value = true
-    await nextTick()
-    const canvas = canvasEl.value
-    if (!canvas || disposed) return
-    const ratio = Math.min(2, window.devicePixelRatio || 1)
-    canvas.width = Math.round(width * ratio)
-    canvas.height = Math.round(height * ratio)
+    const [canvas] = (await openCanvases(width, height)) ?? []
+    if (!canvas) return
 
-    const clips = {
-        idle: { animation: idleAnim!, skeleton: player },
-        walk: { animation: walkAnim!, skeleton: player },
-        run: { animation: runAnim!, skeleton: player },
-        place: { animation: placeAnim!, skeleton: player },
-    } satisfies Record<string, Clip>
-    const turnClips = turnsTo(aim.compass).map((c) => ({ animation: turnAnims[c]!, skeleton: cannonSkeleton }))
-    const fireClip = { animation: fireAnims[aim.compass]!, skeleton: cannonSkeleton }
+    const turnClips = turnsTo(aim.compass).map((c) => turnsByCompass[c]!)
+    const fireClip = firesByCompass[aim.compass]!
 
-    const timeline = timelineOf(plan, turnClips, placeAnim!.ticks, flightTicks(aim))
+    const timeline = timelineOf(plan, turnClips, clips.place.animation.ticks, flightTicks(aim))
     const view = ground.view()
     const muzzleAt = groundToScreen(plan, aim.muzzle, PITCH)
-    startedAt = performance.now()
 
-    const tick = (now: number) => {
-        if (disposed) return
-        const t = Math.floor((now - startedAt) / TICK_MS)
+    animate((t) => {
         const shown: Figure[] = []
 
         const man = gunnerAt(t, timeline, plan, clips, person)
@@ -252,10 +183,9 @@ async function stage(rect: DOMRect) {
             shown.push(person)
             const text = lineAt(t, timeline)
             speech.value = text ? { x: man.x, y: plan.feetY - ground.rise(person.height) - 6, text } : null
-        } else if (!gunnerGone) {
+        } else if (!isFinished('gunner')) {
             speech.value = null
-            gunnerGone = true
-            maybeDone()
+            finish('gunner')
         }
 
         const cannon = cannonAt(t, timeline, stages, turnClips, fireClip)
@@ -283,19 +213,11 @@ async function stage(rect: DOMRect) {
         } else if (trail.value.length) {
             trail.value = []
         }
-        if (t >= timeline.landAt && !landed) {
-            landed = true
-            maybeShowBurst()
-        }
+        if (t >= timeline.landAt) once('strike', strike)
 
         render(canvas, shown, view)
-        if (gunnerGone && t >= timeline.landAt) {
-            staged.value = false
-            return
-        }
-        frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
+        return isFinished('gunner') && t >= timeline.landAt
+    })
 }
 
 /** The left and right edges of the board the target cell is on: every cell beside it in its grid. */
@@ -402,7 +324,7 @@ function cannonAt(t: number, tl: Timeline, stages: Figure[], turnClips: Clip[], 
         return figure
     }
     if (t >= tl.fireAt) {
-        figure.show(fireClip.animation.frames[frameAt(fireClip.animation, t - tl.fireAt, false)] ?? null, fireClip.skeleton)
+        pose(figure, fireClip, t - tl.fireAt, false)
         return figure
     }
     // Turning: each clip turns the barrels one compass point clockwise, ending on its own.
@@ -413,7 +335,7 @@ function cannonAt(t: number, tl: Timeline, stages: Figure[], turnClips: Clip[], 
     }
     for (const clip of turnClips) {
         if (into < clip.animation.ticks) {
-            figure.show(clip.animation.frames[frameAt(clip.animation, into, false)] ?? null, clip.skeleton)
+            pose(figure, clip, into, false)
             return figure
         }
         into -= clip.animation.ticks
@@ -431,8 +353,6 @@ function gunnerAt(
     clips: Record<'idle' | 'walk' | 'run' | 'place', Clip>,
     person: Figure,
 ): { x: number; heading: number; opacity: number } | null {
-    const pose = (clip: Clip, ticks: number, loop: boolean) =>
-        person.show(clip.animation.frames[frameAt(clip.animation, ticks, loop)] ?? null, clip.skeleton)
     const step = (clip: Clip, ticks: number, key: string) => {
         const perStep = clip.animation.ticks / STEPS_PER_CYCLE
         once(`${key}-${Math.floor(ticks / perStep)}`, playFootstep)
@@ -440,7 +360,7 @@ function gunnerAt(
     const facing = plan.dir * SIDE_ON
 
     if (t < tl.runInEnd) {
-        pose(clips.run, t, true)
+        pose(person, clips.run, t, true)
         step(clips.run, t, 'in')
         const x = plan.runIn.fromX + (plan.standX - plan.runIn.fromX) * (t / plan.runIn.ticks)
         const opacity = plan.runIn.onScreen ? Math.min(1, t / FADE_IN) : 1
@@ -450,17 +370,17 @@ function gunnerAt(
         const building = t - tl.buildAt
         if (building >= 0 && building < PARTS.length * PART) {
             // The place animation starts over for every part.
-            pose(clips.place, (building % PART) * PLACE_RATE, false)
+            pose(person, clips.place, (building % PART) * PLACE_RATE, false)
         } else if (t >= tl.packAt) {
-            pose(clips.place, (t - tl.packAt) * PLACE_RATE, false)
+            pose(person, clips.place, (t - tl.packAt) * PLACE_RATE, false)
         } else {
-            pose(clips.idle, t, true)
+            pose(person, clips.idle, t, true)
         }
         return { x: plan.standX, heading: facing, opacity: 1 }
     }
     if (t < tl.leaveEnd) {
         const into = t - tl.leaveAt
-        pose(clips.walk, into, true)
+        pose(person, clips.walk, into, true)
         step(clips.walk, into, 'out')
         const x = plan.standX + (plan.walkOut.toX - plan.standX) * (into / plan.walkOut.ticks)
         const opacity = Math.min(1, (plan.walkOut.ticks - into) / FADE_OUT)
@@ -493,30 +413,4 @@ function trailStyle(p: Pos, i: number) {
         boxShadow: `0 0 ${Math.floor(sz * 1.8)}px rgba(255,110,20,${(alpha * 0.6).toFixed(2)})`,
     }
 }
-
-// Reveal once the ball is on the cell AND the real result is known, whichever is later.
-// AttackImpact owns the hit/miss/sunk reveal; the gunner packs up regardless.
-watch(() => props.result, maybeShowBurst)
-
-function maybeShowBurst() {
-    if (!landed || !props.result || burst.value) return
-    burst.value = props.result
-    emit('burst')
-}
-
-function onImpactDone() {
-    impactDone = true
-    maybeDone()
-}
-
-// The reveal finishes before the gunner has packed up and left, so wait for both.
-function maybeDone() {
-    if (impactDone && gunnerGone) emit('done')
-}
-
-onUnmounted(() => {
-    disposed = true
-    cancelAnimationFrame(frame)
-    for (const figure of figures) figure.dispose()
-})
 </script>

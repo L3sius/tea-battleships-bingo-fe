@@ -1,5 +1,5 @@
 <template>
-    <canvas v-if="staged" ref="canvasEl" class="kraken-attack" aria-hidden="true" />
+    <canvas v-if="staged" ref="canvasEl" class="attack-canvas" aria-hidden="true" />
     <div v-if="speech" class="overhead-text" :style="{ left: `${speech.x}px`, top: `${speech.y}px` }">
         {{ speech.text }}
     </div>
@@ -9,13 +9,14 @@
 </template>
 
 <script setup lang="ts">
-import '@/assets/krakenAttack.css'
+import '@/assets/attackCanvas.css'
 import '@/assets/overheadText.css'
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { ref } from 'vue'
 import type { ShotResult } from '@/api/types'
-import { loadAnimation, loadFramemap, loadIndex, loadModel, type Animation, type Framemap } from '@/characters/files'
-import { frameAt, TICK_MS } from '@/characters/pose'
+import { loadAnimationClips, loadEffect, loadNpc, need, pose, type Clip, type Posed } from '@/characters/clips'
+import { loadIndex, loadModel } from '@/characters/files'
 import type { Figure } from '@/characters/stage'
+import { useAttackStage } from '@/composables/useAttackStage'
 import {
     EXPLOSIVE_TICKS,
     explosiveAt,
@@ -27,6 +28,7 @@ import {
     type Flight,
     type KrakenPlan,
 } from '@/utils/kraken'
+import { overheadX } from '@/utils/overhead'
 import { playSound } from '@/utils/sound'
 import AttackImpact from './AttackImpact.vue'
 
@@ -50,9 +52,6 @@ const emit = defineEmits<{ done: []; burst: [] }>()
 // explosive and the spells are the game's own models and animations (src/characters/, exported by
 // scripts/export-characters.mjs), drawn into one full-viewport canvas like Solo H; the sounds are
 // the game's own too (scripts/sounds.json).
-
-const PREFERS_REDUCED_MOTION =
-    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
 
 // The timeline, in client ticks (20 ms).
 /** The diver treads water a moment before throwing. */
@@ -98,119 +97,57 @@ const BLAST_SCALE = 1.5
 /** The blast goes off on top of the whirlpool, not under it. */
 const BLAST_LIFT = 20
 
-interface Pos {
-    x: number
-    y: number
-}
-
-const canvasEl = ref<HTMLCanvasElement | null>(null)
-const staged = ref(false)
-const targetPos = ref<Pos | null>(null)
-const burst = ref<ShotResult | null>(null)
 const speech = ref<{ x: number; y: number; text: string } | null>(null)
 
-interface Clip {
-    animation: Animation
-    skeleton: Framemap
-}
-
-/** A model with the one animation that poses it. */
-interface Posed extends Clip {
-    figure: Figure
-}
-
-let frame = 0
-let startedAt = 0
-let struck = false
-let impactDone = false
-let diverGone = false
-let krakenGone = false
-let disposed = false
-const figures: Figure[] = []
-const played = new Set<string>()
-
-/** Does something once per attack, however many frames pass its moment. */
-function once(key: string, play: () => void) {
-    if (played.has(key)) return
-    played.add(key)
-    play()
-}
-
-onMounted(async () => {
-    const rect = props.targetEl.getBoundingClientRect()
-    targetPos.value = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
-    if (PREFERS_REDUCED_MOTION) return skip()
-    try {
-        await stage(rect)
-    } catch {
-        // No WebGL, or the models failed to load: the shot still lands, just without the Kraken.
-        skip()
-    }
-})
-
-function skip() {
-    speech.value = null
-    staged.value = false
-    struck = true
-    diverGone = true
-    krakenGone = true
-    maybeShowBurst()
-}
+const { canvasEl, staged, targetPos, burst, once, track, alive, openCanvases, animate, strike, finish, isFinished, onImpactDone } =
+    useAttackStage({
+        props,
+        parts: ['diver', 'kraken'],
+        stage,
+        onSkip: () => (speech.value = null),
+        onBurst: () => emit('burst'),
+        onDone: () => emit('done'),
+    })
 
 async function stage(rect: DOMRect) {
     const [{ Figure, ScreenGround, render }, index] = await Promise.all([import('@/characters/stage'), loadIndex()])
-    function need<T>(value: T | null | undefined, what: string): T {
-        if (!value) throw new Error(`export lacks ${what}`)
-        return value
-    }
-    const clipOf = async (id: number, framemap: number): Promise<Clip> => {
-        const [anim, skeleton] = await Promise.all([loadAnimation(id), loadFramemap(framemap)])
-        return { animation: anim, skeleton }
-    }
-    const animation = (key: string): Promise<Clip> => {
-        const entry = need(index.animations[key], key)
-        return clipOf(entry.id, entry.framemap)
-    }
-    const effect = async (key: string, aboveGround = false): Promise<Posed> => {
-        const entry = need(index.effects[key], key)
-        const anim = need(entry.animation, `${key}'s animation`)
-        const [model, clip] = await Promise.all([loadModel(entry.model), clipOf(anim.id, anim.framemap)])
-        const figure = new Figure(model, { scale: entry.scale, effect: true, aboveGround })
-        figures.push(figure)
-        return { figure, ...clip }
-    }
-    const npc = async (key: string): Promise<Figure> => {
-        const entry = need(index.npcs?.[key], key)
-        const figure = new Figure(await loadModel(entry.model), { scale: entry.scale })
-        figures.push(figure)
-        return figure
-    }
-
-    const [diverModel, swim, tread, throwing, fleeing, arise, attack, idle, dive, swirl] = await Promise.all([
+    const fx = (key: string) => loadEffect(index, key)
+    const [diverModel, clips, krakenNpc, whirlpoolNpc, explosiveFx, blastFx, splashFx, waveFx, impactFx] = await Promise.all([
         loadModel(need(index.characters['diver']?.model, 'the diver')),
-        animation('swim'),
-        animation('swim-ready'),
-        animation('throw'),
-        animation('swim-fast'),
-        animation('kraken-arise'),
-        animation('kraken-attack'),
-        animation('kraken-idle'),
-        animation('kraken-death'),
-        animation('whirlpool'),
+        loadAnimationClips(index, {
+            swim: 'swim',
+            tread: 'swim-ready',
+            throwing: 'throw',
+            fleeing: 'swim-fast',
+            arise: 'kraken-arise',
+            attack: 'kraken-attack',
+            idle: 'kraken-idle',
+            dive: 'kraken-death',
+            swirl: 'whirlpool',
+        }),
+        loadNpc(index, 'kraken'),
+        loadNpc(index, 'kraken-whirlpool'),
+        fx('explosive-travel'),
+        fx('explosion'),
+        fx('water-splash'),
+        fx('water-wave-travel'),
+        fx('water-wave-impact'),
     ])
-    const [kraken, whirlpool, explosive, blast, splash, wave, impact] = await Promise.all([
-        npc('kraken'),
-        npc('kraken-whirlpool'),
-        effect('explosive-travel'),
-        // The blast and its spray burst up out of the water, not down through it.
-        effect('explosion', true),
-        effect('water-splash', true),
-        effect('water-wave-travel'),
-        effect('water-wave-impact'),
-    ])
-    if (disposed) return
-    const diver = new Figure(diverModel, { aboveGround: true })
-    figures.push(diver)
+    if (!alive()) return
+    const { swim, tread, throwing, fleeing, arise, attack, idle, dive, swirl } = clips
+    const diver = track(new Figure(diverModel, { aboveGround: true }))
+    const kraken = track(new Figure(krakenNpc.model, { scale: krakenNpc.scale }))
+    const whirlpool = track(new Figure(whirlpoolNpc.model, { scale: whirlpoolNpc.scale }))
+    const effect = (e: typeof explosiveFx, aboveGround = false): Posed => ({
+        ...e,
+        figure: track(new Figure(e.model, { scale: e.scale, effect: true, aboveGround })),
+    })
+    const explosive = effect(explosiveFx)
+    // The blast and its spray burst up out of the water, not down through it.
+    const blast = effect(blastFx, true)
+    const splash = effect(splashFx, true)
+    const wave = effect(waveFx)
+    const impact = effect(impactFx)
 
     const width = window.innerWidth
     const height = window.innerHeight
@@ -226,20 +163,11 @@ async function stage(rect: DOMRect) {
     // Facing the cell, and towards the viewer so its face shows.
     kraken.root.rotation.y = -plan.dir * KRAKEN_TURN
 
-    staged.value = true
-    await nextTick()
-    const canvas = canvasEl.value
-    if (!canvas || disposed) return
-    const ratio = Math.min(2, window.devicePixelRatio || 1)
-    canvas.width = Math.round(width * ratio)
-    canvas.height = Math.round(height * ratio)
+    const [canvas] = (await openCanvases(width, height)) ?? []
+    if (!canvas) return
 
     const timeline = timelineOf(plan, throwing.animation.ticks)
     const view = ground.view()
-    startedAt = performance.now()
-
-    const pose = (figure: Figure, clip: Clip, ticks: number, loop: boolean) =>
-        figure.show(clip.animation.frames[frameAt(clip.animation, ticks, loop)] ?? null, clip.skeleton)
     /** Plays effect `e` `into` ticks in at `at`, if it's playing. */
     const play = (e: Posed, into: number, at: Flight, shown: Figure[], loop = false) => {
         if (into < 0 || (!loop && into >= e.animation.ticks)) return
@@ -248,14 +176,12 @@ async function stage(rect: DOMRect) {
         shown.push(e.figure)
     }
 
-    const tick = (now: number) => {
-        if (disposed) return
-        const t = Math.floor((now - startedAt) / TICK_MS)
+    animate((t) => {
         const tl = timeline
         const shown: Figure[] = []
 
         // The diver.
-        const man = diverAt(t, tl, plan, { swim, tread, throwing, fleeing }, diver, pose)
+        const man = diverAt(t, tl, plan, { swim, tread, throwing, fleeing }, diver)
         if (man) {
             ground.place(diver, man.x, plan.diver.feetY, -man.depth)
             diver.root.rotation.y = man.heading
@@ -263,12 +189,11 @@ async function stage(rect: DOMRect) {
             shown.push(diver)
             const text = lineAt(t, tl)
             speech.value = text
-                ? { x: onScreen(man.x, text, width), y: plan.diver.feetY - ground.rise(SPEECH_HEIGHT) - 6, text }
+                ? { x: overheadX(man.x, text, width), y: plan.diver.feetY - ground.rise(SPEECH_HEIGHT) - 6, text }
                 : null
-        } else if (!diverGone) {
+        } else if (!isFinished('diver')) {
             speech.value = null
-            diverGone = true
-            maybeDone()
+            finish('diver')
         }
 
         // The whirlpool: swirling from the start until the Kraken breaks it, and back as it sinks.
@@ -303,23 +228,12 @@ async function stage(rect: DOMRect) {
         play(impact, t - tl.impactAt, { x: plan.cell.x, y: plan.cell.y, lift: 0 }, shown)
 
         soundsAt(t, tl)
-        if (t >= tl.impactAt && !struck) {
-            struck = true
-            maybeShowBurst()
-        }
-        if (t >= tl.goneAt && !krakenGone) {
-            krakenGone = true
-            maybeDone()
-        }
+        if (t >= tl.impactAt) once('strike', strike)
+        if (t >= tl.goneAt) finish('kraken')
 
         render(canvas, shown, view)
-        if (diverGone && krakenGone) {
-            staged.value = false
-            return
-        }
-        frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
+        return isFinished('diver') && isFinished('kraken')
+    })
 }
 
 interface Timeline {
@@ -383,7 +297,6 @@ function diverAt(
     plan: KrakenPlan,
     clips: Record<'swim' | 'tread' | 'throwing' | 'fleeing', Clip>,
     figure: Figure,
-    pose: (figure: Figure, clip: Clip, ticks: number, loop: boolean) => void,
 ): { x: number; heading: number; opacity: number; depth: number } | null {
     const d = plan.diver
     const facing = plan.dir * SIDE_ON
@@ -415,12 +328,6 @@ function diverAt(
     return null
 }
 
-/** Where to centre a line over x so it isn't cut off at the screen's edge, at about 8px a letter. */
-function onScreen(x: number, text: string, width: number): number {
-    const half = text.length * 4 + 6
-    return Math.min(width - half, Math.max(half, x))
-}
-
 /** What the diver shouts `t` ticks in, if anything: as they throw, then as soon as they flee. */
 function lineAt(t: number, tl: Timeline): string | null {
     const fleeing = tl.fleeAt + FLEE_SPEECH_AFTER
@@ -443,30 +350,4 @@ function soundsAt(t: number, tl: Timeline) {
     if (t >= tl.diveAt) once('dive', () => playSound('/sounds/kraken-dive.m4a'))
     if (t >= tl.diveAt + WHIRL_RETURNS) once('whirl-back', () => playSound('/sounds/whirlpool.m4a'))
 }
-
-// Reveal once the wave is on the cell AND the real result is known, whichever is later.
-// AttackImpact owns the hit/miss/sunk reveal; the Kraken sinks regardless.
-watch(() => props.result, maybeShowBurst)
-
-function maybeShowBurst() {
-    if (!struck || !props.result || burst.value) return
-    burst.value = props.result
-    emit('burst')
-}
-
-function onImpactDone() {
-    impactDone = true
-    maybeDone()
-}
-
-// The reveal finishes before the Kraken has sunk; wait for it, and for the diver to be gone.
-function maybeDone() {
-    if (impactDone && diverGone && krakenGone) emit('done')
-}
-
-onUnmounted(() => {
-    disposed = true
-    cancelAnimationFrame(frame)
-    for (const figure of figures) figure.dispose()
-})
 </script>

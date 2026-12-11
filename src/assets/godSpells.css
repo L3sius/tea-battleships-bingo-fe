@@ -1,24 +1,8 @@
-/* Full-viewport canvas the god wizards, their spells and teleports are drawn into. Below the
-   shared impact effects (attackImpact.css, z-index 334+) so the hit/miss burst lands on top. */
-.god-spells {
-    position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
-    z-index: 245;
-    pointer-events: none;
-    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
-}
-
-/* The teleports' swirls. The game draws them textured; flat, their models are hard-edged
-   polygons, so they're softened here into a glow, under the wizards. */
-.god-spells-glow {
-    position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
+/* The teleports' swirls, on a canvas of their own (an attack-canvas, attackCanvas.css). The game
+   draws them textured; flat, their models are hard-edged polygons, so they're softened here into a
+   glow, under the wizards. */
+.attack-canvas.god-spells-glow {
     z-index: 244;
-    pointer-events: none;
     filter: blur(5px) brightness(1.4);
     opacity: 0.85;
 }

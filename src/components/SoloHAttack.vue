@@ -1,5 +1,5 @@
 <template>
-    <canvas v-if="staged" ref="canvasEl" class="solo-h-attack" aria-hidden="true" />
+    <canvas v-if="staged" ref="canvasEl" class="attack-canvas" aria-hidden="true" />
     <div v-if="speech" class="overhead-text" :style="{ left: `${speech.x}px`, top: `${speech.y}px` }">
         {{ speech.text }}
     </div>
@@ -9,13 +9,14 @@
 </template>
 
 <script setup lang="ts">
+import '@/assets/attackCanvas.css'
 import '@/assets/overheadText.css'
-import '@/assets/soloHAttack.css'
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { ref } from 'vue'
 import type { ShotResult } from '@/api/types'
-import { loadAnimation, loadFramemap, loadIndex, loadModel, type Animation, type Framemap } from '@/characters/files'
-import { frameAt, TICK_MS } from '@/characters/pose'
+import { loadAnimationClips, loadEffect, need, pose, type Clip } from '@/characters/clips'
+import { loadIndex, loadModel } from '@/characters/files'
 import type { Figure } from '@/characters/stage'
+import { useAttackStage } from '@/composables/useAttackStage'
 import { seededRoll } from '@/utils/seeded'
 import { planSoloH, soloHLine, type SoloHPlan } from '@/utils/soloH'
 import { playFootstep, playSound } from '@/utils/sound'
@@ -39,9 +40,6 @@ const emit = defineEmits<{ done: []; burst: []; clear: [] }>()
 // ice block holds it he has a sip of tea and passes comment, then wanders off. He and the ice
 // are the game's own models and animations (src/characters/, exported by
 // scripts/export-characters.mjs), drawn into one full-viewport canvas.
-
-const PREFERS_REDUCED_MOTION =
-    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
 
 // The timeline, in client ticks (20 ms).
 /** He plants his feet before casting. */
@@ -73,97 +71,47 @@ const ICE_HEIGHT = 0.45
 const SIDE_ON = Math.PI / 2 - 0.35
 const FACING_VIEWER = 0.6
 
-const canvasEl = ref<HTMLCanvasElement | null>(null)
-const staged = ref(false)
 const speech = ref<{ x: number; y: number; text: string } | null>(null)
-const targetPos = ref<{ x: number; y: number } | null>(null)
-const burst = ref<ShotResult | null>(null)
 
-interface Clip {
-    animation: Animation
-    skeleton: Framemap
-}
-
-let frame = 0
-let startedAt = 0
-/** The ice has held the cell long enough for the result to show. */
-let landed = false
-let impactDone = false
-let soloGone = false
-let disposed = false
-const figures: Figure[] = []
-const played = new Set<string>()
-
-/** Plays a sound once per attack, however many frames pass its moment. */
-function once(key: string, play: () => void) {
-    if (played.has(key)) return
-    played.add(key)
-    play()
-}
-
-onMounted(async () => {
-    const rect = props.targetEl.getBoundingClientRect()
-    targetPos.value = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
-    if (PREFERS_REDUCED_MOTION) return skip()
-    try {
-        await stage(rect)
-    } catch {
-        // No WebGL, or the models failed to load: the shot still lands, just without him.
-        skip()
-    }
-})
-
-function skip() {
-    landed = true
-    soloGone = true
-    staged.value = false
-    once('clear', () => emit('clear'))
-    maybeShowBurst()
-}
+const { canvasEl, staged, targetPos, burst, once, track, alive, openCanvases, animate, strike, finish, isFinished, onImpactDone } =
+    useAttackStage({
+        props,
+        // The ice melting off the tile doesn't hold the attack up: it says so with `clear`.
+        parts: ['solo'],
+        stage,
+        onSkip: () => {
+            speech.value = null
+            once('clear', () => emit('clear'))
+        },
+        onBurst: () => emit('burst'),
+        onDone: () => emit('done'),
+    })
 
 async function stage(rect: DOMRect) {
     const [{ Figure, ScreenGround, render }, index] = await Promise.all([
         import('@/characters/stage'),
         loadIndex(),
     ])
-    const solo = index.characters['solo-h']
-    const anims = index.animations
-    const travel = index.effects['ice-barrage-travel']
-    const impact = index.effects['ice-barrage-impact']
-    const sipModel = solo?.variants?.['tea-sip']
-    if (!solo || !sipModel || !travel?.animation || !impact?.animation) throw new Error('export lacks Solo H')
-    const need = (key: string) => {
-        const entry = anims[key]
-        if (!entry) throw new Error(`export lacks ${key}`)
-        return entry
-    }
-    const entries = [need('staff-idle'), need('staff-walk'), need('staff-run'), need('barrage-cast'), need('tea-sip')]
-
-    const [soloModel, sipping, travelModel, impactModel, ...loaded] = await Promise.all([
+    const solo = need(index.characters['solo-h'], 'Solo H')
+    const [soloModel, sipping, travel, impact, clips] = await Promise.all([
         loadModel(solo.model),
-        loadModel(sipModel),
-        loadModel(travel.model),
-        loadModel(impact.model),
-        loadAnimation(travel.animation.id),
-        loadAnimation(impact.animation.id),
-        ...entries.map((e) => loadAnimation(e.id)),
+        loadModel(need(solo.variants?.['tea-sip'], 'Solo H with his tea')),
+        loadEffect(index, 'ice-barrage-travel'),
+        loadEffect(index, 'ice-barrage-impact'),
+        loadAnimationClips(index, {
+            idle: 'staff-idle',
+            walk: 'staff-walk',
+            run: 'staff-run',
+            cast: 'barrage-cast',
+            sip: 'tea-sip',
+        }),
     ])
-    const [travelAnim, impactAnim, idleAnim, walkAnim, runAnim, castAnim, sipAnim] = loaded as Animation[]
-    const [player, effects] = await Promise.all([
-        loadFramemap(entries[0]!.framemap),
-        loadFramemap(travelAnim!.framemap),
-    ])
-    if (disposed) return
+    if (!alive()) return
 
-    const make = (model: typeof soloModel, effect?: { scale: [number, number] }) => {
-        const figure = new Figure(model, effect ? { scale: effect.scale, effect: true } : {})
-        figures.push(figure)
-        return figure
-    }
-    const caster = make(soloModel)
-    const drinker = make(sipping)
-    const shards = make(travelModel, travel)
-    const ice = make(impactModel, impact)
+    const caster = track(new Figure(soloModel))
+    const drinker = track(new Figure(sipping))
+    const shards = track(new Figure(travel.model, { scale: travel.scale, effect: true }))
+    const ice = track(new Figure(impact.model, { scale: impact.scale, effect: true }))
 
     const width = window.innerWidth
     const height = window.innerHeight
@@ -177,32 +125,14 @@ async function stage(rect: DOMRect) {
     const ground = new ScreenGround(width, height, plan.scale)
     for (const effect of [shards, ice]) effect.root.scale.setScalar(plan.iceScale)
 
-    staged.value = true
-    await nextTick()
-    const canvas = canvasEl.value
-    if (!canvas || disposed) return
-    const ratio = Math.min(2, window.devicePixelRatio || 1)
-    canvas.width = Math.round(width * ratio)
-    canvas.height = Math.round(height * ratio)
+    const [canvas] = (await openCanvases(width, height)) ?? []
+    if (!canvas) return
 
-    const clips = {
-        idle: { animation: idleAnim!, skeleton: player },
-        walk: { animation: walkAnim!, skeleton: player },
-        run: { animation: runAnim!, skeleton: player },
-        cast: { animation: castAnim!, skeleton: player },
-        sip: { animation: sipAnim!, skeleton: player },
-        travel: { animation: travelAnim!, skeleton: effects },
-        impact: { animation: impactAnim!, skeleton: effects },
-    } satisfies Record<string, Clip>
-
-    const timeline = timelineOf(plan, castAnim!.ticks, sipAnim!.ticks)
+    const timeline = timelineOf(plan, clips.cast.animation.ticks, clips.sip.animation.ticks)
     const view = ground.view()
     let line: string | null = null
-    startedAt = performance.now()
 
-    const tick = (now: number) => {
-        if (disposed) return
-        const t = Math.floor((now - startedAt) / TICK_MS)
+    animate((t) => {
         const shown: Figure[] = []
         const solo = soloAt(t, timeline, plan, clips, caster, drinker)
         if (solo) {
@@ -220,16 +150,13 @@ async function stage(rect: DOMRect) {
             }
         } else {
             speech.value = null
-            if (!soloGone) {
-                soloGone = true
-                maybeDone()
-            }
+            finish('solo')
         }
 
         // The barrage in flight, from his hands to the cell.
         const flown = (t - timeline.launchAt) / FLIGHT
         if (flown >= 0 && flown < 1) {
-            shards.show(clips.travel.animation.frames[frameAt(clips.travel.animation, t, true)] ?? null, effects)
+            pose(shards, travel, t, true)
             const handX = plan.standX + plan.dir * caster.height * 0.25 * plan.scale
             const x = handX + (targetPos.value!.x - handX) * flown
             const lift = caster.height * (HAND_HEIGHT + (ICE_HEIGHT - HAND_HEIGHT) * flown)
@@ -240,29 +167,21 @@ async function stage(rect: DOMRect) {
 
         // The ice block on the cell.
         const iced = t - timeline.landAt
-        const iceGone = Math.min(clips.impact.animation.ticks, ICE_HOLD + ICE_FADE)
+        const iceGone = Math.min(impact.animation.ticks, ICE_HOLD + ICE_FADE)
         if (iced >= 0 && iced < iceGone) {
             once('impact', () => playSound('/sounds/ice-barrage-impact.m4a'))
-            ice.show(clips.impact.animation.frames[frameAt(clips.impact.animation, iced, false)] ?? null, effects)
+            pose(ice, impact, iced, false)
             ice.setOpacity(iced < ICE_HOLD ? 1 : 1 - (iced - ICE_HOLD) / ICE_FADE)
             ground.place(ice, targetPos.value!.x, targetPos.value!.y + rect.height * 0.3)
             shown.push(ice)
         }
         // The hit or miss shows once the ice has held the cell a moment.
-        if (iced >= ICE_HOLD && !landed) {
-            landed = true
-            maybeShowBurst()
-        }
+        if (iced >= ICE_HOLD) once('strike', strike)
         if (iced >= iceGone) once('clear', () => emit('clear'))
 
         render(canvas, shown, view)
-        if (soloGone && iced >= ICE_HOLD + ICE_FADE) {
-            staged.value = false
-            return
-        }
-        frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
+        return isFinished('solo') && iced >= ICE_HOLD + ICE_FADE
+    })
 }
 
 interface Timeline {
@@ -306,8 +225,6 @@ function soloAt(
     caster: Figure,
     drinker: Figure,
 ): { figure: Figure; x: number; heading: number; opacity: number } | null {
-    const pose = (figure: Figure, clip: Clip, ticks: number, loop: boolean) =>
-        figure.show(clip.animation.frames[frameAt(clip.animation, ticks, loop)] ?? null, clip.skeleton)
     const step = (clip: Clip, ticks: number, key: string) => {
         const perStep = clip.animation.ticks / STEPS_PER_CYCLE
         once(`${key}-${Math.floor(ticks / perStep)}`, playFootstep)
@@ -347,30 +264,4 @@ function soloAt(
     }
     return null
 }
-
-// Reveal once the ice is on the cell AND the real result is known, whichever is later.
-// AttackImpact owns the hit/miss/sunk reveal; Solo H carries on with his tea regardless.
-watch(() => props.result, maybeShowBurst)
-
-function maybeShowBurst() {
-    if (!landed || !props.result || burst.value) return
-    burst.value = props.result
-    emit('burst')
-}
-
-function onImpactDone() {
-    impactDone = true
-    maybeDone()
-}
-
-// The reveal finishes before he's had his tea and left, so wait for both.
-function maybeDone() {
-    if (impactDone && soloGone) emit('done')
-}
-
-onUnmounted(() => {
-    disposed = true
-    cancelAnimationFrame(frame)
-    for (const figure of figures) figure.dispose()
-})
 </script>
