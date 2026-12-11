@@ -1,0 +1,69 @@
+{
+  "revision": 239,
+  "model": "earl-grey",
+  "variants": {
+    "sip": "earl-grey.sip"
+  },
+  "animations": {
+    "idle": {
+      "id": 808,
+      "framemap": 0,
+      "ticks": 252
+    },
+    "walk": {
+      "id": 819,
+      "framemap": 0,
+      "ticks": 48
+    },
+    "run": {
+      "id": 824,
+      "framemap": 0,
+      "ticks": 34
+    },
+    "wave": {
+      "id": 863,
+      "framemap": 0,
+      "ticks": 88
+    },
+    "beckon": {
+      "id": 864,
+      "framemap": 0,
+      "ticks": 62
+    },
+    "think": {
+      "id": 857,
+      "framemap": 0,
+      "ticks": 90
+    },
+    "nod": {
+      "id": 855,
+      "framemap": 0,
+      "ticks": 80
+    },
+    "clap": {
+      "id": 865,
+      "framemap": 0,
+      "ticks": 102
+    },
+    "bow": {
+      "id": 858,
+      "framemap": 0,
+      "ticks": 72
+    },
+    "cheer": {
+      "id": 862,
+      "framemap": 0,
+      "ticks": 120
+    },
+    "laugh": {
+      "id": 861,
+      "framemap": 0,
+      "ticks": 88
+    },
+    "sip": {
+      "id": 3703,
+      "framemap": 0,
+      "ticks": 90
+    }
+  }
+}
