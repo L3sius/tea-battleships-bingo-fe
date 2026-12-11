@@ -6,7 +6,11 @@
 // Members are dressed from tea-hub's members.json (the clan's one record of everyone's look), the
 // way the client dresses a player: default body parts (kits), replaced or hidden by worn items. The
 // dressing is ported from tea-hub's tools/members/export.mjs. Effects are spotanims (the game's
-// graphics, like a spell's projectile), with their own skeletons and fading faces.
+// graphics, like a spell's projectile), with their own skeletons and fading faces. Props are objects
+// from the game world (the parts of a dwarf multicannon), and NPCs the game's creatures (the
+// Kraken), both with their own animations too. With
+// `members` set, every member with a hub look is exported as well, for the cannon's gunner. A
+// character can also be made up for an attack, with a `look` of its own (the star's prospectors).
 //
 // It borrows tea-tweetea-fe's character tools (osrscachereader, patched, and the qodat cache
 // lookup), so both sibling repos must be checked out and tea-tweetea-fe's tools installed
@@ -14,9 +18,12 @@
 //
 // Usage: node scripts/export-characters.mjs [--hub <path to tea-hub>] [--tweetea <path to tea-tweetea-fe>]
 //
-//   index.json             { characters, animations, effects }, see src/characters/files.ts
+//   index.json             { characters, animations, effects, members, props, npcs }, see src/characters/files.ts
 //   models/<name>.bin      a model (encodeModel); <slug>.<animation>.bin is a character holding
 //                          what that animation puts in their hands (a teacup while drinking)
+//   models/members/<name>.bin  a member as they look on tea-hub
+//   models/loc-<id>.bin    a prop (an object's models, merged and recoloured)
+//   models/npc-<id>.bin    an NPC (its models, merged and recoloured)
 //   framemaps/<id>.bin     a skeleton (encodeFramemap)
 //   anims/<id>.bin         an animation (encodeAnimation)
 
@@ -47,6 +54,7 @@ const { IndexType, ConfigType } = await load('node_modules/osrscachereader/src/i
 const { default: ItemLoader } = await load('node_modules/osrscachereader/src/cacheReader/loaders/ItemLoader.js')
 const { default: KitLoader } = await load('node_modules/osrscachereader/src/cacheReader/loaders/KitLoader.js')
 const { default: SpotAnimLoader } = await load('node_modules/osrscachereader/src/cacheReader/loaders/SpotAnimLoader.js')
+const { default: ObjectLoader } = await load('node_modules/osrscachereader/src/cacheReader/loaders/ObjectLoader.js')
 const { openCache, framemapOf } = await load('cache.mjs')
 
 const config = JSON.parse(readFileSync(path.join(here, 'characters.json'), 'utf8'))
@@ -104,6 +112,30 @@ const spotOpcode = SpotAnimLoader.prototype.handleOpcode
 SpotAnimLoader.prototype.handleOpcode = function (def, op, d) {
     if (op === 3) def.modelId = d.readInt32()
     else return spotOpcode.call(this, def, op, d)
+}
+// Objects: 4-byte model ids under opcodes 6 (with shape types, like 1) and 7 (without, like 5).
+const objectOpcode = ObjectLoader.prototype.handleOpcode
+ObjectLoader.prototype.handleOpcode = function (def, op, d) {
+    if (op === 6 || op === 7) {
+        const count = d.readUint8()
+        def.objectModels = []
+        def.objectTypes = op === 6 ? [] : null
+        for (let i = 0; i < count; i++) {
+            def.objectModels.push(d.readInt32())
+            if (op === 6) def.objectTypes.push(d.readUint8())
+        }
+    } else return objectOpcode.call(this, def, op, d)
+}
+// Reading one object reads them all, and some newer ones still use opcodes the package doesn't
+// know. Those come out broken instead of stopping the export; the props named in the config are
+// checked for a model below.
+const objectLoad = ObjectLoader.prototype.load
+ObjectLoader.prototype.load = function (bytes, id) {
+    try {
+        return objectLoad.call(this, bytes, id)
+    } catch {
+        return { id, broken: true }
+    }
 }
 
 // --- Files (little-endian) ---
@@ -318,7 +350,8 @@ function lookOf(member) {
 
     if (!loadout) {
         const worn = member.items.map((name) => wornItem(name, female))
-        return { female, kits: bodyKits, colors: [0, 0, 0, 0, 0], worn }
+        const colors = ['HAIR', 'TORSO', 'LEGS', 'BOOTS', 'SKIN'].map((type) => member.colors?.[type] ?? 0)
+        return { female, kits: bodyKits, colors, worn }
     }
     const worn = Object.values(loadout.items ?? {})
         .filter((id) => id >= 0)
@@ -427,10 +460,22 @@ function handItem(value) {
 
 const replaceSlot = (worn, slot, item) => [...worn.filter((i) => i.wearPos1 !== slot), ...(item ? [item] : [])]
 
+// The look a new account starts with, for a character who isn't anyone in particular.
+const DEFAULT_LOOK = { name: 'Deckhand', female: false, kits: DEFAULT_KITS.male, colors: [0, 0, 0, 0, 0], worn: [] }
+
 for (const [slug, character] of Object.entries(config.characters)) {
-    const member = hubMembers.find((m) => m.name.toLowerCase() === character.member.toLowerCase())
-    if (!member) throw new Error(`${character.member} isn't in tea-hub's members.json`)
-    const look = lookOf(member)
+    let member = DEFAULT_LOOK
+    let look = { ...DEFAULT_LOOK }
+    if (character.member) {
+        member = hubMembers.find((m) => m.name.toLowerCase() === character.member.toLowerCase())
+        if (!member) throw new Error(`${character.member} isn't in tea-hub's members.json`)
+        look = lookOf(member)
+    } else if (character.look) {
+        // Someone made up for an attack, dressed like a hub entry without a loadout: a gender,
+        // what they wear by item name, and body colours.
+        member = { name: character.name ?? slug, ...character.look }
+        look = lookOf(member)
+    }
     // What they hold here on top of their hub look, each replacing whatever was in its slot.
     for (const name of character.wield ?? []) {
         const item = wornItem(name, look.female)
@@ -441,8 +486,10 @@ for (const [slug, character] of Object.entries(config.characters)) {
     const entry = { name: member.name, model: slug }
     console.log(`${member.name}: wearing ${look.worn.map((i) => i.name).join(', ') || 'nothing'}, ${kb(bytes)}`)
 
-    // A second model for each animation that changes what's in their hands.
-    for (const [key, hands] of handOverrides) {
+    // A second model for each animation they play that changes what's in their hands: the ones
+    // `variants` names, or every one without it.
+    const variants = [...handOverrides].filter(([key]) => character.variants?.includes(key) ?? true)
+    for (const [key, hands] of variants) {
         let worn = look.worn
         for (const [slot, value] of hands) worn = replaceSlot(worn, slot, handItem(value))
         const variant = `${slug}.${key}`
@@ -454,15 +501,77 @@ for (const [slug, character] of Object.entries(config.characters)) {
     index.characters[slug] = entry
 }
 
+// Every member tea-hub has a look for, as they are, by name: the cannon's gunner is one of the
+// firing team. A look that can't be built is left out, so that member falls back to a deckhand.
+index.members = {}
+if (config.members) {
+    mkdirSync(path.join(out, 'models', 'members'), { recursive: true })
+    for (const member of hubMembers) {
+        const file = member.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+        try {
+            const bytes = encodeModel(await dress(lookOf(member)))
+            writeFileSync(path.join(out, 'models', 'members', `${file}.bin`), bytes)
+            index.members[member.name] = `members/${file}`
+            console.log(`member ${member.name}: ${kb(bytes)}`)
+        } catch (err) {
+            console.warn(`  ! ${member.name}: left out (${err.message})`)
+        }
+    }
+}
+
+// Props are objects from the game world (locs), like the parts of a dwarf multicannon. Animations
+// that move a prop are exported with them, on the prop's own skeleton.
+index.props = {}
+for (const [key, id] of Object.entries(config.props ?? {})) {
+    const def = await cache.getDef(IndexType.CONFIGS, ConfigType.OBJECT, id)
+    if (!def?.objectModels?.length) throw new Error(`${key}: object ${id} has no model`)
+    const model = emptyModel()
+    for (const modelId of def.objectModels) await addPart(model, modelId, recolorOf(def))
+    const modelName = `loc-${id}`
+    const bytes = encodeModel(model)
+    writeFileSync(path.join(out, 'models', `${modelName}.bin`), bytes)
+    index.props[key] = { model: modelName }
+    console.log(`${key} (object ${id} "${def.name}", models ${def.objectModels.join(', ')}): ${kb(bytes)}`)
+}
+// NPCs are the game's creatures (the Kraken, its whirlpool): their models merged and recoloured
+// like a prop's, with the size the game draws them at. Animations that move them go in
+// propAnimations too, on their own skeletons.
+index.npcs = {}
+for (const [key, id] of Object.entries(config.npcs ?? {})) {
+    const def = await cache.getDef(IndexType.CONFIGS, ConfigType.NPC, id)
+    if (!def?.models?.length) throw new Error(`${key}: NPC ${id} has no model`)
+    const model = emptyModel()
+    for (const modelId of def.models) await addPart(model, modelId, recolorOf(def))
+    const modelName = `npc-${id}`
+    const bytes = encodeModel(model)
+    writeFileSync(path.join(out, 'models', `${modelName}.bin`), bytes)
+    // The client scales an NPC's model: x and z by widthScale/128, y by heightScale/128.
+    index.npcs[key] = { model: modelName, scale: [def.widthScale ?? 128, def.heightScale ?? 128] }
+    console.log(`${key} (NPC ${id} "${def.name}", models ${def.models.join(', ')}): ${kb(bytes)}`)
+}
+for (const [key, id] of Object.entries(config.propAnimations ?? {})) {
+    index.animations[key] = await exportAnimation(id)
+}
+
 const spotanims = (await cache.getAllFiles(IndexType.CONFIGS.id, ConfigType.SPOTANIM.id)) ?? []
-for (const [key, id] of Object.entries(config.spotanims)) {
+// A spotanim is its id, or { id, recolor: { "<game colour>": <colour> } } to change some of its
+// colours (16-bit HSL) on top of the game's own recolour: a teleport's swirl, say, which the game
+// draws textured and which reads too pale as flat colour.
+for (const [key, entry] of Object.entries(config.spotanims)) {
+    const id = typeof entry === 'number' ? entry : entry.id
+    const ours = typeof entry === 'number' ? {} : (entry.recolor ?? {})
     const file = spotanims[id]
     if (!file) throw new Error(`${key}: no spotanim ${id}`)
     const def = new SpotAnimLoader().load(file.content, id)
     if (def.modelId === undefined) throw new Error(`${key}: spotanim ${id} has no model`)
     const model = emptyModel()
     await addPart(model, def.modelId, recolorOf(def))
-    const modelName = `spot-${id}`
+    const swaps = Object.entries(ours).map(([from, to]) => [Number(from), to])
+    for (const [from, to] of swaps) {
+        if (!model.colors.includes(from)) throw new Error(`${key}: spotanim ${id} has no colour ${from}`)
+        model.colors = model.colors.map((c) => (c === from ? to : c))
+    }
+    const modelName = swaps.length ? `spot-${id}-${key}` : `spot-${id}`
     const bytes = encodeModel(model)
     writeFileSync(path.join(out, 'models', `${modelName}.bin`), bytes)
     index.effects[key] = {

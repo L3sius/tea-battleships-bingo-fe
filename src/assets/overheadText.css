@@ -1,0 +1,23 @@
+/* The game's overhead-text font (b12_full), the copy tea-hub and Tweetea use. */
+@font-face {
+    font-family: 'RuneScape Bold';
+    src: url('/fonts/runescape_bold.ttf') format('truetype');
+    font-display: swap;
+}
+
+/* What a character in an attack says, as overhead text is drawn in game: yellow, with a hard
+   one-pixel black shadow, centred over their head. */
+.overhead-text {
+    position: fixed;
+    z-index: 246;
+    transform: translate(-50%, -100%);
+    pointer-events: none;
+    white-space: nowrap;
+    font-family: 'RuneScape Bold', var(--font-menu);
+    font-size: 16px;
+    line-height: 1;
+    color: #ffff00;
+    text-shadow: 1px 1px 0 #000;
+    -webkit-font-smoothing: none;
+    font-smooth: never;
+}

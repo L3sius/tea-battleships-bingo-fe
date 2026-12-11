@@ -147,3 +147,45 @@ export function frameAt(animation: Animation, ticks: number, loop: boolean): num
     }
     return animation.frames.length - 1
 }
+
+/**
+ * Where an effect meets the ground over a whole animation, in game units (x east, z as the model
+ * has it): the middle of its shown corners within `band` of ground level, or of everything it
+ * shows if nothing comes near the ground. The game's spell models aren't all centred on their
+ * tile; this is the point to put on the target so they strike its middle.
+ */
+export function groundCrossing(
+    model: Model,
+    skeleton: Framemap,
+    frames: AnimationFrame[],
+    band = 25,
+): { x: number; z: number } {
+    const positions = new Int32Array(model.positions.length)
+    const alphas = new Uint8Array(model.colors.length)
+    const near = { x: 0, z: 0, n: 0 }
+    const all = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity }
+    for (const frame of frames) {
+        pose(model, skeleton, frame, positions, alphas)
+        for (let face = 0; face < alphas.length; face++) {
+            // Faded all but out: not shown.
+            if (alphas[face]! >= 250) continue
+            for (let corner = 0; corner < 3; corner++) {
+                const v = model.faces[face * 3 + corner]! * 3
+                const x = positions[v]!
+                const z = positions[v + 2]!
+                all.minX = Math.min(all.minX, x)
+                all.maxX = Math.max(all.maxX, x)
+                all.minZ = Math.min(all.minZ, z)
+                all.maxZ = Math.max(all.maxZ, z)
+                if (Math.abs(positions[v + 1]!) < band) {
+                    near.x += x
+                    near.z += z
+                    near.n++
+                }
+            }
+        }
+    }
+    if (near.n) return { x: near.x / near.n, z: near.z / near.n }
+    if (all.minX > all.maxX) return { x: 0, z: 0 }
+    return { x: (all.minX + all.maxX) / 2, z: (all.minZ + all.maxZ) / 2 }
+}

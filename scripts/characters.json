@@ -1,16 +1,228 @@
 {
   "characters": {
-    "solo-h": { "member": "Solo H", "wield": ["Ancient staff"] }
+    "solo-h": {
+      "member": "Solo H",
+      "wield": [
+        "Ancient staff"
+      ],
+      "variants": [
+        "tea-sip"
+      ]
+    },
+    "deckhand": {
+      "variants": []
+    },
+    "prospector-1": {
+      "name": "Prospector",
+      "look": {
+        "gender": "male",
+        "items": [
+          "Prospector helmet",
+          "Prospector jacket",
+          "Prospector legs",
+          "Prospector boots",
+          "Dragon pickaxe"
+        ],
+        "colors": {
+          "SKIN": 0
+        }
+      },
+      "variants": []
+    },
+    "prospector-2": {
+      "name": "Prospector",
+      "look": {
+        "gender": "female",
+        "items": [
+          "Prospector helmet",
+          "Prospector jacket",
+          "Prospector legs",
+          "Prospector boots",
+          "Dragon pickaxe"
+        ],
+        "colors": {
+          "SKIN": 2
+        }
+      },
+      "variants": []
+    },
+    "prospector-3": {
+      "name": "Prospector",
+      "look": {
+        "gender": "male",
+        "items": [
+          "Prospector helmet",
+          "Prospector jacket",
+          "Prospector legs",
+          "Prospector boots",
+          "Dragon pickaxe"
+        ],
+        "colors": {
+          "SKIN": 5
+        }
+      },
+      "variants": []
+    },
+    "saradomin-wizard": {
+      "name": "Saradomin wizard",
+      "look": {
+        "gender": "male",
+        "items": [
+          "Saradomin mitre",
+          "Saradomin cape",
+          "Saradomin robe top",
+          "Saradomin robe legs",
+          "Saradomin staff"
+        ],
+        "colors": {
+          "SKIN": 1
+        }
+      },
+      "variants": []
+    },
+    "guthix-wizard": {
+      "name": "Guthix wizard",
+      "look": {
+        "gender": "female",
+        "items": [
+          "Guthix mitre",
+          "Guthix cape",
+          "Guthix robe top",
+          "Guthix robe legs",
+          "Guthix staff"
+        ],
+        "colors": {
+          "SKIN": 3
+        }
+      },
+      "variants": []
+    },
+    "zamorak-wizard": {
+      "name": "Zamorak wizard",
+      "look": {
+        "gender": "male",
+        "items": [
+          "Zamorak mitre",
+          "Zamorak cape",
+          "Zamorak robe top",
+          "Zamorak robe legs",
+          "Zamorak staff"
+        ],
+        "colors": {
+          "SKIN": 6
+        }
+      },
+      "variants": []
+    },
+    "diver": {
+      "name": "Diver",
+      "look": {
+        "gender": "male",
+        "items": [
+          "Fishbowl helmet",
+          "Diving apparatus",
+          "Flippers"
+        ],
+        "colors": {
+          "SKIN": 1
+        }
+      },
+      "variants": []
+    }
   },
+  "members": true,
   "animations": {
     "staff-idle": 813,
     "staff-walk": 1146,
     "staff-run": 1210,
     "barrage-cast": 1979,
-    "tea-sip": 3703
+    "tea-sip": 3703,
+    "idle": 808,
+    "walk": 819,
+    "run": 824,
+    "place": 827,
+    "mine": 7139,
+    "cheer": 862,
+    "god-cast": 811,
+    "teleport-out": 714,
+    "teleport-in": 715,
+    "swim": 772,
+    "swim-ready": 773,
+    "swim-fast": 7703,
+    "throw": 385
   },
   "spotanims": {
     "ice-barrage-travel": 368,
-    "ice-barrage-impact": 369
+    "ice-barrage-impact": 369,
+    "cannonball": 53,
+    "saradomin-strike": 76,
+    "claws-of-guthix": 77,
+    "flames-of-zamorak": 78,
+    "teleport-blue": {
+      "id": 2084,
+      "recolor": {
+        "37832": 44978
+      }
+    },
+    "teleport-green": 2083,
+    "teleport-red": 2082,
+    "teleport-in": 1299,
+    "explosive-travel": 2956,
+    "explosion": 346,
+    "water-splash": 68,
+    "water-wave-travel": 162,
+    "water-wave-impact": 163
+  },
+  "props": {
+    "cannon-base": 7,
+    "cannon-stand": 8,
+    "cannon-barrels": 9,
+    "cannon": 6,
+    "star-landing": 41019,
+    "star": 41020
+  },
+  "propAnimations": {
+    "cannon-turn-n": 514,
+    "cannon-turn-ne": 515,
+    "cannon-turn-e": 516,
+    "cannon-turn-se": 517,
+    "cannon-turn-s": 518,
+    "cannon-turn-sw": 519,
+    "cannon-turn-w": 520,
+    "cannon-turn-nw": 521,
+    "cannon-fire-n": 506,
+    "cannon-fire-ne": 507,
+    "cannon-fire-e": 508,
+    "cannon-fire-se": 509,
+    "cannon-fire-s": 510,
+    "cannon-fire-sw": 511,
+    "cannon-fire-w": 512,
+    "cannon-fire-nw": 513,
+    "star-impact": 8861,
+    "star-fall": 8862,
+    "star-change": 8863,
+    "star-despawn": 8865,
+    "kraken-arise": 7135,
+    "kraken-idle": 3989,
+    "kraken-attack": 3992,
+    "kraken-death": 3993,
+    "whirlpool": 6737,
+    "tempoross-spawn": 8897,
+    "tempoross-ready": 8895,
+    "tempoross-cast": 8905,
+    "tempoross-death": 8904,
+    "cloud-idle": 8875,
+    "cloud-grow": 8876,
+    "cloud-charge": 8877,
+    "cloud-attack": 8878,
+    "cloud-shrink": 8879,
+    "cloud-strike": 8874
+  },
+  "npcs": {
+    "kraken": 494,
+    "kraken-whirlpool": 496,
+    "tempoross": 10572,
+    "lightning-cloud": 10580,
+    "lightning-strike": 10581
   }
 }

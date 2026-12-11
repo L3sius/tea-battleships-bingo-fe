@@ -51,6 +51,12 @@ export interface CharacterIndex {
     characters: Record<string, { name: string; model: string; variants?: Record<string, string> }>
     animations: Record<string, AnimationEntry>
     effects: Record<string, { model: string; animation: AnimationEntry | null; scale: [number, number] }>
+    /** Every member with a tea-hub look, by name, to the model of them as they are. */
+    members?: Record<string, string>
+    /** Objects from the game world (locs), like the parts of a dwarf multicannon. */
+    props?: Record<string, { model: string }>
+    /** The game's creatures, with the client's scale for them (x/z then y, out of 128). */
+    npcs?: Record<string, { model: string; scale: [number, number] }>
 }
 
 /** A face that no fading entry touches. */

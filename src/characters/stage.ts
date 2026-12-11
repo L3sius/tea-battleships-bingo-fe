@@ -20,7 +20,20 @@ export interface FigureOptions {
      * overlapping faces all show. Off for solid characters, which would show through themselves.
      */
     effect?: boolean
+    /**
+     * Light rather than stuff (a teleport's swirl, a lightning bolt): added onto what's behind, so
+     * it glows. The game draws these with textures we don't export; flat, they'd read as solid.
+     */
+    glow?: boolean
+    /**
+     * Hides whatever the model has below ground level. The game draws the ground over it; on the
+     * board there's no ground, so a spell rising out of the earth would show under the tile.
+     */
+    aboveGround?: boolean
 }
+
+/** Ground level: figures stand on y = 0 (ScreenGround.place lifts them off it). */
+const GROUND = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
 
 /** One model as a three.js mesh, its corners and transparency rewritten for each pose. */
 export class Figure {
@@ -58,8 +71,10 @@ export class Figure {
             transparent: true,
             // Hidden faces (fully faded) must not hide what's behind them.
             alphaTest: 0.01,
-            depthWrite: !options.effect,
-            side: options.effect ? THREE.DoubleSide : THREE.FrontSide,
+            depthWrite: !options.effect && !options.glow,
+            side: options.effect || options.glow ? THREE.DoubleSide : THREE.FrontSide,
+            blending: options.glow ? THREE.AdditiveBlending : THREE.NormalBlending,
+            clippingPlanes: options.aboveGround ? [GROUND] : null,
         })
         this.mesh = new THREE.Mesh(geometry, material)
         const [xz, y] = options.scale ?? [128, 128]
@@ -90,6 +105,15 @@ export class Figure {
         this.positions.needsUpdate = true
         this.colors.needsUpdate = true
         this.mesh.geometry.computeBoundingSphere()
+    }
+
+    /**
+     * Moves the model so its point (x, z), in game units as the model has them, stands where the
+     * figure is placed, rather than its own origin.
+     */
+    centreOn(point: { x: number; z: number }): void {
+        // The model is turned over as it's shown: its z runs the other way.
+        this.mesh.position.set(-point.x * this.mesh.scale.x, 0, point.z * this.mesh.scale.z)
     }
 
     /** Fades the whole figure, on top of its faces' own transparency. */
@@ -166,6 +190,7 @@ function stage() {
     if (!shared) {
         const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false })
         renderer.setPixelRatio(1)
+        renderer.localClippingEnabled = true
         const scene = new THREE.Scene()
         scene.add(new THREE.AmbientLight(0xffffff, 1.6))
         const sun = new THREE.DirectionalLight(0xffffff, 2.2)

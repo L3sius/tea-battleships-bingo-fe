@@ -6,6 +6,38 @@
       "variants": {
         "tea-sip": "solo-h.tea-sip"
       }
+    },
+    "deckhand": {
+      "name": "Deckhand",
+      "model": "deckhand"
+    },
+    "prospector-1": {
+      "name": "Prospector",
+      "model": "prospector-1"
+    },
+    "prospector-2": {
+      "name": "Prospector",
+      "model": "prospector-2"
+    },
+    "prospector-3": {
+      "name": "Prospector",
+      "model": "prospector-3"
+    },
+    "saradomin-wizard": {
+      "name": "Saradomin wizard",
+      "model": "saradomin-wizard"
+    },
+    "guthix-wizard": {
+      "name": "Guthix wizard",
+      "model": "guthix-wizard"
+    },
+    "zamorak-wizard": {
+      "name": "Zamorak wizard",
+      "model": "zamorak-wizard"
+    },
+    "diver": {
+      "name": "Diver",
+      "model": "diver"
     }
   },
   "animations": {
@@ -33,6 +65,246 @@
       "id": 3703,
       "framemap": 0,
       "ticks": 90
+    },
+    "idle": {
+      "id": 808,
+      "framemap": 0,
+      "ticks": 252
+    },
+    "walk": {
+      "id": 819,
+      "framemap": 0,
+      "ticks": 48
+    },
+    "run": {
+      "id": 824,
+      "framemap": 0,
+      "ticks": 34
+    },
+    "place": {
+      "id": 827,
+      "framemap": 0,
+      "ticks": 58
+    },
+    "mine": {
+      "id": 7139,
+      "framemap": 0,
+      "ticks": 55
+    },
+    "cheer": {
+      "id": 862,
+      "framemap": 0,
+      "ticks": 120
+    },
+    "god-cast": {
+      "id": 811,
+      "framemap": 0,
+      "ticks": 100
+    },
+    "teleport-out": {
+      "id": 714,
+      "framemap": 0,
+      "ticks": 79
+    },
+    "teleport-in": {
+      "id": 715,
+      "framemap": 0,
+      "ticks": 78
+    },
+    "swim": {
+      "id": 772,
+      "framemap": 0,
+      "ticks": 36
+    },
+    "swim-ready": {
+      "id": 773,
+      "framemap": 0,
+      "ticks": 84
+    },
+    "swim-fast": {
+      "id": 7703,
+      "framemap": 0,
+      "ticks": 64
+    },
+    "throw": {
+      "id": 385,
+      "framemap": 0,
+      "ticks": 54
+    },
+    "cannon-turn-n": {
+      "id": 514,
+      "framemap": 759,
+      "ticks": 23
+    },
+    "cannon-turn-ne": {
+      "id": 515,
+      "framemap": 759,
+      "ticks": 25
+    },
+    "cannon-turn-e": {
+      "id": 516,
+      "framemap": 759,
+      "ticks": 25
+    },
+    "cannon-turn-se": {
+      "id": 517,
+      "framemap": 759,
+      "ticks": 25
+    },
+    "cannon-turn-s": {
+      "id": 518,
+      "framemap": 759,
+      "ticks": 25
+    },
+    "cannon-turn-sw": {
+      "id": 519,
+      "framemap": 759,
+      "ticks": 25
+    },
+    "cannon-turn-w": {
+      "id": 520,
+      "framemap": 759,
+      "ticks": 23
+    },
+    "cannon-turn-nw": {
+      "id": 521,
+      "framemap": 759,
+      "ticks": 23
+    },
+    "cannon-fire-n": {
+      "id": 506,
+      "framemap": 759,
+      "ticks": 16
+    },
+    "cannon-fire-ne": {
+      "id": 507,
+      "framemap": 759,
+      "ticks": 16
+    },
+    "cannon-fire-e": {
+      "id": 508,
+      "framemap": 759,
+      "ticks": 16
+    },
+    "cannon-fire-se": {
+      "id": 509,
+      "framemap": 759,
+      "ticks": 16
+    },
+    "cannon-fire-s": {
+      "id": 510,
+      "framemap": 759,
+      "ticks": 16
+    },
+    "cannon-fire-sw": {
+      "id": 511,
+      "framemap": 759,
+      "ticks": 16
+    },
+    "cannon-fire-w": {
+      "id": 512,
+      "framemap": 759,
+      "ticks": 16
+    },
+    "cannon-fire-nw": {
+      "id": 513,
+      "framemap": 759,
+      "ticks": 16
+    },
+    "star-impact": {
+      "id": 8861,
+      "framemap": 316,
+      "ticks": 101
+    },
+    "star-fall": {
+      "id": 8862,
+      "framemap": 322,
+      "ticks": 128
+    },
+    "star-change": {
+      "id": 8863,
+      "framemap": 316,
+      "ticks": 92
+    },
+    "star-despawn": {
+      "id": 8865,
+      "framemap": 316,
+      "ticks": 290
+    },
+    "kraken-arise": {
+      "id": 7135,
+      "framemap": 666,
+      "ticks": 100
+    },
+    "kraken-idle": {
+      "id": 3989,
+      "framemap": 666,
+      "ticks": 66
+    },
+    "kraken-attack": {
+      "id": 3992,
+      "framemap": 666,
+      "ticks": 90
+    },
+    "kraken-death": {
+      "id": 3993,
+      "framemap": 666,
+      "ticks": 34559
+    },
+    "whirlpool": {
+      "id": 6737,
+      "framemap": 1522,
+      "ticks": 80
+    },
+    "tempoross-spawn": {
+      "id": 8897,
+      "framemap": 780,
+      "ticks": 410
+    },
+    "tempoross-ready": {
+      "id": 8895,
+      "framemap": 780,
+      "ticks": 120
+    },
+    "tempoross-cast": {
+      "id": 8905,
+      "framemap": 780,
+      "ticks": 150
+    },
+    "tempoross-death": {
+      "id": 8904,
+      "framemap": 780,
+      "ticks": 176
+    },
+    "cloud-idle": {
+      "id": 8875,
+      "framemap": 1948,
+      "ticks": 60
+    },
+    "cloud-grow": {
+      "id": 8876,
+      "framemap": 1948,
+      "ticks": 150
+    },
+    "cloud-charge": {
+      "id": 8877,
+      "framemap": 1948,
+      "ticks": 120
+    },
+    "cloud-attack": {
+      "id": 8878,
+      "framemap": 1948,
+      "ticks": 60
+    },
+    "cloud-shrink": {
+      "id": 8879,
+      "framemap": 1948,
+      "ticks": 150
+    },
+    "cloud-strike": {
+      "id": 8874,
+      "framemap": 1946,
+      "ticks": 60
     }
   },
   "effects": {
@@ -55,6 +327,246 @@
         "framemap": 871,
         "ticks": 227
       },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "cannonball": {
+      "model": "spot-53",
+      "animation": null,
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "saradomin-strike": {
+      "model": "spot-76",
+      "animation": {
+        "id": 647,
+        "framemap": 882,
+        "ticks": 24
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "claws-of-guthix": {
+      "model": "spot-77",
+      "animation": {
+        "id": 648,
+        "framemap": 865,
+        "ticks": 60
+      },
+      "scale": [
+        56,
+        128
+      ]
+    },
+    "flames-of-zamorak": {
+      "model": "spot-78",
+      "animation": {
+        "id": 901,
+        "framemap": 729,
+        "ticks": 34
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "teleport-blue": {
+      "model": "spot-2084-teleport-blue",
+      "animation": {
+        "id": 667,
+        "framemap": 912,
+        "ticks": 89
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "teleport-green": {
+      "model": "spot-2083",
+      "animation": {
+        "id": 667,
+        "framemap": 912,
+        "ticks": 89
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "teleport-red": {
+      "model": "spot-2082",
+      "animation": {
+        "id": 667,
+        "framemap": 912,
+        "ticks": 89
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "teleport-in": {
+      "model": "spot-1299",
+      "animation": {
+        "id": 7165,
+        "framemap": 912,
+        "ticks": 78
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "explosive-travel": {
+      "model": "spot-2956",
+      "animation": {
+        "id": 6516,
+        "framemap": 1488,
+        "ticks": 28
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "explosion": {
+      "model": "spot-346",
+      "animation": {
+        "id": 664,
+        "framemap": 831,
+        "ticks": 35
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "water-splash": {
+      "model": "spot-68",
+      "animation": {
+        "id": 465,
+        "framemap": 763,
+        "ticks": 31
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "water-wave-travel": {
+      "model": "spot-162",
+      "animation": {
+        "id": 692,
+        "framemap": 920,
+        "ticks": 6
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "water-wave-impact": {
+      "model": "spot-163",
+      "animation": {
+        "id": 693,
+        "framemap": 919,
+        "ticks": 23
+      },
+      "scale": [
+        128,
+        128
+      ]
+    }
+  },
+  "members": {
+    "Solo H": "members/solo-h",
+    "Complex": "members/complex",
+    "L3sius": "members/l3sius",
+    "ReaperS0raka": "members/reapers0raka",
+    "Chrisog": "members/chrisog",
+    "Vyturys": "members/vyturys",
+    "Tidusbaby": "members/tidusbaby",
+    "LuckyImp": "members/luckyimp",
+    "Jaytee": "members/jaytee",
+    "Koko": "members/koko",
+    "Joakim": "members/joakim",
+    "Ivae": "members/ivae",
+    "Dead IVIoney": "members/dead-ivioney",
+    "Hollar": "members/hollar",
+    "Parala": "members/parala",
+    "Sensei": "members/sensei",
+    "Terror": "members/terror",
+    "Kerekewere": "members/kerekewere",
+    "Lunizzzz": "members/lunizzzz",
+    "Housework": "members/housework",
+    "Moresure": "members/moresure",
+    "Aurorin": "members/aurorin",
+    "404Itachi": "members/404itachi",
+    "Jageris Jr": "members/jageris-jr",
+    "IMattois": "members/imattois",
+    "Rdubberz": "members/rdubberz",
+    "Zazarolla": "members/zazarolla",
+    "M8 Zen": "members/m8-zen",
+    "Katute": "members/katute"
+  },
+  "props": {
+    "cannon-base": {
+      "model": "loc-7"
+    },
+    "cannon-stand": {
+      "model": "loc-8"
+    },
+    "cannon-barrels": {
+      "model": "loc-9"
+    },
+    "cannon": {
+      "model": "loc-6"
+    },
+    "star-landing": {
+      "model": "loc-41019"
+    },
+    "star": {
+      "model": "loc-41020"
+    }
+  },
+  "npcs": {
+    "kraken": {
+      "model": "npc-494",
+      "scale": [
+        150,
+        150
+      ]
+    },
+    "kraken-whirlpool": {
+      "model": "npc-496",
+      "scale": [
+        170,
+        170
+      ]
+    },
+    "tempoross": {
+      "model": "npc-10572",
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "lightning-cloud": {
+      "model": "npc-10580",
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "lightning-strike": {
+      "model": "npc-10581",
       "scale": [
         128,
         128

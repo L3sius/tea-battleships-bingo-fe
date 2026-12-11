@@ -1,0 +1,36 @@
+{
+  "about": [
+    "OSRS sound effects rendered from the cache by scripts/export-sounds.mjs (IDs and names from the OSRS Wiki's List of sound IDs), then levelled into public/sounds/<file>.m4a like the Solo H sounds: mono AAC at 22050 Hz, the loudest moment at -16 LUFS momentary with true peaks under -1 dBFS.",
+    "gain is what that took, in dB: ffmpeg -i <id>.wav -ac 1 -ar 22050 -af volume=<gain>dB -c:a aac -b:a 96k public/sounds/<file>.m4a",
+    "Measure a new one first: ffmpeg -v verbose -i <id>.wav -ac 1 -af \"apad=pad_dur=0.5,ebur128=peak=true:framelog=verbose\" -f null - (the largest M: and the Peak:); the gain is the smaller of -16 - M and -1 - Peak, less a little if AAC lifts the peak past -1."
+  ],
+  "sounds": {
+    "cannon-setup": { "id": 2876, "name": "mcannon_setup", "gain": -2.4 },
+    "cannon-turn": { "id": 2877, "name": "mcannon_turn", "gain": 7.1 },
+    "cannon-fire": { "id": 1667, "name": "mcannon_fire", "gain": -2.7 },
+    "cannon-hit": { "id": 1425, "name": "cf_cannonhit", "gain": -9.9 },
+    "star-fall": { "id": 4924, "name": "star_meteor_falling", "gain": -2.7 },
+    "star-land": { "id": 4930, "name": "star_meteor_landing", "gain": -9.9 },
+    "star-despawn": { "id": 4923, "name": "star_meteor_despawn", "gain": 0.2 },
+    "star-mine-1": { "id": 4932, "name": "star_mine1", "gain": -4.5 },
+    "star-mine-2": { "id": 4933, "name": "star_mine2", "gain": -2.8 },
+    "teleport-out": { "id": 200, "name": "teleport_all", "gain": 0.9 },
+    "teleport-in": { "id": 201, "name": "teleport_reverse", "gain": -0.2 },
+    "saradomin-strike": { "id": 1659, "name": "saradomin_strike", "gain": -6.6 },
+    "claws-of-guthix": { "id": 1653, "name": "claws_of_guthix", "gain": -5.0 },
+    "flames-of-zamorak": { "id": 1655, "name": "flames_of_zamorak", "gain": -2.4 },
+    "swim": { "id": 1436, "name": "cf_swim", "gain": 3.0 },
+    "throw": { "id": 1576, "name": "throw", "gain": 7.3 },
+    "explosion": { "id": 1487, "name": "explosion", "gain": -8.4 },
+    "water-splash": { "id": 2496, "name": "watersplash", "gain": -0.7 },
+    "whirlpool": { "id": 2323, "name": "whirlpool", "gain": -0.8 },
+    "kraken-rise": { "id": 1434, "name": "cf_splash", "gain": -5.3 },
+    "kraken-attack": { "id": 2362, "name": "water_wave_all", "gain": -6.2 },
+    "kraken-hit": { "id": 214, "name": "waterwave_hit", "gain": -7.1 },
+    "kraken-dive": { "id": 1070, "name": "dagganoth_splash", "gain": 8.6 },
+    "tempoross-surface": { "id": 4947, "name": "fishboss_boss_surface", "gain": -9.3 },
+    "tempoross-lightning": { "id": 4953, "name": "fishboss_torrent_lightning", "gain": -6.5 },
+    "tempoross-descend": { "id": 4958, "name": "fishboss_boss_descend", "gain": 1.0 },
+    "thunder": { "id": 1471, "name": "lightning", "gain": -7.8 }
+  }
+}
