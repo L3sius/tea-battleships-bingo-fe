@@ -62,6 +62,7 @@
                     <template v-for="shot in activeShots" :key="shot.id">
                         <CannonShot v-if="shot.attackType === 'cannon'" :target-el="shot.targetEl"
                             :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
+                            :crew="crewOf(shot.attackerTeamId)" :seed="shot.seed"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
                         <NukeDrop v-else-if="shot.attackType === 'nuke'" :target-el="shot.targetEl"
                             :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
@@ -232,6 +233,10 @@ const ownerName = computed(() => props.teams.find((t) => t.id === props.ownerId)
 
 function colorOf(teamId: number) {
     return teamColor(props.teams, teamId)
+}
+
+function crewOf(teamId: number) {
+    return props.teams.find((t) => t.id === teamId)?.members ?? []
 }
 
 const gridEl = ref<HTMLElement>()
@@ -667,6 +672,8 @@ interface ActiveShot {
     targetEl: HTMLElement
     result: ShotResult | null
     attackType: AttackType
+    /** The shot's animation seed: it picks the style, and the cannon's gunner. */
+    seed: number
     /** This client fired it: its outcome toast waits for the burst. */
     signal: ShotFiredSignal | null
     /** The attack has left the tile (only the styles that stay on it after impact say so). */
@@ -753,6 +760,7 @@ watch(
                 targetEl,
                 result: evt.result,
                 attackType,
+                seed: evt.animationSeed,
                 signal: mine ? evt : null,
                 clear: false,
             })
@@ -785,6 +793,7 @@ watch(
             // A decoy landed as a hit; it plays as it did then.
             result: shot.result === 'decoy' ? 'hit' : shot.result,
             attackType: props.forceAttackType ?? attackTypeForSeed(shot.animationSeed, shot.firedAt),
+            seed: shot.animationSeed,
             signal: null,
             clear: false,
         })

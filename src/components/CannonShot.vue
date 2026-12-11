@@ -1,138 +1,42 @@
 <template>
-    <div class="cannon-dim" :style="{ opacity: overlayOpacity }" role="dialog" aria-modal="true"
-        :aria-label="`Cannon attack on ${coord}`"></div>
-
-    <div v-if="showTarget" class="cannon-target-label" :class="{ 'cannon-gone': phase === 'impact' }">
-        TARGET:&nbsp;<span class="cannon-target-coord">{{ coord }}</span>
-    </div>
-
-    <div v-if="showTarget && layout" class="cannon-reticle" :class="{ 'cannon-gone': phase === 'impact' }" :style="{ left: layout.tx + 'px', top: layout.ty + 'px' }">
-        <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
-            <polyline points="4,16 4,4 16,4" stroke="#ff5533" stroke-width="3.5" fill="none" stroke-linecap="round" />
-            <polyline points="48,4 60,4 60,16" stroke="#ff5533" stroke-width="3.5" fill="none" stroke-linecap="round" />
-            <polyline points="60,48 60,60 48,60" stroke="#ff5533" stroke-width="3.5" fill="none" stroke-linecap="round" />
-            <polyline points="16,60 4,60 4,48" stroke="#ff5533" stroke-width="3.5" fill="none" stroke-linecap="round" />
-            <line x1="32" y1="22" x2="32" y2="42" stroke="#ff5533" stroke-width="1.5" opacity="0.65" />
-            <line x1="22" y1="32" x2="42" y2="32" stroke="#ff5533" stroke-width="1.5" opacity="0.65" />
-            <circle cx="32" cy="32" r="4.5" fill="#ff5533" opacity="0.88" />
-        </svg>
-    </div>
-
-    <div v-if="showCannon" class="cannon-rig-fixed" :class="{ 'cannon-gone': phase === 'impact' }" :style="cannonRigStyle">
-        <svg :width="cannonW" :height="cannonH" viewBox="0 0 130 195" aria-hidden="true">
-            <ellipse cx="65" cy="191" rx="50" ry="7" fill="rgba(0,0,0,0.42)" />
-
-            <g class="cannon-barrel-group" :style="barrelStyle">
-                <rect x="46" y="1" width="38" height="114" rx="17" fill="#181818" />
-                <rect x="48" y="3" width="10" height="108" rx="8" fill="#262626" />
-                <rect x="73" y="3" width="7" height="108" rx="5" fill="#0c0c0c" />
-
-                <ellipse cx="65" cy="5" rx="21" ry="11" fill="#111111" />
-                <ellipse cx="65" cy="5" rx="14" ry="7.5" fill="#090909" />
-                <ellipse cx="65" cy="5" rx="7" ry="3.8" fill="#050505" />
-                <ellipse cx="65" cy="5" rx="22" ry="12" fill="none" stroke="#242424" stroke-width="1.5" />
-
-                <rect x="43" y="18" width="44" height="13" rx="5.5" fill="#161616" />
-                <rect x="45" y="19" width="40" height="6" rx="3" fill="#202020" />
-
-                <rect x="41" y="34" width="48" height="13" rx="5.5" fill="#8a5e0e" />
-                <rect x="42" y="35" width="46" height="6" rx="3.5" fill="#c9972a" />
-                <rect x="42" y="40" width="46" height="2.5" fill="#d9aa3a" opacity="0.55" />
-
-                <rect x="51" y="55" width="28" height="3" rx="1.5" fill="#131313" />
-                <rect x="51" y="62" width="28" height="2" rx="1" fill="#151515" />
-
-                <rect x="42" y="70" width="46" height="12" rx="4.5" fill="#8a5e0e" />
-                <rect x="43" y="71" width="44" height="5.5" rx="3" fill="#c9972a" />
-                <rect x="43" y="75" width="44" height="2.5" fill="#d9aa3a" opacity="0.5" />
-
-                <rect x="51" y="88" width="28" height="2" rx="1" fill="#131313" />
-
-                <rect x="42" y="100" width="46" height="11" rx="4" fill="#8a5e0e" />
-                <rect x="43" y="101" width="44" height="5" rx="3" fill="#c9972a" />
-
-                <ellipse cx="65" cy="113" rx="27" ry="14" fill="#141414" />
-                <ellipse cx="65" cy="113" rx="18" ry="9" fill="#0e0e0e" />
-                <circle cx="65" cy="113" r="4.5" fill="#080808" />
-                <circle cx="65" cy="113" r="2" fill="#040404" />
-            </g>
-
-            <ellipse cx="65" cy="122" rx="21" ry="10" fill="#1c1206" />
-            <ellipse cx="65" cy="122" rx="13" ry="6.5" fill="#130d04" />
-
-            <rect x="14" y="120" width="102" height="40" rx="7" fill="#5a3010" />
-            <rect x="16" y="122" width="98" height="17" rx="5" fill="#6a3c14" />
-            <line x1="16" y1="128" x2="114" y2="128" stroke="#4a2808" stroke-width="0.8" opacity="0.5" />
-            <line x1="16" y1="133" x2="114" y2="133" stroke="#4a2808" stroke-width="0.8" opacity="0.44" />
-            <line x1="16" y1="138" x2="114" y2="138" stroke="#4a2808" stroke-width="0.8" opacity="0.35" />
-
-            <rect x="34" y="120" width="7" height="40" rx="2.5" fill="#1c1106" />
-            <rect x="89" y="120" width="7" height="40" rx="2.5" fill="#1c1106" />
-            <circle cx="37.5" cy="124" r="2.5" fill="#0d0904" />
-            <circle cx="37.5" cy="156" r="2.5" fill="#0d0904" />
-            <circle cx="92.5" cy="124" r="2.5" fill="#0d0904" />
-            <circle cx="92.5" cy="156" r="2.5" fill="#0d0904" />
-
-            <ellipse cx="21" cy="136" rx="7.5" ry="5.5" fill="none" stroke="#8a6a30" stroke-width="2" />
-            <ellipse cx="21" cy="136" rx="4" ry="3" fill="none" stroke="#7a5a24" stroke-width="1.5" />
-            <line x1="21" y1="130" x2="21" y2="126" stroke="#7a5a24" stroke-width="1.5" />
-
-            <circle cx="24" cy="170" r="27" fill="#261402" stroke="#130a01" stroke-width="2.5" />
-            <circle cx="24" cy="170" r="25" fill="none" stroke="#321a04" stroke-width="1.2" />
-            <line v-for="spoke in wheelSpokes" :key="'lw-' + spoke.a" :x1="24 + spoke.x1" :y1="170 + spoke.y1"
-                :x2="24 + spoke.x2" :y2="170 + spoke.y2" stroke="#130a01" stroke-width="2.8" stroke-linecap="round" />
-            <circle cx="24" cy="170" r="8" fill="#130a01" />
-            <circle cx="24" cy="170" r="5" fill="#c9972a" />
-            <circle cx="24" cy="170" r="2.2" fill="#7a5210" />
-
-            <circle cx="106" cy="170" r="27" fill="#261402" stroke="#130a01" stroke-width="2.5" />
-            <circle cx="106" cy="170" r="25" fill="none" stroke="#321a04" stroke-width="1.2" />
-            <line v-for="spoke in wheelSpokes" :key="'rw-' + spoke.a" :x1="106 + spoke.x1" :y1="170 + spoke.y1"
-                :x2="106 + spoke.x2" :y2="170 + spoke.y2" stroke="#130a01" stroke-width="2.8" stroke-linecap="round" />
-            <circle cx="106" cy="170" r="8" fill="#130a01" />
-            <circle cx="106" cy="170" r="5" fill="#c9972a" />
-            <circle cx="106" cy="170" r="2.2" fill="#7a5210" />
-
-            <line x1="99" y1="70" x2="99" y2="26" stroke="#3c1e04" stroke-width="3.5" stroke-linecap="round" />
-            <polygon points="99,26 127,36 99,46" :fill="attackerColor" opacity="0.94" />
-            <polygon points="99,28 121,36 99,43" :fill="attackerColor" opacity="0.38" />
-        </svg>
-
-        <div v-if="flashOn" class="cannon-muzzle-flash-burst">
-            <svg width="90" height="90" viewBox="0 0 90 90" aria-hidden="true">
-                <circle cx="45" cy="45" r="43" fill="#ff9820" opacity="0.14" />
-                <polygon
-                    points="45,3 49,32 70,14 52,36 82,33 56,45 76,61 48,50 54,80 45,56 36,80 42,50 14,61 34,45 8,33 38,36 20,14 41,32"
-                    fill="#ffd040" />
-                <circle cx="45" cy="45" r="18" fill="#ffffff" opacity="0.96" />
-                <circle cx="45" cy="45" r="10" fill="#fff8d0" />
-            </svg>
-        </div>
-    </div>
-
-    <template v-if="smokeOn && layout">
-        <div v-for="(p, i) in SMOKE_PUFFS" :key="'smoke-' + i" class="cannon-smoke-puff" :style="smokeStyle(p)"></div>
-    </template>
-
-    <div v-if="fuseOn && layout" class="cannon-fuse-glow" :style="{ left: layout.mx + 'px', top: layout.my + 'px' }">
+    <canvas v-if="staged" ref="canvasEl" class="cannon-shot" aria-hidden="true" />
+    <div v-if="speech" class="overhead-text" :style="{ left: `${speech.x}px`, top: `${speech.y}px` }">
+        {{ speech.text }}
     </div>
 
     <div v-for="(p, i) in trail" :key="'trail-' + i" class="cannon-fire-trail" :style="trailStyle(p, i)"></div>
+    <template v-if="muzzle">
+        <div class="cannon-muzzle-flash" :style="{ left: `${muzzle.x}px`, top: `${muzzle.y}px` }"></div>
+        <div v-for="(p, i) in SMOKE_PUFFS" :key="'smoke-' + i" class="cannon-smoke-puff" :style="smokeStyle(p)"></div>
+    </template>
 
-    <div v-if="ball" class="cannon-ball" :style="{ left: ball.x + 'px', top: ball.y + 'px' }"></div>
-
-    <AttackImpact v-if="phase === 'impact' && resolvedResult && layout" :x="layout.tx" :y="layout.ty"
-        :result="resolvedResult" :attacker-color="attackerColor" :defender-name="defenderName" :speed="MOB"
-        @done="emit('done')" />
-
-    <button class="cannon-skip-btn" @click="skip">Skip →</button>
+    <AttackImpact v-if="burst && targetPos" :x="targetPos.x" :y="targetPos.y" :result="burst"
+        :attacker-color="attackerColor" :defender-name="defenderName" @done="onImpactDone" />
 </template>
 
 <script setup lang="ts">
 import '@/assets/cannonShot.css'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import '@/assets/overheadText.css'
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { ShotResult } from '@/api/types'
-import { playSound } from '@/utils/sound'
+import { loadAnimation, loadFramemap, loadIndex, loadModel, type Animation, type Framemap } from '@/characters/files'
+import { frameAt, TICK_MS } from '@/characters/pose'
+import type { Figure } from '@/characters/stage'
+import {
+    aimCannon,
+    ballAt,
+    COMPASS,
+    flightTicks,
+    groundToScreen,
+    pickGunner,
+    planCannon,
+    resultLine,
+    setupLine,
+    turnsTo,
+    type CannonAim,
+    type CannonPlan,
+} from '@/utils/cannon'
+import { playFootstep, playSound } from '@/utils/sound'
 import AttackImpact from './AttackImpact.vue'
 
 const props = defineProps<{
@@ -142,52 +46,54 @@ const props = defineProps<{
     attackerColor: string
     /** Only known once the fire response has come back; null until then. */
     defenderName: string | null
+    /** The firing team's members: one of them mans the cannon. */
+    crew: string[]
+    /** The shot's animation seed, so every viewer sees the same gunner. */
+    seed: number
 }>()
 
 const emit = defineEmits<{ done: []; burst: [] }>()
 
-type Phase = 'dim_in' | 'target_mark' | 'enter' | 'aim' | 'fuse' | 'fire' | 'travel' | 'impact'
+// A member of the firing team runs on, sets up a dwarf multicannon part by part as in the game
+// (base, stand, barrels, furnace), sweeps the barrels round onto the cell and fires. The ball flies
+// over and lands; then they pack the cannon up and walk off. Each step makes the game's own sound
+// (rendered from the cache by scripts/export-sounds.mjs). A member without a tea-hub look can't be
+// drawn, so a team with none sends a deckhand. Everything is the game's own models and
+// animations (src/characters/, exported by scripts/export-characters.mjs), drawn into one
+// full-viewport canvas like Solo H.
 
-interface Pos {
-    x: number
-    y: number
-}
-
-interface Layout {
-    tx: number
-    ty: number
-    pivotX: number
-    pivotY: number
-    mx: number
-    my: number
-    angle: number
-    ctrlX: number
-    ctrlY: number
-}
-
-// Computed once at module load, same as the reference — this doesn't need to
-// react to a mid-session resize or an OS setting flipped while an attack is
-// mid-flight.
 const PREFERS_REDUCED_MOTION =
-    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-const IS_MOBILE = typeof window !== 'undefined' && window.innerWidth < 768
-const MOB = IS_MOBILE ? 0.6 : 1
+    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
 
-const cannonW = IS_MOBILE ? 96 : 130
-const cannonH = IS_MOBILE ? 144 : 195
+// The timeline, in client ticks (20 ms).
+/** The gunner plants their feet before setting up. */
+const SETTLE = 6
+/** Each part's place animation plays this much faster than the game's, to keep the build brisk. */
+const PLACE_RATE = 1.8
+/** One part goes down every this long: one sped-up place animation. */
+const PART = 32
+/** Into a part, when the gunner's hands reach the ground at the bottom of the crouch. */
+const DROP = 16
+/** A breath between the last part and the barrels starting to turn. */
+const BEFORE_TURN = 6
+const BEFORE_FIRE = 4
+/** The ball leaves the barrels this far into the fire animation. */
+const LAUNCH_INTO_FIRE = 2
+/** How long the gunner watches after the impact before packing up. */
+const BEFORE_PACK = 30
+/** How long each line stays over the gunner's head; the game shows overhead text for 150. */
+const SETUP_SPEECH = 110
+const RESULT_SPEECH = 130
+/** After the ball lands (and the result is known), when the gunner has their say. */
+const RESULT_SPEECH_DELAY = 6
+const FADE_IN = 15
+const FADE_OUT = 40
+const STEPS_PER_CYCLE = 2
+/** Turned a little towards the viewer from side-on, like Solo H. */
+const SIDE_ON = Math.PI / 2 - 0.35
+const PARTS = ['cannon-base', 'cannon-stand', 'cannon-barrels', 'cannon'] as const
 
-// Timed to public/sounds/cannon.m4a: the muzzle boom is at 0:00 of the clip
-// and the ball strikes the target ~3.7s in. The sound starts on the 'fire'
-// phase (visual boom = audio boom); TRAVEL_MS stretches the ball's flight so
-// impact lands on that 3.7s mark.
-const TRAVEL_MS = IS_MOBILE ? 2600 : 3560
-
-const wheelSpokes = Array.from({ length: 8 }, (_, i) => {
-    const a = (i * 45 * Math.PI) / 180
-    return { a, x1: 6 * Math.cos(a), y1: 6 * Math.sin(a), x2: 22 * Math.cos(a), y2: 22 * Math.sin(a) }
-})
-
-// Fixed (non-random) muzzle smoke puffs — matches the reference exactly.
+// Fixed muzzle smoke puffs, as the old cannon had them.
 const SMOKE_PUFFS = [
     { dx: -32, delay: 0, sz: 30 },
     { dx: 26, delay: 55, sz: 26 },
@@ -196,47 +102,378 @@ const SMOKE_PUFFS = [
     { dx: -6, delay: 215, sz: 28 },
     { dx: 20, delay: 275, sz: 22 },
 ]
+const TRAIL_LENGTH = 9
 
-const phase = ref<Phase>('dim_in')
-const overlayOpacity = ref(0)
-const cannonY = ref(220)
-const cannonAngle = ref(0)
-const recoil = ref(false)
-const flashOn = ref(false)
-const smokeOn = ref(false)
-const fuseOn = ref(false)
-const ball = ref<Pos | null>(null)
+interface Pos {
+    x: number
+    y: number
+}
+
+const canvasEl = ref<HTMLCanvasElement | null>(null)
+const staged = ref(false)
+const targetPos = ref<Pos | null>(null)
+const burst = ref<ShotResult | null>(null)
+const muzzle = ref<Pos | null>(null)
+const speech = ref<{ x: number; y: number; text: string } | null>(null)
 const trail = ref<Pos[]>([])
-const layout = ref<Layout | null>(null)
-// Snapshot of props.result at the moment we commit to revealing it — taken
-// once (inside triggerImpact, which only ever runs after props.result is
-// known) so AttackImpact always gets a definite ShotResult, never null.
-const resolvedResult = ref<ShotResult | null>(null)
 
-const coord = props.targetEl.dataset.coord ?? ''
+interface Clip {
+    animation: Animation
+    skeleton: Framemap
+}
 
-const showTarget = computed(() => phase.value !== 'dim_in')
-const showCannon = computed(() => phase.value !== 'dim_in')
+let frame = 0
+let startedAt = 0
+let landed = false
+let impactDone = false
+let gunnerGone = false
+let disposed = false
+const figures: Figure[] = []
+const played = new Set<string>()
 
-const cannonTransition = computed(() => {
-    if (phase.value === 'enter') return `transform ${(500 * MOB).toFixed(0)}ms cubic-bezier(0.22,1,0.36,1)`
-    if (phase.value === 'aim') return `transform ${(440 * MOB).toFixed(0)}ms cubic-bezier(0.38,0,0.18,1)`
-    return 'none'
+/** Plays something once per attack, however many frames pass its moment. */
+function once(key: string, play: () => void) {
+    if (played.has(key)) return
+    played.add(key)
+    play()
+}
+
+onMounted(async () => {
+    const rect = props.targetEl.getBoundingClientRect()
+    targetPos.value = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+    if (PREFERS_REDUCED_MOTION) return skip()
+    try {
+        await stage(rect)
+    } catch {
+        // No WebGL, or the models failed to load: the shot still lands, just without the cannon.
+        skip()
+    }
 })
-const cannonRigStyle = computed(() => ({
-    transform: `translateX(-50%) translateY(${cannonY.value}px) rotate(${cannonAngle.value}deg)`,
-    transition: cannonTransition.value,
-}))
-const barrelStyle = computed(() => ({
-    transform: recoil.value ? 'translateY(10px)' : 'translateY(0)',
-    transition: recoil.value ? 'transform 0.07s ease-out' : 'transform 0.16s ease-in',
-}))
+
+function skip() {
+    speech.value = null
+    landed = true
+    gunnerGone = true
+    staged.value = false
+    muzzle.value = null
+    trail.value = []
+    maybeShowBurst()
+}
+
+async function stage(rect: DOMRect) {
+    const [{ Figure, ScreenGround, render, PITCH }, index] = await Promise.all([
+        import('@/characters/stage'),
+        loadIndex(),
+    ])
+    const gunner = pickGunner(props.crew, index.members ?? {}, props.seed)
+    const gunnerModel = gunner?.model ?? index.characters['deckhand']?.model
+    const ball = index.effects['cannonball']
+    const parts = PARTS.map((key) => index.props?.[key]?.model)
+    if (!gunnerModel || !ball || parts.some((p) => !p)) throw new Error('export lacks the cannon')
+    const need = (key: string) => {
+        const entry = index.animations[key]
+        if (!entry) throw new Error(`export lacks ${key}`)
+        return entry
+    }
+    const people = [need('idle'), need('walk'), need('run'), need('place')]
+    const turns = COMPASS.map((c) => need(`cannon-turn-${c}`))
+    const fires = COMPASS.map((c) => need(`cannon-fire-${c}`))
+
+    const [personModel, ballModel, ...partModels] = await Promise.all([
+        loadModel(gunnerModel),
+        loadModel(ball.model),
+        ...parts.map((p) => loadModel(p!)),
+    ])
+    const [idleAnim, walkAnim, runAnim, placeAnim] = await Promise.all(people.map((e) => loadAnimation(e.id)))
+    const [turnAnims, fireAnims, player, cannonSkeleton] = await Promise.all([
+        Promise.all(turns.map((e) => loadAnimation(e.id))),
+        Promise.all(fires.map((e) => loadAnimation(e.id))),
+        loadFramemap(people[0]!.framemap),
+        loadFramemap(turns[0]!.framemap),
+    ])
+    if (disposed) return
+
+    const make = (model: typeof personModel) => {
+        const figure = new Figure(model)
+        figures.push(figure)
+        return figure
+    }
+    const person = make(personModel)
+    const ballFigure = make(ballModel)
+    const stages = partModels.map(make)
+
+    const width = window.innerWidth
+    const height = window.innerHeight
+    const target = targetPos.value!
+    const plan = planCannon(
+        { x: target.x, y: target.y, size: Math.min(rect.width, rect.height) },
+        { width, height },
+        person.height,
+        boardEdges(rect),
+    )
+    const aim = aimCannon(plan, target, PITCH)
+    const ground = new ScreenGround(width, height, plan.scale)
+    ballFigure.root.scale.setScalar(plan.ballScale)
+    // Set down turned so the barrels' short sweep ends on the cell.
+    for (const part of stages) part.root.rotation.y = -aim.offset
+
+    staged.value = true
+    await nextTick()
+    const canvas = canvasEl.value
+    if (!canvas || disposed) return
+    const ratio = Math.min(2, window.devicePixelRatio || 1)
+    canvas.width = Math.round(width * ratio)
+    canvas.height = Math.round(height * ratio)
+
+    const clips = {
+        idle: { animation: idleAnim!, skeleton: player },
+        walk: { animation: walkAnim!, skeleton: player },
+        run: { animation: runAnim!, skeleton: player },
+        place: { animation: placeAnim!, skeleton: player },
+    } satisfies Record<string, Clip>
+    const turnClips = turnsTo(aim.compass).map((c) => ({ animation: turnAnims[c]!, skeleton: cannonSkeleton }))
+    const fireClip = { animation: fireAnims[aim.compass]!, skeleton: cannonSkeleton }
+
+    const timeline = timelineOf(plan, turnClips, placeAnim!.ticks, flightTicks(aim))
+    const view = ground.view()
+    const muzzleAt = groundToScreen(plan, aim.muzzle, PITCH)
+    startedAt = performance.now()
+
+    const tick = (now: number) => {
+        if (disposed) return
+        const t = Math.floor((now - startedAt) / TICK_MS)
+        const shown: Figure[] = []
+
+        const man = gunnerAt(t, timeline, plan, clips, person)
+        if (man) {
+            ground.place(person, man.x, plan.feetY)
+            person.root.rotation.y = man.heading
+            person.setOpacity(man.opacity)
+            shown.push(person)
+            const text = lineAt(t, timeline)
+            speech.value = text ? { x: man.x, y: plan.feetY - ground.rise(person.height) - 6, text } : null
+        } else if (!gunnerGone) {
+            speech.value = null
+            gunnerGone = true
+            maybeDone()
+        }
+
+        const cannon = cannonAt(t, timeline, stages, turnClips, fireClip)
+        if (cannon) {
+            ground.place(cannon, plan.cannonX, plan.feetY)
+            shown.push(cannon)
+        }
+
+        soundsAt(t, timeline, turnClips)
+        if (t >= timeline.fireAt) {
+            once('fire', () => {
+                muzzle.value = { x: muzzleAt.x, y: muzzleAt.y - ground.rise(ballAt(aim, 0).lift) }
+                setTimeout(() => (muzzle.value = null), 1300)
+            })
+        }
+
+        // The ball in flight, from the muzzle to the cell.
+        const flown = (t - timeline.launchAt) / (timeline.landAt - timeline.launchAt)
+        if (flown >= 0 && flown < 1) {
+            const at = ballFlight(aim, plan, flown, PITCH, ground.rise.bind(ground))
+            const centre = ballFigure.centre()
+            ground.place(ballFigure, at.groundX, at.groundY, at.lift - centre.y * plan.ballScale)
+            shown.push(ballFigure)
+            trail.value = [...trail.value, { x: at.x, y: at.y }].slice(-TRAIL_LENGTH)
+        } else if (trail.value.length) {
+            trail.value = []
+        }
+        if (t >= timeline.landAt && !landed) {
+            landed = true
+            maybeShowBurst()
+        }
+
+        render(canvas, shown, view)
+        if (gunnerGone && t >= timeline.landAt) {
+            staged.value = false
+            return
+        }
+        frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+}
+
+/** The left and right edges of the board the target cell is on: every cell beside it in its grid. */
+function boardEdges(rect: DOMRect): { left: number; right: number } {
+    let left = rect.left
+    let right = rect.right
+    for (const cell of props.targetEl.parentElement?.querySelectorAll<HTMLElement>(':scope > [data-coord]') ?? []) {
+        const r = cell.getBoundingClientRect()
+        left = Math.min(left, r.left)
+        right = Math.max(right, r.right)
+    }
+    return { left, right }
+}
+
+/** Where the ball is `f` of the way through its flight: the ground under it, its height, and where it shows. */
+function ballFlight(aim: CannonAim, plan: CannonPlan, f: number, pitch: number, rise: (units: number) => number) {
+    const { ground, lift } = ballAt(aim, f)
+    const under = groundToScreen(plan, ground, pitch)
+    return { groundX: under.x, groundY: under.y, lift, x: under.x, y: under.y - rise(lift) }
+}
+
+interface Timeline {
+    runInEnd: number
+    buildAt: number
+    builtAt: number
+    turnAt: number
+    fireAt: number
+    launchAt: number
+    landAt: number
+    packAt: number
+    packedAt: number
+    leaveAt: number
+    leaveEnd: number
+}
+
+function timelineOf(plan: CannonPlan, turnClips: Clip[], placeTicks: number, flight: number): Timeline {
+    const runInEnd = plan.runIn.ticks
+    const buildAt = runInEnd + SETTLE
+    const builtAt = buildAt + (PARTS.length - 1) * PART + DROP
+    const turnAt = builtAt + BEFORE_TURN
+    const turning = turnClips.reduce((sum, c) => sum + c.animation.ticks, 0)
+    const fireAt = turnAt + turning + BEFORE_FIRE
+    const launchAt = fireAt + LAUNCH_INTO_FIRE
+    const landAt = launchAt + flight
+    const packAt = landAt + BEFORE_PACK
+    const leaveAt = packAt + Math.ceil(placeTicks / PLACE_RATE)
+    return {
+        runInEnd,
+        buildAt,
+        builtAt,
+        turnAt,
+        fireAt,
+        launchAt,
+        landAt,
+        packAt,
+        packedAt: packAt + DROP,
+        leaveAt,
+        leaveEnd: leaveAt + plan.walkOut.ticks,
+    }
+}
+
+/** When the result line went up: once the ball has landed and the result is known. */
+let resultSpokenAt: number | null = null
+
+/**
+ * What the gunner says `t` ticks in, if anything: a line while the cannon goes up, then one to fit
+ * the result. Both come from the shot's seed, so every viewer sees the same.
+ */
+function lineAt(t: number, tl: Timeline): string | null {
+    const setupFrom = tl.buildAt + DROP
+    if (t >= setupFrom && t < setupFrom + SETUP_SPEECH) return setupLine(props.seed)
+    if (resultSpokenAt === null && props.result && t >= tl.landAt + RESULT_SPEECH_DELAY) resultSpokenAt = t
+    if (resultSpokenAt !== null && props.result && t < resultSpokenAt + RESULT_SPEECH)
+        return resultLine(props.result, props.seed)
+    return null
+}
+
+/**
+ * The game's cannon sounds, each once as `t` passes its moment: a clunk as each part goes down
+ * and again as it's packed up, the whirr of each turn, the shot, and the ball striking.
+ */
+function soundsAt(t: number, tl: Timeline, turnClips: Clip[]) {
+    PARTS.forEach((_, i) => {
+        if (t >= tl.buildAt + DROP + i * PART) once(`setup-${i}`, () => playSound('/sounds/cannon-setup.m4a'))
+    })
+    let turnAt = tl.turnAt
+    turnClips.forEach((clip, i) => {
+        if (t >= turnAt) once(`turn-${i}`, () => playSound('/sounds/cannon-turn.m4a'))
+        turnAt += clip.animation.ticks
+    })
+    if (t >= tl.fireAt) once('fire-sound', () => playSound('/sounds/cannon-fire.m4a'))
+    if (t >= tl.landAt) once('hit-sound', () => playSound('/sounds/cannon-hit.m4a'))
+    if (t >= tl.packedAt) once('pack', () => playSound('/sounds/cannon-setup.m4a'))
+}
+
+/** Which stage of the cannon shows `t` ticks in, posed; null before the base is down and once it's packed. */
+function cannonAt(t: number, tl: Timeline, stages: Figure[], turnClips: Clip[], fireClip: Clip): Figure | null {
+    if (t < tl.buildAt + DROP || t >= tl.packedAt) return null
+    // Each stage model holds the parts before it, so only the newest shows.
+    const placed = Math.min(PARTS.length - 1, Math.floor((t - tl.buildAt - DROP) / PART))
+    const figure = stages[placed]!
+    if (placed < PARTS.length - 1) {
+        figure.show(null, null)
+        return figure
+    }
+    if (t >= tl.fireAt) {
+        figure.show(fireClip.animation.frames[frameAt(fireClip.animation, t - tl.fireAt, false)] ?? null, fireClip.skeleton)
+        return figure
+    }
+    // Turning: each clip turns the barrels one compass point clockwise, ending on its own.
+    let into = t - tl.turnAt
+    if (into < 0 || !turnClips.length) {
+        figure.show(null, null)
+        return figure
+    }
+    for (const clip of turnClips) {
+        if (into < clip.animation.ticks) {
+            figure.show(clip.animation.frames[frameAt(clip.animation, into, false)] ?? null, clip.skeleton)
+            return figure
+        }
+        into -= clip.animation.ticks
+    }
+    const last = turnClips[turnClips.length - 1]!
+    figure.show(last.animation.frames[last.animation.frames.length - 1] ?? null, last.skeleton)
+    return figure
+}
+
+/** Where the gunner is and what they're doing `t` ticks in; null once they're gone. */
+function gunnerAt(
+    t: number,
+    tl: Timeline,
+    plan: CannonPlan,
+    clips: Record<'idle' | 'walk' | 'run' | 'place', Clip>,
+    person: Figure,
+): { x: number; heading: number; opacity: number } | null {
+    const pose = (clip: Clip, ticks: number, loop: boolean) =>
+        person.show(clip.animation.frames[frameAt(clip.animation, ticks, loop)] ?? null, clip.skeleton)
+    const step = (clip: Clip, ticks: number, key: string) => {
+        const perStep = clip.animation.ticks / STEPS_PER_CYCLE
+        once(`${key}-${Math.floor(ticks / perStep)}`, playFootstep)
+    }
+    const facing = plan.dir * SIDE_ON
+
+    if (t < tl.runInEnd) {
+        pose(clips.run, t, true)
+        step(clips.run, t, 'in')
+        const x = plan.runIn.fromX + (plan.standX - plan.runIn.fromX) * (t / plan.runIn.ticks)
+        const opacity = plan.runIn.onScreen ? Math.min(1, t / FADE_IN) : 1
+        return { x, heading: facing, opacity }
+    }
+    if (t < tl.leaveAt) {
+        const building = t - tl.buildAt
+        if (building >= 0 && building < PARTS.length * PART) {
+            // The place animation starts over for every part.
+            pose(clips.place, (building % PART) * PLACE_RATE, false)
+        } else if (t >= tl.packAt) {
+            pose(clips.place, (t - tl.packAt) * PLACE_RATE, false)
+        } else {
+            pose(clips.idle, t, true)
+        }
+        return { x: plan.standX, heading: facing, opacity: 1 }
+    }
+    if (t < tl.leaveEnd) {
+        const into = t - tl.leaveAt
+        pose(clips.walk, into, true)
+        step(clips.walk, into, 'out')
+        const x = plan.standX + (plan.walkOut.toX - plan.standX) * (into / plan.walkOut.ticks)
+        const opacity = Math.min(1, (plan.walkOut.ticks - into) / FADE_OUT)
+        return { x, heading: -facing, opacity }
+    }
+    return null
+}
 
 function smokeStyle(p: { dx: number; delay: number; sz: number }) {
-    if (!layout.value) return {}
+    if (!muzzle.value) return {}
     return {
-        left: `${layout.value.mx - p.sz / 2}px`,
-        top: `${layout.value.my - p.sz / 2}px`,
+        left: `${muzzle.value.x - p.sz / 2}px`,
+        top: `${muzzle.value.y - p.sz / 2}px`,
         width: `${p.sz}px`,
         height: `${p.sz}px`,
         animationDelay: `${p.delay}ms`,
@@ -257,197 +494,29 @@ function trailStyle(p: Pos, i: number) {
     }
 }
 
-function qbez(t: number, p0: Pos, p1: Pos, p2: Pos): Pos {
-    const m = 1 - t
-    return {
-        x: m * m * p0.x + 2 * m * t * p1.x + t * t * p2.x,
-        y: m * m * p0.y + 2 * m * t * p1.y + t * t * p2.y,
-    }
-}
+// Reveal once the ball is on the cell AND the real result is known, whichever is later.
+// AttackImpact owns the hit/miss/sunk reveal; the gunner packs up regardless.
+watch(() => props.result, maybeShowBurst)
 
-let raf = 0
-function startTravel(L: Layout) {
-    const travelMs = TRAVEL_MS
-    const p0: Pos = { x: L.mx, y: L.my }
-    const p2: Pos = { x: L.tx, y: L.ty }
-    const p1: Pos = { x: L.ctrlX, y: L.ctrlY }
-    const tStart = performance.now()
-
-    const step = () => {
-        const t = Math.min((performance.now() - tStart) / travelMs, 1)
-        const pos = qbez(t, p0, p1, p2)
-        ball.value = pos
-        const next = [...trail.value, pos]
-        trail.value = next.length > 9 ? next.slice(-9) : next
-        if (t < 1) raf = requestAnimationFrame(step)
-    }
-    raf = requestAnimationFrame(step)
-}
-
-const timers: ReturnType<typeof setTimeout>[] = []
-function T(fn: () => void, ms: number) {
-    timers.push(setTimeout(fn, ms * MOB))
-}
-
-// The timeline below is fixed and cosmetic; the real network result can
-// arrive before or after the cannonball would visually land. The ball just
-// holds at the target until both are true, then impact/result/sunk play —
-// same reveal-timing trick the other four attacks use, adapted for a
-// multi-stage cinematic instead of a single travel animation.
-let burstEmitted = false
-function emitBurstOnce() {
-    if (burstEmitted) return
-    burstEmitted = true
+function maybeShowBurst() {
+    if (!landed || !props.result || burst.value) return
+    burst.value = props.result
     emit('burst')
 }
 
-let awaitingCallback: (() => void) | null = null
-function awaitResultThen(cb: () => void) {
-    if (props.result) {
-        cb()
-        return
-    }
-    awaitingCallback = cb
-}
-watch(
-    () => props.result,
-    (r) => {
-        if (r && awaitingCallback) {
-            const cb = awaitingCallback
-            awaitingCallback = null
-            cb()
-        }
-    },
-)
-
-// Hands off to AttackImpact for the actual hit/miss/sunk reveal — it owns
-// the rest of the timeline (and its own 'done') from here.
-function triggerImpact() {
-    phase.value = 'impact'
-    ball.value = null
-    trail.value = []
-    smokeOn.value = false
-    // The reveal plays on the board itself, so lift the dim to show it. The
-    // (now clear) backdrop still catches stray taps until the reveal is done.
-    overlayOpacity.value = 0
-    resolvedResult.value = props.result
-    emitBurstOnce()
+function onImpactDone() {
+    impactDone = true
+    maybeDone()
 }
 
-onMounted(() => {
-    const tRect = props.targetEl.getBoundingClientRect()
-    const tx = tRect.left + tRect.width / 2
-    const ty = tRect.top + tRect.height / 2
-
-    const pivotX = window.innerWidth / 2
-    const pivotY = window.innerHeight + 28
-
-    const muzzleLen = IS_MOBILE ? 106 : 162
-    const rawAngle = Math.atan2(tx - pivotX, pivotY - ty) * (180 / Math.PI)
-    const angle = Math.max(-58, Math.min(58, rawAngle))
-    const rad = (angle * Math.PI) / 180
-
-    const mx = pivotX + muzzleLen * Math.sin(rad)
-    const my = pivotY - muzzleLen * Math.cos(rad)
-
-    // A tall lob — the ball is in the air for ~3.5s, so it needs a real arc.
-    const arcH = Math.max(170, Math.hypot(tx - mx, ty - my) * 0.62)
-    const ctrlX = (mx + tx) / 2
-    const ctrlY = Math.min(my, ty) - arcH
-
-    layout.value = { tx, ty, pivotX, pivotY, mx, my, angle, ctrlX, ctrlY }
-
-    const D = {
-        dimIn: 220,
-        target: 400,
-        enter: 500,
-        aim: 440,
-        aimHold: 160,
-        fuse: 290,
-        fire: 135,
-        travel: TRAVEL_MS,
-    }
-
-    if (PREFERS_REDUCED_MOTION) {
-        overlayOpacity.value = 1
-        cannonAngle.value = angle
-        cannonY.value = 0
-        phase.value = 'aim'
-        playSound('/sounds/cannon.m4a')
-        awaitResultThen(triggerImpact)
-        return
-    }
-
-    let t = 0
-    requestAnimationFrame(() => {
-        overlayOpacity.value = 1
-    })
-
-    t += D.dimIn
-    T(() => {
-        phase.value = 'target_mark'
-    }, t)
-
-    t += D.target
-    T(() => {
-        phase.value = 'enter'
-        cannonAngle.value = 0
-        requestAnimationFrame(() => {
-            cannonY.value = 0
-        })
-    }, t)
-
-    t += D.enter
-    T(() => {
-        phase.value = 'aim'
-        cannonAngle.value = angle
-    }, t)
-
-    t += D.aim + D.aimHold
-    T(() => {
-        phase.value = 'fuse'
-        fuseOn.value = true
-    }, t)
-
-    t += D.fuse
-    T(() => {
-        phase.value = 'fire'
-        fuseOn.value = false
-        recoil.value = true
-        flashOn.value = true
-        smokeOn.value = true
-        playSound('/sounds/cannon.m4a')
-        setTimeout(() => {
-            recoil.value = false
-        }, 82 * MOB)
-        setTimeout(() => {
-            flashOn.value = false
-        }, 230 * MOB)
-    }, t)
-
-    t += D.fire
-    T(() => {
-        phase.value = 'travel'
-        trail.value = []
-        if (layout.value) startTravel(layout.value)
-    }, t)
-
-    t += D.travel
-    T(() => {
-        awaitResultThen(triggerImpact)
-    }, t)
-})
+// The reveal finishes before the gunner has packed up and left, so wait for both.
+function maybeDone() {
+    if (impactDone && gunnerGone) emit('done')
+}
 
 onUnmounted(() => {
-    timers.forEach(clearTimeout)
-    cancelAnimationFrame(raf)
+    disposed = true
+    cancelAnimationFrame(frame)
+    for (const figure of figures) figure.dispose()
 })
-
-function skip() {
-    timers.forEach(clearTimeout)
-    timers.length = 0
-    cancelAnimationFrame(raf)
-    if (props.result) emitBurstOnce()
-    emit('done')
-}
 </script>

@@ -10,26 +10,41 @@
             </figure>
         </div>
 
-        <h2>Solo H attack</h2>
-        <p>A stand-in board: click a cell to have him attack it, as a shot with the chosen result.</p>
+        <h2>Attacks</h2>
+        <p>
+            A stand-in board: click a cell to attack it, as a shot with the chosen result. The cannon's
+            gunner is one of the crew (comma-separated names) with a tea-hub look, else a deckhand.
+        </p>
+        <div class="characters-lab-results">
+            <button v-for="a in attacks" :key="a" type="button" :class="{ active: attackType === a }"
+                @click="attackType = a">
+                {{ a }}
+            </button>
+        </div>
+        <label v-if="attackType === 'cannon'" class="characters-lab-crew">
+            Crew <input v-model="crewText" type="text" />
+        </label>
         <div class="characters-lab-results">
             <button v-for="r in results" :key="r" type="button" :class="{ active: result === r }" @click="result = r">
                 {{ r }}
             </button>
         </div>
         <div class="characters-lab-board">
-            <div v-for="i in 64" :key="i" :ref="(el) => setCell(i, el)" class="characters-lab-cell"
+            <div v-for="i in 64" :key="i" :ref="(el) => setCell(i, el)" :data-coord="i" class="characters-lab-cell"
                 @click="attack(i)" />
         </div>
-        <SoloHAttack v-if="shot" :key="shot.id" :target-el="shot.el" :result="shot.result" attacker-color="#7fb8ff"
-            defender-name="Blue" @done="shot = null" />
+        <SoloHAttack v-if="shot && attackType === 'solo-h'" :key="shot.id" :target-el="shot.el" :result="shot.result"
+            attacker-color="#7fb8ff" defender-name="Blue" @done="shot = null" />
+        <CannonShot v-else-if="shot" :key="'c' + shot.id" :target-el="shot.el" :result="shot.result"
+            attacker-color="#7fb8ff" defender-name="Blue" :crew="crew" :seed="shot.id" @done="shot = null" />
     </div>
 </template>
 
 <script setup lang="ts">
 // Dev-only: Solo H and the ice barrage effects from public/characters/, posed by src/characters/,
-// to check the export and the renderer before an attack animation uses them.
-import { onMounted, onUnmounted, ref } from 'vue'
+// to check the export and the renderer before an attack animation uses them, and a stand-in
+// board to play the attacks built on them (Solo H, the cannon).
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import {
     loadAnimation,
     loadFramemap,
@@ -42,6 +57,13 @@ import { frameAt, TICK_MS } from '@/characters/pose'
 import { Figure, render, type View } from '@/characters/stage'
 import type { ShotResult } from '@/api/types'
 import SoloHAttack from '@/components/SoloHAttack.vue'
+import CannonShot from '@/components/CannonShot.vue'
+
+const attacks = ['solo-h', 'cannon'] as const
+const asked = new URLSearchParams(window.location.search).get('attack')
+const attackType = ref<(typeof attacks)[number]>(attacks.find((a) => a === asked) ?? 'solo-h')
+const crewText = ref(new URLSearchParams(window.location.search).get('crew') ?? 'Solo H, L3sius, Vyturys, Someone New')
+const crew = computed(() => crewText.value.split(',').map((n) => n.trim()).filter(Boolean))
 
 const results: ShotResult[] = ['hit', 'miss', 'sunk']
 const result = ref<ShotResult>('hit')
@@ -284,6 +306,11 @@ onUnmounted(() => {
 
 .characters-lab-results button.active {
     outline: 2px solid var(--color-primary);
+}
+
+.characters-lab-crew input {
+    width: 28rem;
+    margin-left: 0.5rem;
 }
 
 .characters-lab-board {

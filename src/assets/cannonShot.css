@@ -1,121 +1,50 @@
-/* ── Cinematic dim backdrop ── */
-.cannon-dim {
+/* Full-viewport canvas the gunner, the dwarf multicannon and the ball are drawn into. Below the
+   shared impact effects (attackImpact.css, z-index 334+) so the hit/miss burst lands on top. */
+.cannon-shot {
     position: fixed;
     inset: 0;
-    z-index: 300;
-    background: rgba(3, 7, 12, 0.82);
-    backdrop-filter: blur(2px);
-    transition: opacity 0.24s ease-out;
-    /* Deliberately clickable (unlike every other overlay piece here) — this
-       cinematic runs several seconds, so it should block stray taps on the
-       board underneath rather than let them slip through to another tile. */
-    pointer-events: auto;
+    width: 100vw;
+    height: 100vh;
+    z-index: 245;
+    pointer-events: none;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
 }
 
-/* ── "TARGET: G7" callout ── */
-.cannon-target-label {
+/* The flash and smoke at the muzzle as it fires, and the ball's burning trail. Over the canvas,
+   still under the impact. */
+.cannon-muzzle-flash {
     position: fixed;
-    top: 10%;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 320;
-    font-family: var(--font-display);
-    text-transform: uppercase;
-    font-weight: 700;
-    font-size: clamp(12px, 1.6vw, 16px);
-    letter-spacing: 0.3em;
-    color: var(--color-primary);
-    text-shadow: 0 0 28px rgba(var(--color-primary-rgb), 0.55);
-    white-space: nowrap;
-    animation: fade-up 0.3s ease-out;
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fffbe0 0%, #ffd040 35%, rgba(255, 140, 30, 0.6) 60%, transparent 72%);
+    z-index: 247;
     pointer-events: none;
+    animation: cannon-muzzle-flash 0.3s ease-out forwards;
 }
 
-.cannon-target-coord {
-    color: #ff5533;
-    letter-spacing: 0.12em;
-}
-
-/* ── Pulsing reticle over the target tile ── */
-.cannon-reticle {
-    position: fixed;
-    width: 0;
-    height: 0;
-    z-index: 320;
-    animation: cannon-reticle-pulse 0.55s ease-in-out infinite;
-    pointer-events: none;
-}
-
-.cannon-reticle svg {
-    position: absolute;
-    left: -32px;
-    top: -32px;
-}
-
-@keyframes cannon-reticle-pulse {
-    0%,
-    100% {
-        transform: scale(0.85);
-        opacity: 0.5;
-    }
-    50% {
-        transform: scale(1.15);
-        opacity: 1;
-    }
-}
-
-/* ── Cannon rig (fixed at bottom-center, rotates to aim) ── */
-.cannon-rig-fixed {
-    position: fixed;
-    bottom: -22px;
-    left: 50%;
-    transform-origin: 50% 87%;
-    z-index: 328;
-    pointer-events: none;
-}
-
-.cannon-rig-fixed svg {
-    display: block;
-    image-rendering: pixelated;
-    filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.6));
-}
-
-.cannon-barrel-group {
-    transform-origin: 50% 50%;
-}
-
-.cannon-muzzle-flash-burst {
-    position: absolute;
-    top: -34px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 329;
-    animation: big-muzzle-flash 0.3s ease-out forwards;
-    pointer-events: none;
-}
-
-@keyframes big-muzzle-flash {
+@keyframes cannon-muzzle-flash {
     0% {
         opacity: 1;
-        transform: translateX(-50%) scale(0.5);
+        transform: scale(0.5);
     }
     100% {
         opacity: 0;
-        transform: translateX(-50%) scale(1.3);
+        transform: scale(1.5);
     }
 }
 
-/* ── Smoke puffs at the muzzle ── */
 .cannon-smoke-puff {
     position: fixed;
     border-radius: 50%;
     background: rgba(208, 202, 192, 0.56);
-    z-index: 326;
-    animation: smoke-drift 0.95s ease-out forwards;
+    z-index: 246;
     pointer-events: none;
+    animation: cannon-smoke-drift 0.95s ease-out forwards;
 }
 
-@keyframes smoke-drift {
+@keyframes cannon-smoke-drift {
     0% {
         transform: translate(0, 0) scale(0.6);
         opacity: 0.7;
@@ -126,83 +55,17 @@
     }
 }
 
-/* ── Burning fuse, pre-fire ── */
-.cannon-fuse-glow {
-    position: fixed;
-    width: 18px;
-    height: 18px;
-    margin-left: -9px;
-    margin-top: -9px;
-    border-radius: 50%;
-    background: #ff7a00;
-    box-shadow: 0 0 22px #ff7a00, 0 0 44px #ff3300, 0 0 70px rgba(255, 80, 0, 0.45);
-    z-index: 327;
-    animation: fuse-glow 0.14s ease-in-out infinite;
-    pointer-events: none;
-}
-
-@keyframes fuse-glow {
-    0%,
-    100% {
-        opacity: 1;
-        transform: scale(1);
-    }
-    50% {
-        opacity: 0.6;
-        transform: scale(0.8);
-    }
-}
-
-/* ── Fire trail + cannonball ── */
 .cannon-fire-trail {
     position: fixed;
     border-radius: 50%;
-    z-index: 330;
+    z-index: 244;
     pointer-events: none;
 }
 
-.cannon-ball {
-    position: fixed;
-    width: 20px;
-    height: 20px;
-    margin-left: -10px;
-    margin-top: -10px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 36% 34%, #545454, #0d0d0d);
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.92), 0 0 8px rgba(255, 140, 40, 0.55);
-    z-index: 331;
-    pointer-events: none;
-}
-
-/* Hit/miss/sunk impact, result text, and the ship-sunk scene are shared
-   across every attack style — see attackImpact.css / AttackImpact.vue. */
-
-/* ── Skip button ── */
-.cannon-skip-btn {
-    position: fixed;
-    bottom: 18px;
-    right: 18px;
-    z-index: 350;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.05em;
-    color: var(--color-muted);
-    background: rgba(4, 8, 14, 0.94);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    padding: 5px 13px;
-    cursor: pointer;
-    backdrop-filter: blur(4px);
-}
-
-.cannon-skip-btn:hover {
-    color: var(--color-fg);
-    border-color: var(--color-secondary);
-}
-
-/* Once the shell lands the reveal plays on the board: the rig, its callout
-   and its reticle step out of the way. */
-.cannon-gone {
-    opacity: 0 !important;
-    transition: opacity 0.3s ease-out;
+@media (prefers-reduced-motion: reduce) {
+    .cannon-muzzle-flash,
+    .cannon-smoke-puff,
+    .cannon-fire-trail {
+        display: none;
+    }
 }
