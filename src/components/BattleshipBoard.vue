@@ -64,9 +64,11 @@
                             :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
                             :crew="crewOf(shot.attackerTeamId)" :seed="shot.seed"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
-                        <NukeDrop v-else-if="shot.attackType === 'nuke'" :target-el="shot.targetEl"
+                        <StarCrash v-else-if="shot.attackType === 'nuke'" :target-el="shot.targetEl"
                             :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
-                            @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
+                            :seed="shot.seed"
+                            @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)"
+                            @clear="onShotClear(shot.id)" />
                         <OrbitalLaser v-else-if="shot.attackType === 'laser'" :target-el="shot.targetEl"
                             :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
@@ -162,7 +164,6 @@ import { ITEM_INFO, sonarBox, type BoardAim, type SonarReading } from '@/utils/p
 import { cellTip, plainTip, type CellTip } from '@/utils/cellTip'
 import ItemIcon from './ItemIcon.vue'
 import CannonShot from './CannonShot.vue'
-import NukeDrop from './NukeDrop.vue'
 import OrbitalLaser from './OrbitalLaser.vue'
 import KrakenTentacle from './KrakenTentacle.vue'
 import StormStrike from './StormStrike.vue'
@@ -170,6 +171,7 @@ import SnakeAttack from './SnakeAttack.vue'
 import SeamenAttack from './SeamenAttack.vue'
 import MolaniskAttack from './MolaniskAttack.vue'
 import SoloHAttack from './SoloHAttack.vue'
+import StarCrash from './StarCrash.vue'
 
 const props = defineProps<{
     /** Whose waters these are. Shots shown are the ones fired INTO them. */
@@ -808,11 +810,11 @@ onUnmounted(() => clearTimeout(fireTimer))
 // board moves its own pieces at the same burst: a miss sinks the floe and
 // rocks the four round it, a hit jolts the board and flares the broken ice,
 // and a ship that's sunk goes down where it lay before its wreck settles and
-// its name is stamped on it. Some styles (molanisks, seamen, snakes, Solo H's ice) stay on
+// its name is stamped on it. Some styles (molanisks, seamen, snakes, Solo H's ice, the shooting star) stay on
 // the tile a while after impact; a ship they sank waits for them to leave
 // before it goes down, so the sinking is never hidden under them.
 
-const LINGERING = new Set<AttackType>(['molanisk', 'seamen', 'snake', 'solo-h'])
+const LINGERING = new Set<AttackType>(['molanisk', 'seamen', 'snake', 'solo-h', 'nuke'])
 
 const LAND_MS = 1000
 const JOLT_MS = 420
