@@ -34,7 +34,7 @@
                 @click="attack(i)" />
         </div>
         <SoloHAttack v-if="shot && attackType === 'solo-h'" :key="shot.id" :target-el="shot.el" :result="shot.result"
-            attacker-color="#7fb8ff" defender-name="Blue" @done="shot = null" />
+            attacker-color="#7fb8ff" defender-name="Blue" :seed="shot.id" @done="shot = null" />
         <CannonShot v-else-if="shot" :key="'c' + shot.id" :target-el="shot.el" :result="shot.result"
             attacker-color="#7fb8ff" defender-name="Blue" :crew="crew" :seed="shot.id" @done="shot = null" />
     </div>

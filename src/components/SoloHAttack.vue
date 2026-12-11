@@ -1,6 +1,6 @@
 <template>
     <canvas v-if="staged" ref="canvasEl" class="solo-h-attack" aria-hidden="true" />
-    <div v-if="speech" class="solo-h-speech" :style="{ left: `${speech.x}px`, top: `${speech.y}px` }">
+    <div v-if="speech" class="overhead-text" :style="{ left: `${speech.x}px`, top: `${speech.y}px` }">
         {{ speech.text }}
     </div>
 
@@ -9,12 +9,14 @@
 </template>
 
 <script setup lang="ts">
+import '@/assets/overheadText.css'
 import '@/assets/soloHAttack.css'
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { ShotResult } from '@/api/types'
 import { loadAnimation, loadFramemap, loadIndex, loadModel, type Animation, type Framemap } from '@/characters/files'
 import { frameAt, TICK_MS } from '@/characters/pose'
 import type { Figure } from '@/characters/stage'
+import { seededRoll } from '@/utils/seeded'
 import { planSoloH, soloHLine, type SoloHPlan } from '@/utils/soloH'
 import { playFootstep, playSound } from '@/utils/sound'
 import AttackImpact from './AttackImpact.vue'
@@ -26,6 +28,8 @@ const props = defineProps<{
     attackerColor: string
     /** Only known once the fire response has come back; null until then. */
     defenderName: string | null
+    /** The shot's animation seed, so every viewer sees the same line. */
+    seed: number
 }>()
 
 /** clear: the ice has melted off the tile, so a ship sunk there can be seen going down. */
@@ -207,8 +211,9 @@ async function stage(rect: DOMRect) {
             solo.figure.setOpacity(solo.opacity)
             shown.push(solo.figure)
             if (t >= timeline.speechAt && t < timeline.speechAt + SPEECH) {
-                // Picked when he speaks, so it fits the result if that's known by then.
-                line ??= soloHLine(props.result, Math.random())
+                // Picked when he speaks, so it fits the result if that's known by then, and from
+                // the shot's seed, so every viewer sees the same line.
+                line ??= soloHLine(props.result, seededRoll(props.seed, 'solo-h-line'))
                 speech.value = { x: solo.x, y: plan.feetY - ground.rise(caster.height) - 6, text: line }
             } else {
                 speech.value = null
