@@ -69,8 +69,9 @@
                             :seed="shot.seed"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)"
                             @clear="onShotClear(shot.id)" />
-                        <OrbitalLaser v-else-if="shot.attackType === 'laser'" :target-el="shot.targetEl"
+                        <GodSpells v-else-if="shot.attackType === 'laser'" :target-el="shot.targetEl"
                             :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
+                            :seed="shot.seed"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
                         <KrakenTentacle v-else-if="shot.attackType === 'kraken'" :target-el="shot.targetEl"
                             :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
@@ -164,7 +165,6 @@ import { ITEM_INFO, sonarBox, type BoardAim, type SonarReading } from '@/utils/p
 import { cellTip, plainTip, type CellTip } from '@/utils/cellTip'
 import ItemIcon from './ItemIcon.vue'
 import CannonShot from './CannonShot.vue'
-import OrbitalLaser from './OrbitalLaser.vue'
 import KrakenTentacle from './KrakenTentacle.vue'
 import StormStrike from './StormStrike.vue'
 import SnakeAttack from './SnakeAttack.vue'
@@ -172,6 +172,7 @@ import SeamenAttack from './SeamenAttack.vue'
 import MolaniskAttack from './MolaniskAttack.vue'
 import SoloHAttack from './SoloHAttack.vue'
 import StarCrash from './StarCrash.vue'
+import GodSpells from './GodSpells.vue'
 
 const props = defineProps<{
     /** Whose waters these are. Shots shown are the ones fired INTO them. */
