@@ -29,9 +29,11 @@
 //   models/npc-<id>.bin    an NPC (its models, merged and recoloured)
 //   framemaps/<id>.bin     a skeleton (encodeFramemap)
 //   anims/<id>.bin         an animation (encodeAnimation)
+//   sprites/<key>.png      a sprite from the game's interface (a hit splat), as the game draws it
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { crc32, deflateSync } from 'node:zlib'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { headOf, santaHat } from './santa-hat.mjs'
 
@@ -477,6 +479,38 @@ function withHat(model, hat) {
     return model
 }
 
+/** A sprite as a PNG: its pixels are 24-bit colours, 0 for transparent. */
+function encodePng(sprite) {
+    const { width, height, pixels } = sprite
+    const rows = Buffer.alloc((width * 4 + 1) * height)
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const c = pixels[y * width + x]
+            const at = y * (width * 4 + 1) + 1 + x * 4
+            rows.writeUInt32BE(c === 0 ? 0 : (((c & 0xffffff) << 8) | 0xff) >>> 0, at)
+        }
+    }
+    const chunk = (type, data) => {
+        const length = Buffer.alloc(4)
+        length.writeUInt32BE(data.length)
+        const body = Buffer.concat([Buffer.from(type, 'ascii'), data])
+        const crc = Buffer.alloc(4)
+        crc.writeUInt32BE(crc32(body))
+        return Buffer.concat([length, body, crc])
+    }
+    const header = Buffer.alloc(13)
+    header.writeUInt32BE(width, 0)
+    header.writeUInt32BE(height, 4)
+    header.writeUInt8(8, 8) // 8 bits a channel
+    header.writeUInt8(6, 9) // RGBA
+    return Buffer.concat([
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+        chunk('IHDR', header),
+        chunk('IDAT', deflateSync(rows)),
+        chunk('IEND', Buffer.alloc(0)),
+    ])
+}
+
 const replaceSlot = (worn, slot, item) => [...worn.filter((i) => i.wearPos1 !== slot), ...(item ? [item] : [])]
 
 // The look a new account starts with, for a character who isn't anyone in particular.
@@ -616,6 +650,17 @@ for (const [key, entry] of Object.entries(config.spotanims)) {
         scale: [def.resizeX ?? 128, def.resizeY ?? 128],
     }
     console.log(`${key} (spotanim ${id}, model ${def.modelId}): ${kb(bytes)}`)
+}
+
+// Sprites are the game's interface images, like the hit splat a player takes damage under. Each is
+// written as a PNG at the game's own size, the first frame of its sprite group.
+mkdirSync(path.join(out, 'sprites'), { recursive: true })
+for (const [key, id] of Object.entries(config.sprites ?? {})) {
+    const sprite = (await cache.getDef(IndexType.SPRITES, id))?.sprites?.[0]
+    if (!sprite?.width) throw new Error(`${key}: no sprite ${id}`)
+    const bytes = encodePng(sprite)
+    writeFileSync(path.join(out, 'sprites', `${key}.png`), bytes)
+    console.log(`${key} (sprite ${id}, ${sprite.width}x${sprite.height}): ${kb(bytes)}`)
 }
 
 writeFileSync(path.join(out, 'index.json'), JSON.stringify(index, null, 2) + '\n')

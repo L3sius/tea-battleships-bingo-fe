@@ -46,6 +46,13 @@
     "reapers0raka": {
       "name": "ReaperS0raka",
       "model": "reapers0raka"
+    },
+    "parala": {
+      "name": "Parala",
+      "model": "parala",
+      "variants": {
+        "ring-bell": "parala.ring-bell"
+      }
     }
   },
   "animations": {
@@ -138,6 +145,51 @@
       "id": 385,
       "framemap": 0,
       "ticks": 54
+    },
+    "wave": {
+      "id": 863,
+      "framemap": 0,
+      "ticks": 88
+    },
+    "skip": {
+      "id": 1836,
+      "framemap": 0,
+      "ticks": 44
+    },
+    "sneak": {
+      "id": 4626,
+      "framemap": 0,
+      "ticks": 40
+    },
+    "crab-dance-in": {
+      "id": 10051,
+      "framemap": 0,
+      "ticks": 123
+    },
+    "crab-dance": {
+      "id": 10052,
+      "framemap": 0,
+      "ticks": 113
+    },
+    "ring-bell": {
+      "id": 6083,
+      "framemap": 0,
+      "ticks": 90
+    },
+    "block": {
+      "id": 424,
+      "framemap": 0,
+      "ticks": 63
+    },
+    "die": {
+      "id": 836,
+      "framemap": 0,
+      "ticks": 20047
+    },
+    "panic": {
+      "id": 4280,
+      "framemap": 0,
+      "ticks": 50
     },
     "cannon-turn-n": {
       "id": 514,
@@ -314,30 +366,25 @@
       "framemap": 1946,
       "ticks": 60
     },
-    "wave": {
-      "id": 863,
-      "framemap": 0,
-      "ticks": 88
+    "molanisk-ready": {
+      "id": 6010,
+      "framemap": 1392,
+      "ticks": 259
     },
-    "skip": {
-      "id": 1836,
-      "framemap": 0,
-      "ticks": 44
+    "molanisk-walk": {
+      "id": 6011,
+      "framemap": 1392,
+      "ticks": 16
     },
-    "sneak": {
-      "id": 4626,
-      "framemap": 0,
-      "ticks": 40
+    "molanisk-attack": {
+      "id": 6012,
+      "framemap": 1392,
+      "ticks": 67
     },
-    "crab-dance-in": {
-      "id": 10051,
-      "framemap": 0,
-      "ticks": 123
-    },
-    "crab-dance": {
-      "id": 10052,
-      "framemap": 0,
-      "ticks": 113
+    "molanisk-death": {
+      "id": 6014,
+      "framemap": 1392,
+      "ticks": 265
     }
   },
   "effects": {
@@ -600,6 +647,13 @@
     },
     "lightning-strike": {
       "model": "npc-10581",
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "molanisk": {
+      "model": "npc-1",
       "scale": [
         128,
         128

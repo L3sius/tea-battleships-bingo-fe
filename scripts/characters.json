@@ -143,9 +143,18 @@
         173
       ],
       "variants": []
+    },
+    "parala": {
+      "member": "Parala",
+      "variants": [
+        "ring-bell"
+      ]
     }
   },
   "members": true,
+  "sprites": {
+    "hitsplat-damage": 1359
+  },
   "animations": {
     "staff-idle": 813,
     "staff-walk": 1146,
@@ -169,7 +178,11 @@
     "skip": 1836,
     "sneak": 4626,
     "crab-dance-in": 10051,
-    "crab-dance": 10052
+    "crab-dance": 10052,
+    "ring-bell": 6083,
+    "block": 424,
+    "die": 836,
+    "panic": 4280
   },
   "spotanims": {
     "ice-barrage-travel": 368,
@@ -236,13 +249,18 @@
     "cloud-charge": 8877,
     "cloud-attack": 8878,
     "cloud-shrink": 8879,
-    "cloud-strike": 8874
+    "cloud-strike": 8874,
+    "molanisk-ready": 6010,
+    "molanisk-walk": 6011,
+    "molanisk-attack": 6012,
+    "molanisk-death": 6014
   },
   "npcs": {
     "kraken": 494,
     "kraken-whirlpool": 496,
     "tempoross": 10572,
     "lightning-cloud": 10580,
-    "lightning-strike": 10581
+    "lightning-strike": 10581,
+    "molanisk": 1
   }
 }

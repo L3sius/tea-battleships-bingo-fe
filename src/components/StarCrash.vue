@@ -1,5 +1,5 @@
 <template>
-    <div v-if="message" class="star-sighted" :class="{ leaving: messageLeaving }"
+    <div v-if="message" class="game-message" :class="{ leaving: messageLeaving }"
         :style="{ left: `${message.x}px`, top: `${message.y}px` }">
         {{ message.text }}
     </div>
@@ -17,6 +17,7 @@
 <script setup lang="ts">
 import '@/assets/attackCanvas.css'
 import '@/assets/starCrash.css'
+import '@/assets/gameMessage.css'
 import '@/assets/overheadText.css'
 import { computed, ref } from 'vue'
 import type { ShotResult } from '@/api/types'
@@ -24,6 +25,7 @@ import { loadAnimationClips, need, pose, type Clip } from '@/characters/clips'
 import { loadIndex, loadModel } from '@/characters/files'
 import type { Figure } from '@/characters/stage'
 import { useAttackStage } from '@/composables/useAttackStage'
+import { boardBounds } from '@/utils/boardBounds'
 import { seededRoll } from '@/utils/seeded'
 import { playFootstep, playSound } from '@/utils/sound'
 import {
@@ -122,22 +124,14 @@ const { canvasEl, staged, targetPos, burst, once, track, alive, openCanvases, an
     })
 
 /** The game message, over the middle of the board the cell is on. */
-function showMessage(rect: DOMRect) {
-    let top = rect.top
-    let left = rect.left
-    let right = rect.right
-    for (const cell of props.targetEl.parentElement?.querySelectorAll<HTMLElement>(':scope > [data-coord]') ?? []) {
-        const r = cell.getBoundingClientRect()
-        top = Math.min(top, r.top)
-        left = Math.min(left, r.left)
-        right = Math.max(right, r.right)
-    }
+function showMessage() {
+    const { top, left, right } = boardBounds(props.targetEl)
     const coord = props.targetEl.dataset.coord ?? ''
     message.value = { x: (left + right) / 2, y: Math.max(8, top - 10), text: sightedMessage(coord) }
 }
 
 async function stage(rect: DOMRect) {
-    showMessage(rect)
+    showMessage()
     const [{ Figure, ScreenGround, render, PITCH }, index] = await Promise.all([
         import('@/characters/stage'),
         loadIndex(),

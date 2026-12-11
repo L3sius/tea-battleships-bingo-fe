@@ -43,6 +43,12 @@
             :result="shot.result" attacker-color="#7fb8ff" defender-name="Blue" :seed="shot.id" @done="shot = null" />
         <TemporossStorm v-else-if="shot && attackType === 'storm'" :key="'t' + shot.id" :target-el="shot.el"
             :result="shot.result" attacker-color="#7fb8ff" defender-name="Blue" :seed="shot.id" @done="shot = null" />
+        <SnakeAttack v-else-if="shot && attackType === 'snake'" :key="'n' + shot.id" :target-el="shot.el"
+            :result="shot.result" attacker-color="#7fb8ff" defender-name="Blue" @done="shot = null" />
+        <SeamenAttack v-else-if="shot && attackType === 'seamen'" :key="'m' + shot.id" :target-el="shot.el"
+            :result="shot.result" attacker-color="#7fb8ff" defender-name="Blue" @done="shot = null" />
+        <MolaniskAttack v-else-if="shot && attackType === 'molanisk'" :key="'l' + shot.id" :target-el="shot.el"
+            :result="shot.result" attacker-color="#7fb8ff" defender-name="Blue" :seed="shot.id" @done="shot = null" />
         <CannonShot v-else-if="shot" :key="'c' + shot.id" :target-el="shot.el" :result="shot.result"
             attacker-color="#7fb8ff" defender-name="Blue" :crew="crew" :seed="shot.id" @done="shot = null" />
     </div>
@@ -51,7 +57,8 @@
 <script setup lang="ts">
 // Dev-only: Solo H and the ice barrage effects from public/characters/, posed by src/characters/,
 // to check the export and the renderer before an attack animation uses them, and a stand-in
-// board to play the attacks built on them (Solo H, the cannon, the shooting star, the god wizards, the Kraken, Tempoross's storm).
+// board to play the attacks built on them (Solo H, the cannon, the shooting star, the god wizards,
+// the Kraken, Tempoross's storm, Parala's molanisks) and the older ones drawn in CSS (the snakes, the seamen).
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import {
     loadAnimation,
@@ -70,8 +77,11 @@ import StarCrash from '@/components/StarCrash.vue'
 import GodSpells from '@/components/GodSpells.vue'
 import KrakenAttack from '@/components/KrakenAttack.vue'
 import TemporossStorm from '@/components/TemporossStorm.vue'
+import SnakeAttack from '@/components/SnakeAttack.vue'
+import SeamenAttack from '@/components/SeamenAttack.vue'
+import MolaniskAttack from '@/components/MolaniskAttack.vue'
 
-const attacks = ['solo-h', 'cannon', 'star', 'gods', 'kraken', 'storm'] as const
+const attacks = ['solo-h', 'cannon', 'star', 'gods', 'kraken', 'storm', 'snake', 'seamen', 'molanisk'] as const
 const asked = new URLSearchParams(window.location.search).get('attack')
 const attackType = ref<(typeof attacks)[number]>(attacks.find((a) => a === asked) ?? 'solo-h')
 const crewText = ref(new URLSearchParams(window.location.search).get('crew') ?? 'Solo H, L3sius, Vyturys, Someone New')

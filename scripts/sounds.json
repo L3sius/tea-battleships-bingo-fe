@@ -31,6 +31,11 @@
     "tempoross-surface": { "id": 4947, "name": "fishboss_boss_surface", "gain": -9.3 },
     "tempoross-lightning": { "id": 4953, "name": "fishboss_torrent_lightning", "gain": -6.5 },
     "tempoross-descend": { "id": 4958, "name": "fishboss_boss_descend", "gain": 1.0 },
-    "thunder": { "id": 1471, "name": "lightning", "gain": -7.8 }
+    "thunder": { "id": 1471, "name": "lightning", "gain": -7.8 },
+    "molanisk-bell": { "id": 3522, "name": "slayer_molanisk_bell", "gain": -12.6 },
+    "molanisk-attack": { "id": 3492, "name": "molanisk_attack", "gain": -3.5 },
+    "molanisk-hit": { "id": 3494, "name": "molanisk_hit", "gain": -3.9 },
+    "player-hit": { "id": 513, "name": "human_hit", "gain": -0.3 },
+    "player-death": { "id": 512, "name": "human_death", "gain": -4.4 }
   }
 }

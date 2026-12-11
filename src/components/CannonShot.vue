@@ -38,6 +38,7 @@ import {
     type CannonAim,
     type CannonPlan,
 } from '@/utils/cannon'
+import { boardBounds } from '@/utils/boardBounds'
 import { playFootstep, playSound } from '@/utils/sound'
 import AttackImpact from './AttackImpact.vue'
 
@@ -154,7 +155,7 @@ async function stage(rect: DOMRect) {
         { x: target.x, y: target.y, size: Math.min(rect.width, rect.height) },
         { width, height },
         person.height,
-        boardEdges(rect),
+        boardBounds(props.targetEl),
     )
     const aim = aimCannon(plan, target, PITCH)
     const ground = new ScreenGround(width, height, plan.scale)
@@ -218,18 +219,6 @@ async function stage(rect: DOMRect) {
         render(canvas, shown, view)
         return isFinished('gunner') && t >= timeline.landAt
     })
-}
-
-/** The left and right edges of the board the target cell is on: every cell beside it in its grid. */
-function boardEdges(rect: DOMRect): { left: number; right: number } {
-    let left = rect.left
-    let right = rect.right
-    for (const cell of props.targetEl.parentElement?.querySelectorAll<HTMLElement>(':scope > [data-coord]') ?? []) {
-        const r = cell.getBoundingClientRect()
-        left = Math.min(left, r.left)
-        right = Math.max(right, r.right)
-    }
-    return { left, right }
 }
 
 /** Where the ball is `f` of the way through its flight: the ground under it, its height, and where it shows. */

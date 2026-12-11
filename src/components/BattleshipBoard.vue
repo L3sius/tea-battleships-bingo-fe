@@ -87,6 +87,7 @@
                             @clear="onShotClear(shot.id)" />
                         <MolaniskAttack v-else-if="shot.attackType === 'molanisk'" :target-el="shot.targetEl"
                             :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
+                            :seed="shot.seed"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)"
                             @clear="onShotClear(shot.id)" />
                         <SoloHAttack v-else-if="shot.attackType === 'solo-h'" :target-el="shot.targetEl"
