@@ -1,8 +1,8 @@
 // Every attack animation, in the order the backend's per-shot `animationSeed`
 // indexes into. Add new styles at the end, with the time they go live in ADDED_AT;
 // never reorder, or past shots replay as something else.
-// 'nuke' is now the shooting star (StarCrash.vue) and 'laser' the god wizards (GodSpells.vue); the
-// keys stay so past shots keep their style.
+// 'nuke' is now the shooting star (StarCrash.vue), 'laser' the god wizards (GodSpells.vue) and
+// 'kraken' the diver waking the Kraken (KrakenAttack.vue); the keys stay so past shots keep their style.
 export const ATTACK_TYPES = ['cannon', 'nuke', 'laser', 'kraken', 'storm', 'snake', 'seamen', 'molanisk', 'solo-h'] as const
 
 export type AttackType = (typeof ATTACK_TYPES)[number]
