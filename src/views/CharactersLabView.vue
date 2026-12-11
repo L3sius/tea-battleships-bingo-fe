@@ -44,7 +44,7 @@
         <TemporossStorm v-else-if="shot && attackType === 'storm'" :key="'t' + shot.id" :target-el="shot.el"
             :result="shot.result" attacker-color="#7fb8ff" defender-name="Blue" :seed="shot.id" @done="shot = null" />
         <SnakeAttack v-else-if="shot && attackType === 'snake'" :key="'n' + shot.id" :target-el="shot.el"
-            :result="shot.result" attacker-color="#7fb8ff" defender-name="Blue" @done="shot = null" />
+            :result="shot.result" attacker-color="#7fb8ff" defender-name="Blue" :seed="shot.id" @done="shot = null" />
         <SeamenAttack v-else-if="shot && attackType === 'seamen'" :key="'m' + shot.id" :target-el="shot.el"
             :result="shot.result" attacker-color="#7fb8ff" defender-name="Blue" @done="shot = null" />
         <MolaniskAttack v-else-if="shot && attackType === 'molanisk'" :key="'l' + shot.id" :target-el="shot.el"
@@ -58,7 +58,7 @@
 // Dev-only: Solo H and the ice barrage effects from public/characters/, posed by src/characters/,
 // to check the export and the renderer before an attack animation uses them, and a stand-in
 // board to play the attacks built on them (Solo H, the cannon, the shooting star, the god wizards,
-// the Kraken, Tempoross's storm, Parala's molanisks) and the older ones drawn in CSS (the snakes, the seamen).
+// the Kraken, Tempoross's storm, Parala's molanisks, Complex's snakes) and the one drawn in CSS (the seamen).
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import {
     loadAnimation,

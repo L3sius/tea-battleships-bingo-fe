@@ -2,8 +2,17 @@
   "about": [
     "OSRS sound effects rendered from the cache by scripts/export-sounds.mjs (IDs and names from the OSRS Wiki's List of sound IDs), then levelled into public/sounds/<file>.m4a like the Solo H sounds: mono AAC at 22050 Hz, the loudest moment at -16 LUFS momentary with true peaks under -1 dBFS.",
     "gain is what that took, in dB: ffmpeg -i <id>.wav -ac 1 -ar 22050 -af volume=<gain>dB -c:a aac -b:a 96k public/sounds/<file>.m4a",
-    "Measure a new one first: ffmpeg -v verbose -i <id>.wav -ac 1 -af \"apad=pad_dur=0.5,ebur128=peak=true:framelog=verbose\" -f null - (the largest M: and the Peak:); the gain is the smaller of -16 - M and -1 - Peak, less a little if AAC lifts the peak past -1."
+    "Measure a new one first: ffmpeg -v verbose -i <id>.wav -ac 1 -af \"apad=pad_dur=0.5,ebur128=peak=true:framelog=verbose\" -f null - (the largest M: and the Peak:); the gain is the smaller of -16 - M and -1 - Peak, less a little if AAC lifts the peak past -1.",
+    "tunes are the game's own notes (each a sound, rendered like the rest) laid one after another: each [sound id, beats] starts beatMs times the last one's beats after it. They're levelled the same way, from <out dir>/<name>.wav."
   ],
+  "tunes": {
+    "snake-flute": {
+      "about": "A snake charmer's phrase on the snake flute, for Complex charming the snakes in: charmflute_d, d#, f#, g, a and a# (D phrygian dominant).",
+      "beatMs": 180,
+      "gain": -7.5,
+      "notes": [[1824, 2], [1823, 1], [1826, 1], [1829, 2], [1826, 1], [1823, 1], [1824, 2], [1823, 1], [1826, 1], [1829, 1], [1819, 1], [1818, 1], [1819, 1], [1829, 2], [1826, 1], [1829, 1], [1826, 1], [1823, 1], [1824, 4]]
+    }
+  },
   "sounds": {
     "cannon-setup": { "id": 2876, "name": "mcannon_setup", "gain": -2.4 },
     "cannon-turn": { "id": 2877, "name": "mcannon_turn", "gain": 7.1 },

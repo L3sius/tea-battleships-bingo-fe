@@ -53,6 +53,13 @@
       "variants": {
         "ring-bell": "parala.ring-bell"
       }
+    },
+    "complex": {
+      "name": "Complex",
+      "model": "complex",
+      "variants": {
+        "snake-charm": "complex.snake-charm"
+      }
     }
   },
   "animations": {
@@ -190,6 +197,16 @@
       "id": 4280,
       "framemap": 0,
       "ticks": 50
+    },
+    "snake-charm": {
+      "id": 1877,
+      "framemap": 0,
+      "ticks": 95
+    },
+    "snake-charm-loop": {
+      "id": 1878,
+      "framemap": 0,
+      "ticks": 47
     },
     "cannon-turn-n": {
       "id": 514,

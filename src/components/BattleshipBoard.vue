@@ -79,6 +79,7 @@
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
                         <SnakeAttack v-else-if="shot.attackType === 'snake'" :target-el="shot.targetEl"
                             :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
+                            :seed="shot.seed"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)"
                             @clear="onShotClear(shot.id)" />
                         <SeamenAttack v-else-if="shot.attackType === 'seamen'" :target-el="shot.targetEl"

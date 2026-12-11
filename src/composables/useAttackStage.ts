@@ -1,5 +1,5 @@
 // What every attack drawn with the game's models shares (Solo H, the cannon, the shooting star, the
-// god wizards, the Kraken, Tempoross): staging it when it mounts, skipping it with reduced motion or
+// god wizards, the Kraken, Tempoross, the molanisks, Complex's snakes): staging it when it mounts, skipping it with reduced motion or
 // when the models can't be drawn, a full-viewport canvas sized for the screen, the frame loop in
 // client ticks, revealing the result once the moment has come and the result is known, saying it's
 // done once the reveal and the attack's own parts are over, and cleaning up. Each attack keeps its

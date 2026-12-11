@@ -10,7 +10,8 @@
 //
 // Usage: node scripts/export-sounds.mjs <out dir> [--tweetea <path to tea-tweetea-fe>]
 //   writes <out dir>/<id>.wav for every sound in scripts/sounds.json, which then says how each
-//   becomes a clip (see the levelling steps there).
+//   becomes a clip (see the levelling steps there), and <out dir>/<name>.wav for every tune there:
+//   its notes, each a sound of its own, laid one after another a beat apart.
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -435,5 +436,26 @@ for (const [name, sound] of Object.entries(config.sounds)) {
     const samples = render(bytes)
     writeFileSync(path.join(outDir, `${sound.id}.wav`), wav(samples))
     console.log(`${name}: sound ${sound.id}, ${((samples.length / SAMPLE_RATE) * 1000).toFixed(0)} ms`)
+}
+for (const [name, tune] of Object.entries(config.tunes ?? {})) {
+    const beat = Math.round((tune.beatMs / 1000) * SAMPLE_RATE)
+    const notes = new Map()
+    for (const [id] of tune.notes) {
+        if (notes.has(id)) continue
+        const file = await cache.getFile(SOUND_EFFECTS, id, 0)
+        notes.set(id, render(new Uint8Array(file.content ?? file.def ?? file)))
+    }
+    // Each note starts where the last one's beats end; one still ringing then is mixed under it.
+    const starts = []
+    let at = 0
+    for (const [id, beats] of tune.notes) {
+        starts.push([id, at])
+        at += beats * beat
+    }
+    const length = Math.max(...starts.map(([id, start]) => start + notes.get(id).length))
+    const mixed = new Int32Array(length)
+    for (const [id, start] of starts) notes.get(id).forEach((v, j) => (mixed[start + j] += v))
+    writeFileSync(path.join(outDir, `${name}.wav`), wav(Array.from(mixed, (v) => Math.max(-128, Math.min(127, v)))))
+    console.log(`${name}: tune of ${tune.notes.length} notes, ${((length / SAMPLE_RATE) * 1000).toFixed(0)} ms`)
 }
 process.exit(0)

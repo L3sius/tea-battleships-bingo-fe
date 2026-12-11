@@ -149,6 +149,12 @@
       "variants": [
         "ring-bell"
       ]
+    },
+    "complex": {
+      "member": "Complex",
+      "variants": [
+        "snake-charm"
+      ]
     }
   },
   "members": true,
@@ -182,7 +188,9 @@
     "ring-bell": 6083,
     "block": 424,
     "die": 836,
-    "panic": 4280
+    "panic": 4280,
+    "snake-charm": 1877,
+    "snake-charm-loop": 1878
   },
   "spotanims": {
     "ice-barrage-travel": 368,
