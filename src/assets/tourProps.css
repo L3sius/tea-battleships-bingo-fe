@@ -1,0 +1,389 @@
+/* The tour's stage pictures (TourProps.vue): what fills the stage before the board comes in.
+   Each piece rises in at its --at, the moment Earl says it. */
+.tour-props {
+    position: absolute;
+    inset: 0 0 calc(var(--tour-chat-h) + 40px);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: clamp(16px, 6vh, 64px);
+    pointer-events: none;
+}
+
+.tour-prop-enter-active,
+.tour-prop-leave-active {
+    transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.tour-prop-enter-from,
+.tour-prop-leave-to {
+    opacity: 0;
+    transform: translateY(10px);
+}
+
+@keyframes tp-rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.96);
+    }
+}
+
+.tp-title > *,
+.tp-versus > *,
+.tp-step,
+.tp-drop > * {
+    animation: tp-rise 0.7s ease-out both;
+    animation-delay: var(--at, 0s);
+}
+
+/* ── Welcome: the event's name ── */
+
+.tp-title {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    text-align: center;
+}
+
+.tp-kicker {
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--color-fg-dim);
+}
+
+.tp-name {
+    margin: 0;
+    font-family: var(--font-title);
+    font-size: clamp(38px, 6vw, 76px);
+    line-height: 1;
+    letter-spacing: 0.06em;
+    background: linear-gradient(180deg, #ffffff 0%, #cfe6f7 55%, #8fb8d6 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 18px rgba(160, 210, 255, 0.35));
+}
+
+.tp-name-sub {
+    font-size: clamp(26px, 4vw, 50px);
+    letter-spacing: 0.22em;
+}
+
+.tp-flakes {
+    margin-top: 8px;
+    letter-spacing: 0.6em;
+    color: rgba(var(--color-primary-rgb), 0.6);
+}
+
+/* ── The game: two teams, two hidden fleets, one sea ── */
+
+.tp-versus {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas:
+        'a vs b'
+        'sea sea sea'
+        'note note note';
+    align-items: center;
+    gap: 14px 26px;
+    width: min(820px, 92vw);
+}
+
+.tp-team {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px 18px;
+    border: 1px solid color-mix(in srgb, var(--team) 55%, transparent);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--team) 16%, rgba(8, 20, 33, 0.92)), rgba(8, 20, 33, 0.92));
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.tp-team:first-child {
+    grid-area: a;
+}
+
+.tp-team:nth-child(2) {
+    grid-area: b;
+}
+
+.tp-team-name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--team);
+}
+
+.tp-team-crew {
+    font-size: 13px;
+    color: var(--color-fg-dim);
+}
+
+.tp-fleet {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 46px;
+    margin-top: 6px;
+}
+
+.tp-fleet img {
+    height: 100%;
+    max-width: 22%;
+    object-fit: contain;
+    filter: grayscale(0.5) brightness(0.6);
+}
+
+/* Their fleet is hidden: frost over the ships. */
+.tp-fleet-fog {
+    position: absolute;
+    inset: -4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius);
+    background: repeating-linear-gradient(135deg, rgba(200, 228, 250, 0.22) 0 6px, rgba(200, 228, 250, 0.1) 6px 12px);
+    backdrop-filter: blur(3px);
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: rgba(235, 246, 255, 0.85);
+}
+
+.tp-vs {
+    grid-area: vs;
+    font-family: var(--font-title);
+    font-size: 34px;
+    color: var(--color-primary-light);
+}
+
+.tp-sea {
+    grid-area: sea;
+    justify-self: center;
+    padding: 6px 18px;
+    border-top: 1px solid rgba(var(--color-primary-rgb), 0.35);
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--color-fg-dim);
+}
+
+.tp-note {
+    grid-area: note;
+    justify-self: center;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+/* ── The game in four steps ── */
+
+.tp-loop {
+    display: flex;
+    align-items: stretch;
+    gap: 34px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tp-step {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 128px;
+}
+
+/* An arrow on to the next step. */
+.tp-step:not(:last-child)::after {
+    content: '➜';
+    position: absolute;
+    top: 30px;
+    right: -28px;
+    color: rgba(var(--color-primary-rgb), 0.55);
+}
+
+.tp-step-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 76px;
+    height: 76px;
+    border: 1px solid rgba(var(--color-primary-rgb), 0.45);
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 35%, rgba(var(--color-primary-rgb), 0.16), rgba(8, 20, 33, 0.95));
+    box-shadow: 0 0 22px rgba(140, 200, 255, 0.18);
+}
+
+.tp-step-icon img {
+    max-width: 48px;
+    max-height: 48px;
+}
+
+.tp-step-label {
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-align: center;
+    text-transform: uppercase;
+    color: var(--color-fg);
+}
+
+/* ── Dink: a drop comes in, a bullet comes out ── */
+
+.tp-drop {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+}
+
+.tp-dink {
+    width: 300px;
+    padding: 12px 14px;
+    border-left: 4px solid #5865f2;
+    border-radius: var(--radius);
+    background: #1e2a38;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.tp-dink-from {
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #a8b4ff;
+}
+
+.tp-dink-body {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.tp-dink-body img {
+    width: 40px;
+}
+
+.tp-dink-body p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.tp-dink-item {
+    color: #ff9b3d;
+    font-weight: 600;
+}
+
+.tp-arrow {
+    font-size: 26px;
+    color: rgba(var(--color-primary-rgb), 0.7);
+}
+
+.tp-earned {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 18px;
+    border: 1px solid rgba(74, 154, 74, 0.55);
+    border-radius: var(--radius-lg);
+    background: rgba(18, 40, 26, 0.9);
+    font-size: 14px;
+    text-align: center;
+}
+
+/* The fire card's bullet, three times its size there. */
+.tp-shell {
+    display: block;
+    width: 18px;
+    height: 40px;
+    border-radius: 8px 8px 3px 3px;
+    box-shadow: inset 0 -10px 0 #a5843a, 0 0 14px rgba(217, 180, 90, 0.45);
+}
+
+.tp-shell-small {
+    width: 13px;
+    height: 28px;
+    border-radius: 6px 6px 2px 2px;
+    box-shadow: inset 0 -7px 0 #a5843a, 0 0 10px rgba(217, 180, 90, 0.4);
+}
+
+.tp-earned strong {
+    color: var(--color-progress);
+}
+
+.tp-earned-task {
+    font-size: 12px;
+    color: var(--color-fg-dim);
+}
+
+@media (max-width: 1100px) {
+    .tour-props {
+        inset: 0 0 auto;
+        padding: 18px 12px 0;
+    }
+
+    .tp-loop {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 18px 30px;
+    }
+
+    .tp-step {
+        width: 104px;
+    }
+
+    .tp-drop {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .tp-arrow {
+        transform: rotate(90deg);
+    }
+}
+
+@media (max-width: 560px) {
+    .tp-versus {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: 'a' 'vs' 'b' 'sea' 'note';
+        gap: 8px;
+    }
+
+    .tp-vs {
+        justify-self: center;
+        font-size: 24px;
+    }
+
+    .tp-step:not(:last-child)::after {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tp-title > *,
+    .tp-versus > *,
+    .tp-step,
+    .tp-drop > * {
+        animation: none;
+    }
+}

@@ -169,7 +169,9 @@ const fleet = computed(() => {
 })
 
 const END_FORMAT = new Intl.DateTimeFormat([], { dateStyle: 'full', timeStyle: 'short' })
-const END_SHORT = new Intl.DateTimeFormat([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+// The end as a fact: the day as its number, in line with the others, and the weekday and time in its label.
+const END_DAY = new Intl.DateTimeFormat([], { day: 'numeric', month: 'short' })
+const END_TIME = new Intl.DateTimeFormat([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })
 
 const board = computed(() => {
     const b = rules.value?.board
@@ -186,7 +188,10 @@ const facts = computed(() => {
     if (rules.value?.tasks) out.push({ label: 'Tasks', value: String(rules.value.tasks) })
     out.push({ label: 'Bullets per task', value: '1' })
     if (rules.value?.shop?.startingGold) out.push({ label: 'Starting gold', value: String(rules.value.shop.startingGold) })
-    if (rules.value?.endsAt) out.push({ label: 'Ends', value: END_SHORT.format(new Date(rules.value.endsAt)) })
+    if (rules.value?.endsAt) {
+        const end = new Date(rules.value.endsAt)
+        out.push({ label: `Ends ${END_TIME.format(end)}`, value: END_DAY.format(end) })
+    }
     return out
 })
 

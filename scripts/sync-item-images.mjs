@@ -96,7 +96,7 @@ function wikiImageUrl(name) {
 }
 
 // Icons the frontend picks itself, by wiki name: the Port Sarim items
-// (ITEM_INFO in src/utils/portSarim.ts) and the gold coins. Keep in step.
+// (ITEM_INFO in src/utils/portSarim.ts), the gold coins and the tour's cannon (TourProps.vue). Keep in step.
 const FRONTEND_ICONS = [
     'Sextant',
     'Elemental shield',
@@ -110,6 +110,7 @@ const FRONTEND_ICONS = [
     'Rope',
     'Ice Barrage',
     'Coins 10000',
+    'Dwarf multicannon',
 ]
 
 const WIKI_API = 'https://oldschool.runescape.wiki/api.php'

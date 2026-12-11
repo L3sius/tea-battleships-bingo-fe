@@ -131,6 +131,8 @@
     padding-top: 4px;
     color: var(--color-ice);
     text-shadow: 0 0 14px rgba(205, 238, 255, 0.25);
+    /* One line, so every number sits at the same height. */
+    white-space: nowrap;
 }
 
 .rules-fact dt {

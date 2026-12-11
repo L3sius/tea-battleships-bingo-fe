@@ -250,3 +250,49 @@
         gap: 4px;
     }
 }
+
+/* How to play: Earl Grey's tour. Quiet like Dink setup beside it, a ? in a ring for its icon. */
+.top-nav-tour {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 4px 5px;
+    border: none;
+    border-radius: var(--radius);
+    background: transparent;
+    font-family: var(--font-menu);
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--color-muted);
+    cursor: pointer;
+    transition: color 0.15s;
+}
+
+.top-nav-tour:hover,
+.top-nav-tour:focus-visible {
+    color: var(--color-primary);
+}
+
+.top-nav-tour > span[aria-hidden] {
+    display: inline-grid;
+    place-items: center;
+    width: 15px;
+    height: 15px;
+    /* Josefin's figures sit high: nudge the ? down to the ring's middle. */
+    padding-top: 2px;
+    box-sizing: border-box;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    font-size: 10px;
+    line-height: 1;
+}
+
+@media (max-width: 760px) {
+    .top-nav-tour-label {
+        display: none;
+    }
+}

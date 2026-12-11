@@ -11,6 +11,9 @@
 // Kraken), both with their own animations too. With
 // `members` set, every member with a hub look is exported as well, for the cannon's gunner. A
 // character can also be made up for an attack, with a `look` of its own (the star's prospectors).
+// On top of either: `wield` (item names put in hand), `bare` (their body only, nothing worn or
+// held), `kits` (kit ids replacing their body parts), `colors` (body colours by part, like
+// { "HAIR": 1 }) and `hat: "santa"` (Earl Grey's, santa-hat.mjs; the tour's organisers).
 //
 // It borrows tea-tweetea-fe's character tools (osrscachereader, patched, and the qodat cache
 // lookup), so both sibling repos must be checked out and tea-tweetea-fe's tools installed
@@ -30,6 +33,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { headOf, santaHat } from './santa-hat.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(here, '..')
@@ -458,6 +462,21 @@ function handItem(value) {
     return item
 }
 
+/** `hat: "santa"`: Earl Grey's Santa hat (santa-hat.mjs), fitted to their head. */
+function withHat(model, hat) {
+    if (!hat) return model
+    if (hat !== 'santa') throw new Error(`no hat called "${hat}"`)
+    const part = santaHat(headOf(model.positions, model.labels))
+    const base = model.labels.length
+    model.positions.push(...part.positions)
+    model.labels.push(...part.labels)
+    model.faces.push(...part.faces.map((v) => v + base))
+    model.colors.push(...part.colors)
+    model.alphas.push(...part.colors.map(() => 0))
+    model.alphaLabels.push(...part.colors.map(() => NO_ALPHA_LABEL))
+    return model
+}
+
 const replaceSlot = (worn, slot, item) => [...worn.filter((i) => i.wearPos1 !== slot), ...(item ? [item] : [])]
 
 // The look a new account starts with, for a character who isn't anyone in particular.
@@ -476,12 +495,26 @@ for (const [slug, character] of Object.entries(config.characters)) {
         member = { name: character.name ?? slug, ...character.look }
         look = lookOf(member)
     }
+    // `bare`: just their body (their kits and colours), nothing worn or held.
+    if (character.bare) look.worn = []
+    // `kits`: body parts (kit ids) in place of theirs, like hair the hub never saw under a hat.
+    for (const id of character.kits ?? []) {
+        const kit = kits.get(id)
+        if (!kit) throw new Error(`${slug}: no kit ${id}`)
+        look.kits[kit.bodyPartId % 7] = id
+    }
+    // `colors`: body colours in place of theirs, by part (HAIR, TORSO, LEGS, BOOTS, SKIN).
+    const PARTS = ['HAIR', 'TORSO', 'LEGS', 'BOOTS', 'SKIN']
+    for (const [part, choice] of Object.entries(character.colors ?? {})) {
+        if (!PARTS.includes(part)) throw new Error(`${slug}: no body colour ${part}`)
+        look.colors[PARTS.indexOf(part)] = choice
+    }
     // What they hold here on top of their hub look, each replacing whatever was in its slot.
     for (const name of character.wield ?? []) {
         const item = wornItem(name, look.female)
         look.worn = replaceSlot(look.worn, item.wearPos1, item)
     }
-    const bytes = encodeModel(await dress(look))
+    const bytes = encodeModel(withHat(await dress(look), character.hat))
     writeFileSync(path.join(out, 'models', `${slug}.bin`), bytes)
     const entry = { name: member.name, model: slug }
     console.log(`${member.name}: wearing ${look.worn.map((i) => i.name).join(', ') || 'nothing'}, ${kb(bytes)}`)
@@ -492,8 +525,10 @@ for (const [slug, character] of Object.entries(config.characters)) {
     for (const [key, hands] of variants) {
         let worn = look.worn
         for (const [slot, value] of hands) worn = replaceSlot(worn, slot, handItem(value))
+        // Nothing changes in their hands (they hold nothing, and it puts nothing there): no second model.
+        if (worn.length === look.worn.length && worn.every((item) => look.worn.includes(item))) continue
         const variant = `${slug}.${key}`
-        const variantBytes = encodeModel(await dress({ ...look, worn }))
+        const variantBytes = encodeModel(withHat(await dress({ ...look, worn }), character.hat))
         writeFileSync(path.join(out, 'models', `${variant}.bin`), variantBytes)
         entry.variants = { ...entry.variants, [key]: variant }
         console.log(`  ${key}: holding ${worn.map((i) => i.name).join(', ')}, ${kb(variantBytes)}`)

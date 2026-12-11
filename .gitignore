@@ -37,3 +37,6 @@ __screenshots__/
 
 # Figma design references (not part of the built app)
 /designs/
+
+# Raw voice recordings (cut into public/voice/tour by tools/voice/split.mjs)
+/tools/voice/*.mp3

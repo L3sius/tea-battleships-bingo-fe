@@ -128,6 +128,21 @@
         }
       },
       "variants": []
+    },
+    "l3sius": {
+      "member": "L3sius",
+      "bare": true,
+      "hat": "santa",
+      "variants": []
+    },
+    "reapers0raka": {
+      "member": "ReaperS0raka",
+      "bare": true,
+      "hat": "santa",
+      "kits": [
+        173
+      ],
+      "variants": []
     }
   },
   "members": true,
@@ -149,7 +164,12 @@
     "swim": 772,
     "swim-ready": 773,
     "swim-fast": 7703,
-    "throw": 385
+    "throw": 385,
+    "wave": 863,
+    "skip": 1836,
+    "sneak": 4626,
+    "crab-dance-in": 10051,
+    "crab-dance": 10052
   },
   "spotanims": {
     "ice-barrage-travel": 368,

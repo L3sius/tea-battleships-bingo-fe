@@ -38,6 +38,14 @@
     "diver": {
       "name": "Diver",
       "model": "diver"
+    },
+    "l3sius": {
+      "name": "L3sius",
+      "model": "l3sius"
+    },
+    "reapers0raka": {
+      "name": "ReaperS0raka",
+      "model": "reapers0raka"
     }
   },
   "animations": {
@@ -305,6 +313,31 @@
       "id": 8874,
       "framemap": 1946,
       "ticks": 60
+    },
+    "wave": {
+      "id": 863,
+      "framemap": 0,
+      "ticks": 88
+    },
+    "skip": {
+      "id": 1836,
+      "framemap": 0,
+      "ticks": 44
+    },
+    "sneak": {
+      "id": 4626,
+      "framemap": 0,
+      "ticks": 40
+    },
+    "crab-dance-in": {
+      "id": 10051,
+      "framemap": 0,
+      "ticks": 123
+    },
+    "crab-dance": {
+      "id": 10052,
+      "framemap": 0,
+      "ticks": 113
     }
   },
   "effects": {

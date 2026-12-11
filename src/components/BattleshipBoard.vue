@@ -204,6 +204,8 @@ const props = defineProps<{
     /** A past shot to play again. `nonce` changes on every request, so the same shot can be replayed twice. */
     replay?: { shot: Shot; nonce: number } | null
     onFire?: (coord: string) => Promise<void>
+    /** How long the fire card holds "Incoming…" after Fire: the live warning window, unless the tour shortens it. */
+    warningMs?: number
     /** Shields over these waters that are still up. Public. */
     shields?: Shield[]
     /** Sonar readings taken in these waters, oldest first. Public. */
@@ -736,7 +738,7 @@ async function fireTarget() {
     fireTimer = setTimeout(() => {
         firing.value = false
         targetCoord.value = null
-    }, ATTACK_WARNING_MS)
+    }, props.warningMs ?? ATTACK_WARNING_MS)
 }
 
 function onShotBurst(coord: string) {
