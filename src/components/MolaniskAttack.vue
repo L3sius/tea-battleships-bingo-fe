@@ -7,7 +7,7 @@
     <div v-if="speech" class="overhead-text" :style="{ left: `${speech.x}px`, top: `${speech.y}px` }">
         {{ speech.text }}
     </div>
-    <div v-for="s in splats" :key="s.id" class="molanisk-hitsplat" :style="{ left: `${s.x}px`, top: `${s.y}px` }">
+    <div v-for="s in splats" :key="s.id" class="hitsplat" :style="{ left: `${s.x}px`, top: `${s.y}px` }">
         {{ s.damage }}
     </div>
 
@@ -18,7 +18,7 @@
 <script setup lang="ts">
 import '@/assets/attackCanvas.css'
 import '@/assets/gameMessage.css'
-import '@/assets/molaniskAttack.css'
+import '@/assets/hitsplat.css'
 import '@/assets/overheadText.css'
 import { ref } from 'vue'
 import type { ShotResult } from '@/api/types'

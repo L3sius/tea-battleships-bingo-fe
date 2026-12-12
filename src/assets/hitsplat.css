@@ -1,7 +1,8 @@
-/* The hit splats Parala takes: the game's own damage splat (public/characters/sprites/, exported
-   by scripts/export-characters.mjs) with the damage on it in white, a little larger than the game
-   draws it, to sit with the figures. Over the canvas, under the shared impact effects. */
-.molanisk-hitsplat {
+/* The hit splats a player takes (Parala from the molanisks, Vyturys from the Draynor trees): the
+   game's own damage splat (public/characters/sprites/, exported by scripts/export-characters.mjs)
+   with the damage on it in white, a little larger than the game draws it, to sit with the figures.
+   Over the canvas, under the shared impact effects. */
+.hitsplat {
     position: fixed;
     z-index: 247;
     width: 30px;

@@ -61,6 +61,10 @@
         "snake-charm": "complex.snake-charm"
       }
     },
+    "vyturys": {
+      "name": "Vyturys",
+      "model": "vyturys"
+    },
     "chrisog": {
       "name": "Chrisog",
       "model": "chrisog",
@@ -431,6 +435,11 @@
       "id": 6014,
       "framemap": 1392,
       "ticks": 265
+    },
+    "draynor-tree-attack": {
+      "id": 73,
+      "framemap": 285,
+      "ticks": 70
     }
   },
   "effects": {
@@ -658,6 +667,7 @@
     "LuckyImp": "members/luckyimp",
     "Jaytee": "members/jaytee",
     "Koko": "members/koko",
+    "Brimstretto": "members/brimstretto",
     "Joakim": "members/joakim",
     "Ivae": "members/ivae",
     "Dead IVIoney": "members/dead-ivioney",
@@ -768,6 +778,13 @@
     },
     "molanisk": {
       "model": "npc-1",
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "draynor-tree": {
+      "model": "npc-4416",
       "scale": [
         128,
         128

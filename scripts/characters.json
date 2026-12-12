@@ -156,6 +156,10 @@
         "snake-charm"
       ]
     },
+    "vyturys": {
+      "member": "Vyturys",
+      "variants": []
+    },
     "chrisog": {
       "member": "Chrisog",
       "wield": [
@@ -288,7 +292,8 @@
     "molanisk-ready": 6010,
     "molanisk-walk": 6011,
     "molanisk-attack": 6012,
-    "molanisk-death": 6014
+    "molanisk-death": 6014,
+    "draynor-tree-attack": 73
   },
   "npcs": {
     "kraken": 494,
@@ -296,6 +301,7 @@
     "tempoross": 10572,
     "lightning-cloud": 10580,
     "lightning-strike": 10581,
-    "molanisk": 1
+    "molanisk": 1,
+    "draynor-tree": 4416
   }
 }
