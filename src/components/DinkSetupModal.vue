@@ -11,7 +11,7 @@
                 <div class="dink-setup-header">
                     <div>
                         <h2 class="dink-setup-title">Dink Setup</h2>
-                        <p class="dink-setup-subtitle">How to connect the Dink plugin</p>
+                        <p class="dink-setup-subtitle">How to connect the Dink plugin. Set it up for Tweetea? Then you're done.</p>
                     </div>
                     <button class="dink-setup-close" aria-label="Close" @click="close">✕</button>
                 </div>

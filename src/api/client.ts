@@ -94,8 +94,11 @@ export const adminAction = (code: string, action: AdminAction) =>
 export const adminRevert = (code: string, seq: number) =>
     request<{ reverted: number[] }>('POST', `/admin/revert/${seq}`, admin(code))
 
-/** The URL players paste into Dink's "Dynamic Config URL". */
-export const DINK_CONFIG_URL = `${BASE_URL}/dink/config`
+/**
+ * The URL players paste into Dink's "Dynamic Config URL". In production it's the clan's fixed one, which always serves
+ * the running event's config, so players who set Dink up for an earlier event need not touch it.
+ */
+export const DINK_CONFIG_URL = (import.meta.env.VITE_DINK_CONFIG_URL ?? `${BASE_URL}/dink/config`).replace(/\/$/, '')
 
 type SSEListeners = Record<string, (ev: MessageEvent) => void>
 

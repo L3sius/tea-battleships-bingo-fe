@@ -2,6 +2,7 @@
 
 interface ImportMetaEnv {
     readonly VITE_API_BASE_URL?: string
+    readonly VITE_DINK_CONFIG_URL?: string
     readonly VITE_FIRE_API_KEY?: string
 }
 

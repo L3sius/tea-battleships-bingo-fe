@@ -40,7 +40,7 @@ Task icons are wiki URLs in the backend's `config/challenges.json`. `npm run syn
 
 ## Deploying
 
-Every push to `master` deploys: GitHub Actions (`.github/workflows/deploy.yml`) tests, type-checks and builds with `.env.production`, then streams `dist/` to the clan droplet. The droplet keeps each release in `/srv/battleships/releases/` and serves the one `/srv/battleships/site` links to. Caddy (`deploy/battleships.caddy`) serves the site at `tea-osrs.com` and proxies `/api/*` to the backend on the same machine. The backend deploys from its own repo (its `deploy/README.md`).
+Every push to `master` deploys: GitHub Actions (`.github/workflows/deploy.yml`) tests, type-checks and builds with `.env.production`, then streams `dist/` to the clan droplet. The droplet keeps each release in `/srv/battleships/releases/` and serves the one `/srv/battleships/site` links to. Caddy (`deploy/battleships.caddy`) serves the site at `tea-osrs.com` and proxies `/api/*` to the backend on the same machine. The backend deploys the same way from its own repo, on every push to its `master` (its `deploy/README.md`).
 
 The CI key can only run `battleships-release` on the droplet (`deploy/battleships-release.sh`):
 
