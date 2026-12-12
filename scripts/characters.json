@@ -213,7 +213,12 @@
     "jump-for-joy": 2109,
     "egg-throw-saradomin": 7994,
     "egg-throw-guthix": 7995,
-    "egg-throw-zamorak": 7996
+    "egg-throw-zamorak": 7996,
+    "sled-ready": 1461,
+    "sled-moving": 1462,
+    "sled-flying": 1463,
+    "sled-crash": 1464,
+    "sled-getup": 1465
   },
   "spotanims": {
     "ice-barrage-travel": 368,
@@ -244,6 +249,9 @@
     "nex-smoke-impact": 1998,
     "smokepuff-large": 188
   },
+  "items": {
+    "sled": "Sled"
+  },
   "props": {
     "cannon-base": 7,
     "cannon-stand": 8,
@@ -259,7 +267,8 @@
     "train-cab-roof": 23495,
     "mine-cart": 637,
     "track-middle": 23407,
-    "track-edge": 23412
+    "track-edge": 23412,
+    "present": 46467
   },
   "propAnimations": {
     "cannon-turn-n": 514,

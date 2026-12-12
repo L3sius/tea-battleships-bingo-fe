@@ -26,6 +26,7 @@
 //   models/<name>.bin      a model (encodeModel); <slug>.<animation>.bin is a character holding
 //                          what that animation puts in their hands (a teacup while drinking)
 //   models/members/<name>.bin  a member as they look on tea-hub
+//   models/item-<key>.bin  a worn item on its own (`items`), drawn over a character in their pose
 //   models/loc-<id>.bin    a prop (an object's models, merged and recoloured)
 //   models/npc-<id>.bin    an NPC (its models, merged and recoloured)
 //   framemaps/<id>.bin     a skeleton (encodeFramemap)
@@ -587,6 +588,17 @@ if (config.members) {
             console.warn(`  ! ${member.name}: left out (${err.message})`)
         }
     }
+}
+
+// Items are worn items on their own, as a man wears them, by name: Earl Grey's sled, ridden by
+// drawing it over him in the same pose (he's an NPC, not a member to dress).
+index.items = {}
+for (const [key, name] of Object.entries(config.items ?? {})) {
+    const item = wornItem(name, false)
+    const bytes = encodeModel(await dress({ female: false, worn: [item], kits: [], colors: [0, 0, 0, 0, 0] }))
+    writeFileSync(path.join(out, 'models', `item-${key}.bin`), bytes)
+    index.items[key] = { model: `item-${key}` }
+    console.log(`item ${key} (${item.name}, item ${item.id}): ${kb(bytes)}`)
 }
 
 // Props are objects from the game world (locs), like the parts of a dwarf multicannon. Animations

@@ -59,6 +59,9 @@
     "nex-cast": { "id": 5256, "name": "nex2021_smoke_magic_attack", "gain": -6.2 },
     "ram-smoked": { "id": 5213, "name": "nex2021_player_smoked", "gain": -5.4 },
     "ram-baa": { "id": 2053, "name": "sheep_atmospheric1", "gain": 5.9 },
-    "nex-leave": { "id": 5290, "name": "nex2021_turmoil_whoosh", "gain": -5 }
+    "nex-leave": { "id": 5290, "name": "nex2021_turmoil_whoosh", "gain": -5 },
+    "sled-ride": { "id": 1863, "name": "sled_start_longer", "gain": -5.3, "about": "6 dB under the levelling rule, so it sits under Earl Grey's greeting." },
+    "sled-crash": { "id": 1870, "name": "sledcrash", "gain": -6.6 },
+    "present-unwrap": { "id": 5104, "name": "xmas21_unwrap_present", "gain": 9.4 }
   }
 }

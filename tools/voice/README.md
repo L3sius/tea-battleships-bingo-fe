@@ -34,3 +34,21 @@ Timed cues that follow his words (Port Sarim's items) may need their times moved
 - `tour-raw.mp3`: the first full read, used from `welcome-1` to `port-sarim-3`. Its old
   item-by-item Port Sarim lines are skipped.
 - `tour-wares-raw.mp3`: the shorter wares line (`port-sarim-4`) read on to the end.
+
+## The sled attack's lines
+
+Earl Grey's lines in the sled attack (`src/utils/sled.ts`, `SLED_LINES`) are clips of their own in
+`public/voice/sled/<id>.ogg`, out of the tour's folder (`split.mjs` clears that one). They were cut
+by hand from one ElevenLabs take, `sled-raw.mp3` (same voice as the tour), in the pauses between
+lines, with the tour's settings: the take's loudest moment (-15.1 LUFS) brought to -16 (-0.9 dB),
+10 ms fade in, 40 ms fade out, mono Ogg Vorbis at `-q:a 3`.
+
+| clip       | from (s) | to (s) | line                                      |
+|------------|----------|--------|-------------------------------------------|
+| `ho-ho-ho` | 0.000    | 3.040  | Ho, ho, ho! Special delivery!             |
+| `present`  | 3.560    | 5.960  | One present for the enemy fleet.          |
+| `chimney`  | 6.330    | 7.520  | Mind the chimney!                         |
+| `whee`     | 7.750    | 9.000  | Whee!                                     |
+| `steer`    | 9.280    | 11.970 | I really must learn to steer this thing.  |
+
+A recut line needs its new length in `SLED_LINES` too: the attack times what follows by it.

@@ -4,7 +4,7 @@
 // 'nuke' is now the shooting star (StarCrash.vue), 'laser' the god wizards (GodSpells.vue),
 // 'kraken' the diver waking the Kraken (KrakenAttack.vue) and 'storm' Tempoross's lightning
 // (TemporossStorm.vue); the keys stay so past shots keep their style.
-export const ATTACK_TYPES = ['cannon', 'nuke', 'laser', 'kraken', 'storm', 'snake', 'seamen', 'molanisk', 'solo-h', 'egg', 'train', 'tree', 'ram'] as const
+export const ATTACK_TYPES = ['cannon', 'nuke', 'laser', 'kraken', 'storm', 'snake', 'seamen', 'molanisk', 'solo-h', 'egg', 'train', 'tree', 'ram', 'sled'] as const
 
 export type AttackType = (typeof ATTACK_TYPES)[number]
 
@@ -19,6 +19,7 @@ export const ADDED_AT: Partial<Record<AttackType, string>> = {
     train: '2026-12-12T11:30:00Z',
     tree: '2026-12-12T11:43:00Z',
     ram: '2026-12-12T12:25:00Z',
+    sled: '2026-12-12T12:55:00Z',
 }
 
 /**

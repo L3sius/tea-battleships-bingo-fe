@@ -53,6 +53,8 @@ export interface CharacterIndex {
     effects: Record<string, { model: string; animation: AnimationEntry | null; scale: [number, number] }>
     /** Every member with a tea-hub look, by name, to the model of them as they are. */
     members?: Record<string, string>
+    /** Worn items on their own, drawn over a character in their pose: Earl Grey's sled. */
+    items?: Record<string, { model: string }>
     /** Objects from the game world (locs), like the parts of a dwarf multicannon. */
     props?: Record<string, { model: string }>
     /** The game's creatures, with the client's scale for them (x/z then y, out of 128). */

@@ -245,6 +245,31 @@
       "framemap": 0,
       "ticks": 48
     },
+    "sled-ready": {
+      "id": 1461,
+      "framemap": 0,
+      "ticks": 83
+    },
+    "sled-moving": {
+      "id": 1462,
+      "framemap": 0,
+      "ticks": 24
+    },
+    "sled-flying": {
+      "id": 1463,
+      "framemap": 0,
+      "ticks": 24
+    },
+    "sled-crash": {
+      "id": 1464,
+      "framemap": 0,
+      "ticks": 20040
+    },
+    "sled-getup": {
+      "id": 1465,
+      "framemap": 0,
+      "ticks": 60
+    },
     "cannon-turn-n": {
       "id": 514,
       "framemap": 759,
@@ -769,11 +794,18 @@
     "Katute": "members/katute",
     "Heart-Cho": "members/heart-cho",
     "Void-Cho": "members/void-cho",
+    "2strong 4u": "members/2strong-4u",
+    "Hetgevaar": "members/hetgevaar",
     "PEPS1": "members/peps1",
     "TheMada": "members/themada",
     "Kim Jong Hun": "members/kim-jong-hun",
     "Fi end": "members/fi-end",
     "OG Kala": "members/og-kala"
+  },
+  "items": {
+    "sled": {
+      "model": "item-sled"
+    }
   },
   "props": {
     "cannon-base": {
@@ -820,6 +852,9 @@
     },
     "track-edge": {
       "model": "loc-23412"
+    },
+    "present": {
+      "model": "loc-46467"
     }
   },
   "npcs": {
