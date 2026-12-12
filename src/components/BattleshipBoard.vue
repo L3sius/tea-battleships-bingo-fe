@@ -96,6 +96,10 @@
                             :seed="shot.seed"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)"
                             @clear="onShotClear(shot.id)" />
+                        <EggAttack v-else-if="shot.attackType === 'egg'" :target-el="shot.targetEl"
+                            :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
+                            :seed="shot.seed"
+                            @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
                         <TemporossStorm v-else :target-el="shot.targetEl" :result="shot.result"
                             :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
                             :seed="shot.seed"
@@ -172,6 +176,7 @@ import CannonShot from './CannonShot.vue'
 import TemporossStorm from './TemporossStorm.vue'
 import SnakeAttack from './SnakeAttack.vue'
 import SeamenAttack from './SeamenAttack.vue'
+import EggAttack from './EggAttack.vue'
 import MolaniskAttack from './MolaniskAttack.vue'
 import SoloHAttack from './SoloHAttack.vue'
 import StarCrash from './StarCrash.vue'

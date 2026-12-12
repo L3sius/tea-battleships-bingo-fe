@@ -155,6 +155,17 @@
       "variants": [
         "snake-charm"
       ]
+    },
+    "chrisog": {
+      "member": "Chrisog",
+      "wield": [
+        "Bunny feet"
+      ],
+      "variants": [
+        "egg-throw-saradomin",
+        "egg-throw-guthix",
+        "egg-throw-zamorak"
+      ]
     }
   },
   "members": true,
@@ -190,7 +201,11 @@
     "die": 836,
     "panic": 4280,
     "snake-charm": 1877,
-    "snake-charm-loop": 1878
+    "snake-charm-loop": 1878,
+    "jump-for-joy": 2109,
+    "egg-throw-saradomin": 7994,
+    "egg-throw-guthix": 7995,
+    "egg-throw-zamorak": 7996
   },
   "spotanims": {
     "ice-barrage-travel": 368,
@@ -212,7 +227,10 @@
     "explosion": 346,
     "water-splash": 68,
     "water-wave-travel": 162,
-    "water-wave-impact": 163
+    "water-wave-impact": 163,
+    "egg-saradomin": 1526,
+    "egg-guthix": 1527,
+    "egg-zamorak": 1528
   },
   "props": {
     "cannon-base": 7,

@@ -45,6 +45,8 @@
     "molanisk-attack": { "id": 3492, "name": "molanisk_attack", "gain": -3.5 },
     "molanisk-hit": { "id": 3494, "name": "molanisk_hit", "gain": -3.9 },
     "player-hit": { "id": 513, "name": "human_hit", "gain": -0.3 },
-    "player-death": { "id": 512, "name": "human_death", "gain": -4.4 }
+    "player-death": { "id": 512, "name": "human_death", "gain": -4.4 },
+    "rabbit-jump": { "id": 4968, "name": "easter_rabbit_jump", "gain": 0.2 },
+    "egg-splat": { "id": 10520, "name": "egg_splat_01", "gain": 3.4 }
   }
 }

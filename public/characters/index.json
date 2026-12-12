@@ -60,6 +60,15 @@
       "variants": {
         "snake-charm": "complex.snake-charm"
       }
+    },
+    "chrisog": {
+      "name": "Chrisog",
+      "model": "chrisog",
+      "variants": {
+        "egg-throw-saradomin": "chrisog.egg-throw-saradomin",
+        "egg-throw-guthix": "chrisog.egg-throw-guthix",
+        "egg-throw-zamorak": "chrisog.egg-throw-zamorak"
+      }
     }
   },
   "animations": {
@@ -207,6 +216,26 @@
       "id": 1878,
       "framemap": 0,
       "ticks": 47
+    },
+    "jump-for-joy": {
+      "id": 2109,
+      "framemap": 0,
+      "ticks": 44
+    },
+    "egg-throw-saradomin": {
+      "id": 7994,
+      "framemap": 0,
+      "ticks": 48
+    },
+    "egg-throw-guthix": {
+      "id": 7995,
+      "framemap": 0,
+      "ticks": 48
+    },
+    "egg-throw-zamorak": {
+      "id": 7996,
+      "framemap": 0,
+      "ticks": 48
     },
     "cannon-turn-n": {
       "id": 514,
@@ -580,6 +609,42 @@
         128,
         128
       ]
+    },
+    "egg-saradomin": {
+      "model": "spot-1526",
+      "animation": {
+        "id": 375,
+        "framemap": 445,
+        "ticks": 15
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "egg-guthix": {
+      "model": "spot-1527",
+      "animation": {
+        "id": 375,
+        "framemap": 445,
+        "ticks": 15
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "egg-zamorak": {
+      "model": "spot-1528",
+      "animation": {
+        "id": 375,
+        "framemap": 445,
+        "ticks": 15
+      },
+      "scale": [
+        128,
+        128
+      ]
     }
   },
   "members": {
@@ -603,15 +668,20 @@
     "Kerekewere": "members/kerekewere",
     "Lunizzzz": "members/lunizzzz",
     "Housework": "members/housework",
-    "Moresure": "members/moresure",
+    "Morsure": "members/morsure",
+    "Morland": "members/morland",
     "Aurorin": "members/aurorin",
     "404Itachi": "members/404itachi",
     "Jageris Jr": "members/jageris-jr",
     "IMattois": "members/imattois",
     "Rdubberz": "members/rdubberz",
     "Zazarolla": "members/zazarolla",
-    "M8 Zen": "members/m8-zen",
-    "Katute": "members/katute"
+    "0 pensijos": "members/0-pensijos",
+    "Katute": "members/katute",
+    "Heart-Cho": "members/heart-cho",
+    "Void-Cho": "members/void-cho",
+    "PEPS1": "members/peps1",
+    "TheMada": "members/themada"
   },
   "props": {
     "cannon-base": {

@@ -11,7 +11,8 @@
 // Kraken), both with their own animations too. With
 // `members` set, every member with a hub look is exported as well, for the cannon's gunner. A
 // character can also be made up for an attack, with a `look` of its own (the star's prospectors).
-// On top of either: `wield` (item names put in hand), `bare` (their body only, nothing worn or
+// On top of either: `wield` (item names worn over their look, each in its own slot: a staff in
+// hand, or Chrisog's bunny feet), `bare` (their body only, nothing worn or
 // held), `kits` (kit ids replacing their body parts), `colors` (body colours by part, like
 // { "HAIR": 1 }) and `hat: "santa"` (Earl Grey's, santa-hat.mjs; the tour's organisers).
 //
@@ -543,7 +544,7 @@ for (const [slug, character] of Object.entries(config.characters)) {
         if (!PARTS.includes(part)) throw new Error(`${slug}: no body colour ${part}`)
         look.colors[PARTS.indexOf(part)] = choice
     }
-    // What they hold here on top of their hub look, each replacing whatever was in its slot.
+    // What they hold or wear here on top of their hub look, each replacing whatever was in its slot.
     for (const name of character.wield ?? []) {
         const item = wornItem(name, look.female)
         look.worn = replaceSlot(look.worn, item.wearPos1, item)
