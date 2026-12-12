@@ -100,7 +100,7 @@
 <script setup lang="ts">
 import '@/assets/rulesView.css'
 import { computed } from 'vue'
-import { ATTACK_WARNING_MS, useGameData } from '@/composables/useGameData'
+import { useGameData } from '@/composables/useGameData'
 import ItemIcon from '@/components/ItemIcon.vue'
 import RichText from '@/components/RichText'
 import { powerUpRules } from '@/utils/powerUpRules'
@@ -198,7 +198,6 @@ const sections = computed<Section[]>(() => {
     const f = fleet.value
     const tasks = rules.value?.tasks ?? 0
     const shop = rules.value?.shop
-    const warnSeconds = Math.round(ATTACK_WARNING_MS / 1000)
 
     const list: Section[] = [
         {
@@ -260,7 +259,7 @@ const sections = computed<Section[]>(() => {
             icon: 'target',
             lead: 'Pick the enemy in the Fleets panel and click a cell you haven’t fired at. A card opens beside it: hit **Fire** to spend a bullet.',
             points: [
-                `Every shot plays a **${warnSeconds}-second “Attack incoming”** countdown for everyone, with a siren, and the target’s tab blinks.`,
+                'Every shot is **called out loud for everyone**, and the target’s tab blinks. **The attack starts when the call ends.**',
                 'The board **switches to the target’s waters** to show the shot land, then goes back to what you were watching.',
                 'A hit doesn’t say which ship it struck. **Sink the whole ship and its shape is revealed.**',
             ],

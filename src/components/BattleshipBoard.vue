@@ -190,7 +190,8 @@ import '@/assets/battleshipBoard.css'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { BoardShape, Decoy, Orientation, OwnShip, Shield, ShotResult } from '@/api/types'
 import type { FleetShip, Shot, Team } from '@/utils/gameModel'
-import { ATTACK_WARNING_MS, type ShotFiredSignal } from '@/composables/useGameData'
+import type { ShotFiredSignal } from '@/composables/useGameData'
+import { LONGEST_WARNING_MS } from '@/utils/fireVoice'
 import { placementProblem, shipCells } from '@/utils/board'
 import { formatCoord, parseCoord } from '@/utils/coord'
 import { hullAt, shipImageSrc, wreckOf, type Wreck } from '@/utils/wrecks'
@@ -244,7 +245,7 @@ const props = defineProps<{
     /** A past shot to play again. `nonce` changes on every request, so the same shot can be replayed twice. */
     replay?: { shot: Shot; nonce: number } | null
     onFire?: (coord: string) => Promise<void>
-    /** How long the fire card holds "Incoming…" after Fire: the live warning window, unless the tour shortens it. */
+    /** How long the fire card holds "Incoming…" after Fire, for the tour; live shots hold it until their call ends. */
     warningMs?: number
     /** Shields over these waters that are still up. Public. */
     shields?: Shield[]
@@ -775,12 +776,17 @@ async function fireTarget() {
         return
     }
 
-    // Hold the card open with the button spinning for the warning window, so
-    // the firer sees the same countdown everyone else is getting.
-    fireTimer = setTimeout(() => {
-        firing.value = false
-        targetCoord.value = null
-    }, props.warningMs ?? ATTACK_WARNING_MS)
+    // Hold the card open with the button spinning for the warning window, so the firer waits through
+    // the same call everyone else is hearing. The window is as long as the shot's voice line, which
+    // isn't known here: the card closes when the shot comes back to start its attack (in the watch
+    // below), or after the longest window in case it never does. The tour gives its own.
+    fireTimer = setTimeout(closeFireCard, props.warningMs ?? LONGEST_WARNING_MS + 2000)
+}
+
+function closeFireCard() {
+    clearTimeout(fireTimer)
+    firing.value = false
+    targetCoord.value = null
 }
 
 function onShotBurst(coord: string) {
@@ -800,6 +806,8 @@ watch(
         seenShots.add(key)
         const attackType = evt.barrage ? 'solo-h' : (props.forceAttackType ?? attackTypeForSeed(evt.animationSeed, evt.firedAt))
         const mine = myPendingShots.delete(evt.coord)
+        // Our own shot's window is over: close its Fire card as the attack starts.
+        if (mine && props.warningMs === undefined && firing.value && targetCoord.value === evt.coord) closeFireCard()
         const targetEl = gridEl.value?.querySelector<HTMLElement>(`[data-coord="${evt.coord}"]`)
         if (targetEl) {
             pendingReveal.value.add(evt.coord)

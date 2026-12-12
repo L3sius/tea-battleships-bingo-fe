@@ -3,16 +3,14 @@ import * as api from '@/api/client'
 import type { GameEvent, RulesResponse, ShopItemKey, ShotResult, StateResponse, StreamUpdate } from '@/api/types'
 import { useSession } from '@/composables/useSession'
 import { barrageAttackers, barrageKey } from '@/utils/barrage'
+import { fireCallFor, fireVoiceSrc } from '@/utils/fireVoice'
 import { fleetsOf, shotsOf, teamsOf } from '@/utils/gameModel'
 import { playSound } from '@/utils/sound'
 
-/**
- * How long every client holds a fired shot before showing it. The backend
- * broadcasts shot_fired the moment the shot resolves, so this window starts at
- * the same instant everywhere — giving people time to switch to the attacking
- * team's board and watch it land.
- */
-export const ATTACK_WARNING_MS = 9000
+// How long every client holds a fired shot before showing it is the length of the voice line that
+// calls it (utils/fireVoice.ts), the same for everyone since it's picked from the shot's seed. The
+// backend broadcasts shot_fired the moment the shot resolves, so the window starts at the same
+// instant everywhere, giving people time to switch to the attacking team's board and watch it land.
 
 /**
  * A shot older than this when it reaches us (replayed after a reconnect) is
@@ -99,8 +97,8 @@ let started = false
 // Shots already announced, so a shot never opens two warning windows (a team
 // can only fire at a coord once).
 const announced = new Set<string>()
-// Barrages (and single shots) whose siren has sounded.
-const sirens = new Set<string>()
+// Barrages (and single shots) whose call has played, and the warning window it set for all their cells.
+const volleyWarnings = new Map<string, number>()
 // The newest update applied; reconnects ask the server to replay what came after.
 let lastSeq: number | null = null
 
@@ -173,7 +171,7 @@ function handleEvent(evt: GameEvent, at: string, barrages: Set<number>) {
 }
 
 /**
- * Opens the warning window for a shot: siren + blinking card now, animation and
+ * Opens the warning window for a shot: its voice call + blinking card now, animation and
  * the refreshed board once it closes. The shot is in flight from the very
  * start, so its result stays hidden everywhere (see inFlight) — even when other
  * events reload the state while the countdown runs.
@@ -190,11 +188,16 @@ function announceAttack(shot: ShotFiredSignal, at: string) {
     refreshState()
 
     pendingAttacks.value.push({ attackerTeamId: shot.attackerTeamId, targetTeamId: shot.targetTeamId, coord: shot.coord })
-    // A barrage's cells come in together and get one siren between them.
+    // A voice calls the shot (in place of the old siren), the same line for every viewer, and the
+    // attack starts when he finishes. A barrage's cells come in together and get one call between
+    // them, so they all wait for the first cell's line.
     const volley = barrageKey(shot)
-    if (!sirens.has(volley)) {
-        sirens.add(volley)
-        playSound('/sounds/attack_incoming.mp3')
+    let warningMs = volleyWarnings.get(volley)
+    if (warningMs === undefined) {
+        const call = fireCallFor(shot.animationSeed)
+        warningMs = call.warningMs
+        volleyWarnings.set(volley, warningMs)
+        playSound(fireVoiceSrc(call.line))
     }
 
     setTimeout(() => {
@@ -206,7 +209,7 @@ function announceAttack(shot: ShotFiredSignal, at: string) {
         nextTick(() => {
             if (!claimed.has(key)) inFlight.value.delete(key)
         })
-    }, ATTACK_WARNING_MS)
+    }, warningMs)
 }
 
 function start() {
