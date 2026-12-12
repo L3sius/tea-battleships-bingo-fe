@@ -60,7 +60,15 @@
                     </div>
 
                     <template v-for="shot in activeShots" :key="shot.id">
-                        <CannonShot v-if="shot.attackType === 'cannon'" :target-el="shot.targetEl"
+                        <!-- A barrage is one Solo H for all its cells, staged by the first of them. -->
+                        <template v-if="shot.barrage">
+                            <SoloHAttack v-if="isBarrageLead(shot)" :target-el="barrageAim(shot)"
+                                :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
+                                :seed="shot.seed" :cells="barrageCells(shot.barrage)"
+                                @burst="(coord) => onShotBurst(coord ?? shot.coord)" @done="onBarrageDone(shot.barrage)"
+                                @clear="onBarrageClear(shot.barrage)" />
+                        </template>
+                        <CannonShot v-else-if="shot.attackType === 'cannon'" :target-el="shot.targetEl"
                             :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
                             :crew="crewOf(shot.attackerTeamId)" :seed="shot.seed"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
@@ -178,6 +186,7 @@ import { formatCoord, parseCoord } from '@/utils/coord'
 import { hullAt, shipImageSrc, wreckOf, type Wreck } from '@/utils/wrecks'
 import { possessive } from '@/utils/possessive'
 import { attackTypeForSeed, type AttackType } from '@/utils/attackTypes'
+import { barrageCentre, barrageKey, barrageOf, type BarrageCell } from '@/utils/barrage'
 import { teamColor } from '@/utils/teamColors'
 import { ITEM_INFO, sonarBox, type BoardAim, type SonarReading } from '@/utils/portSarim'
 import { cellTip, plainTip, type CellTip } from '@/utils/cellTip'
@@ -705,6 +714,8 @@ interface ActiveShot {
     signal: ShotFiredSignal | null
     /** The attack has left the tile (only the styles that stay on it after impact say so). */
     clear: boolean
+    /** Set on every cell of one Port Sarim barrage (see barrageKey); they play as one attack. */
+    barrage: string | null
 }
 
 let nextShotId = 0
@@ -775,7 +786,7 @@ watch(
         const key = `${evt.attackerTeamId}:${evt.coord}`
         if (seenShots.has(key)) return
         seenShots.add(key)
-        const attackType = props.forceAttackType ?? attackTypeForSeed(evt.animationSeed, evt.firedAt)
+        const attackType = evt.barrage ? 'solo-h' : (props.forceAttackType ?? attackTypeForSeed(evt.animationSeed, evt.firedAt))
         const mine = myPendingShots.delete(evt.coord)
         const targetEl = gridEl.value?.querySelector<HTMLElement>(`[data-coord="${evt.coord}"]`)
         if (targetEl) {
@@ -790,6 +801,7 @@ watch(
                 seed: evt.animationSeed,
                 signal: mine ? evt : null,
                 clear: false,
+                barrage: evt.barrage ? barrageKey(evt) : null,
             })
             // Keep the result hidden page-wide until this animation lands.
             emit('shot-claimed', key)
@@ -807,27 +819,63 @@ watch(
 watch(
     () => props.replay?.nonce,
     () => {
-        const shot = props.replay?.shot
-        if (!shot || shot.targetTeamId !== props.ownerId) return
-        const targetEl = gridEl.value?.querySelector<HTMLElement>(`[data-coord="${shot.coord}"]`)
-        if (!targetEl || activeShots.value.some((s) => s.coord === shot.coord)) return
-        pendingReveal.value.add(shot.coord)
-        activeShots.value.push({
-            id: nextShotId++,
-            coord: shot.coord,
-            attackerTeamId: shot.attackerTeamId,
-            targetEl,
-            // A decoy landed as a hit; it plays as it did then.
-            result: shot.result === 'decoy' ? 'hit' : shot.result,
-            attackType: props.forceAttackType ?? attackTypeForSeed(shot.animationSeed, shot.firedAt),
-            seed: shot.animationSeed,
-            signal: null,
-            clear: false,
-        })
+        const picked = props.replay?.shot
+        if (!picked || picked.targetTeamId !== props.ownerId) return
+        // Any cell of a barrage plays the whole barrage again.
+        const volley = barrageOf(picked, props.shots)
+        const replayed = volley.length ? volley : [picked]
+        if (activeShots.value.some((s) => replayed.some((r) => r.coord === s.coord))) return
+        for (const shot of replayed) {
+            const targetEl = gridEl.value?.querySelector<HTMLElement>(`[data-coord="${shot.coord}"]`)
+            if (!targetEl) continue
+            pendingReveal.value.add(shot.coord)
+            activeShots.value.push({
+                id: nextShotId++,
+                coord: shot.coord,
+                attackerTeamId: shot.attackerTeamId,
+                targetEl,
+                // A decoy landed as a hit; it plays as it did then.
+                result: shot.result === 'decoy' ? 'hit' : shot.result,
+                attackType: volley.length
+                    ? 'solo-h'
+                    : (props.forceAttackType ?? attackTypeForSeed(shot.animationSeed, shot.firedAt)),
+                seed: shot.animationSeed,
+                signal: null,
+                clear: false,
+                barrage: volley.length ? barrageKey(shot) : null,
+            })
+        }
     },
 )
 
 onUnmounted(() => clearTimeout(fireTimer))
+
+// ── Barrages ──
+
+const barrageShots = (key: string) => activeShots.value.filter((s) => s.barrage === key)
+
+/** The first of a barrage's cells to arrive stages the attack for all of them. */
+function isBarrageLead(shot: ActiveShot) {
+    return barrageShots(shot.barrage!)[0]?.id === shot.id
+}
+
+function barrageCells(key: string): BarrageCell[] {
+    return barrageShots(key).flatMap((s) => (s.result ? [{ coord: s.coord, el: s.targetEl, result: s.result }] : []))
+}
+
+/** The cell the barrage was aimed at, which it may have skipped; else the first it hit. */
+function barrageAim(shot: ActiveShot) {
+    const centre = barrageCentre(barrageShots(shot.barrage!).map((s) => s.coord))
+    return gridEl.value?.querySelector<HTMLElement>(`[data-coord="${centre}"]`) ?? shot.targetEl
+}
+
+function onBarrageClear(key: string) {
+    for (const shot of barrageShots(key)) onShotClear(shot.id)
+}
+
+function onBarrageDone(key: string) {
+    for (const shot of barrageShots(key)) onShotDone(shot.id)
+}
 
 // ── The board's part of a shot landing ──
 // AttackImpact plays the flash, the words and the stamp over the cell; the

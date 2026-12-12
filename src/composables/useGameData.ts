@@ -2,6 +2,7 @@ import { computed, nextTick, ref } from 'vue'
 import * as api from '@/api/client'
 import type { GameEvent, RulesResponse, ShopItemKey, ShotResult, StateResponse, StreamUpdate } from '@/api/types'
 import { useSession } from '@/composables/useSession'
+import { barrageAttackers, barrageKey } from '@/utils/barrage'
 import { fleetsOf, shotsOf, teamsOf } from '@/utils/gameModel'
 import { playSound } from '@/utils/sound'
 
@@ -36,6 +37,8 @@ export interface ShotFiredSignal {
     animationSeed: number
     /** When the server recorded it, which picks the pool of attack styles it chooses from. */
     firedAt: string
+    /** One cell of a Port Sarim barrage: its shots play together as one attack. */
+    barrage?: boolean
 }
 
 const session = useSession()
@@ -96,6 +99,8 @@ let started = false
 // Shots already announced, so a shot never opens two warning windows (a team
 // can only fire at a coord once).
 const announced = new Set<string>()
+// Barrages (and single shots) whose siren has sounded.
+const sirens = new Set<string>()
 // The newest update applied; reconnects ask the server to replay what came after.
 let lastSeq: number | null = null
 
@@ -132,7 +137,7 @@ function refreshAll() {
     refreshMe()
 }
 
-function handleEvent(evt: GameEvent, at: string) {
+function handleEvent(evt: GameEvent, at: string, barrages: Set<number>) {
     switch (evt.type) {
         case 'shot_fired':
             announceAttack(
@@ -144,6 +149,7 @@ function handleEvent(evt: GameEvent, at: string) {
                     sunkShipKey: evt.ship,
                     animationSeed: evt.seed,
                     firedAt: at,
+                    barrage: barrages.has(evt.attacker),
                 },
                 at,
             )
@@ -184,7 +190,12 @@ function announceAttack(shot: ShotFiredSignal, at: string) {
     refreshState()
 
     pendingAttacks.value.push({ attackerTeamId: shot.attackerTeamId, targetTeamId: shot.targetTeamId, coord: shot.coord })
-    playSound('/sounds/attack_incoming.mp3')
+    // A barrage's cells come in together and get one siren between them.
+    const volley = barrageKey(shot)
+    if (!sirens.has(volley)) {
+        sirens.add(volley)
+        playSound('/sounds/attack_incoming.mp3')
+    }
 
     setTimeout(() => {
         pendingAttacks.value = pendingAttacks.value.filter(
@@ -222,7 +233,8 @@ function start() {
                 const update = JSON.parse(ev.data) as StreamUpdate
                 if (lastSeq !== null && update.seq <= lastSeq) return
                 lastSeq = update.seq
-                for (const evt of update.events) handleEvent(evt, update.at)
+                const barrages = barrageAttackers(update.events)
+                for (const evt of update.events) handleEvent(evt, update.at, barrages)
             },
             // An admin rewrote history: everything may have changed.
             resync: (ev) => {

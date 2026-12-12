@@ -33,7 +33,10 @@
             <div v-for="i in 64" :key="i" :ref="(el) => setCell(i, el)" :data-coord="i" class="characters-lab-cell"
                 @click="attack(i)" />
         </div>
-        <SoloHAttack v-if="shot && attackType === 'solo-h'" :key="shot.id" :target-el="shot.el" :result="shot.result"
+        <SoloHAttack v-if="shot && attackType === 'barrage'" :key="'b' + shot.id" :target-el="shot.el"
+            :result="shot.result" attacker-color="#7fb8ff" defender-name="Blue" :seed="shot.id"
+            :cells="shot.result ? barrageCells(shot.cell, shot.result) : []" @done="shot = null" />
+        <SoloHAttack v-else-if="shot && attackType === 'solo-h'" :key="shot.id" :target-el="shot.el" :result="shot.result"
             attacker-color="#7fb8ff" defender-name="Blue" :seed="shot.id" @done="shot = null" />
         <StarCrash v-else-if="shot && attackType === 'star'" :key="'s' + shot.id" :target-el="shot.el"
             :result="shot.result" attacker-color="#7fb8ff" defender-name="Blue" :seed="shot.id" @done="shot = null" />
@@ -63,7 +66,7 @@
 <script setup lang="ts">
 // Dev-only: Solo H and the ice barrage effects from public/characters/, posed by src/characters/,
 // to check the export and the renderer before an attack animation uses them, and a stand-in
-// board to play the attacks built on them (Solo H, the cannon, the shooting star, the god wizards,
+// board to play the attacks built on them (Solo H and his Port Sarim barrage, the cannon, the shooting star, the god wizards,
 // the Kraken, Tempoross's storm, Parala's molanisks, Complex's snakes, Chrisog's eggs, the train,
 // Vyturys's trees) and the one drawn in CSS (the seamen).
 import { computed, onMounted, onUnmounted, ref } from 'vue'
@@ -91,7 +94,7 @@ import TrainAttack from '@/components/TrainAttack.vue'
 import DraynorTrees from '@/components/DraynorTrees.vue'
 import MolaniskAttack from '@/components/MolaniskAttack.vue'
 
-const attacks = ['solo-h', 'cannon', 'star', 'gods', 'kraken', 'storm', 'snake', 'seamen', 'molanisk', 'egg', 'train', 'tree'] as const
+const attacks = ['solo-h', 'barrage', 'cannon', 'star', 'gods', 'kraken', 'storm', 'snake', 'seamen', 'molanisk', 'egg', 'train', 'tree'] as const
 const asked = new URLSearchParams(window.location.search).get('attack')
 const attackType = ref<(typeof attacks)[number]>(attacks.find((a) => a === asked) ?? 'solo-h')
 const crewText = ref(new URLSearchParams(window.location.search).get('crew') ?? 'Solo H, L3sius, Vyturys, Someone New')
@@ -103,18 +106,29 @@ const cells = new Map<number, HTMLElement>()
 function setCell(i: number, el: unknown) {
     if (el instanceof HTMLElement) cells.set(i, el)
 }
-const shot = ref<{ id: number; el: HTMLElement; result: ShotResult | null } | null>(null)
+const shot = ref<{ id: number; cell: number; el: HTMLElement; result: ShotResult | null } | null>(null)
 let shotId = 0
 /** Fires at cell `i`; the result comes back a moment later, like a real shot's response. */
 function attack(i: number) {
     const el = cells.get(i)
     if (!el) return
-    const fired = { id: ++shotId, el, result: null as ShotResult | null }
+    const fired = { id: ++shotId, cell: i, el, result: null as ShotResult | null }
     shot.value = fired
     const outcome = result.value
     setTimeout(() => {
         if (shot.value?.id === fired.id) shot.value = { ...fired, result: outcome }
     }, 400)
+}
+
+/** A barrage at cell `i` of the 8x8 stand-in board: the cell with the chosen result, its arms alternating hit and miss. */
+function barrageCells(i: number, result: ShotResult) {
+    const col = (i - 1) % 8
+    const arms = [i - 8, i + 8, col > 0 ? i - 1 : 0, col < 7 ? i + 1 : 0].filter((n) => n >= 1 && n <= 64)
+    return [i, ...arms].flatMap((n, k) => {
+        const el = cells.get(n)
+        const res: ShotResult = k === 0 ? result : k % 2 ? 'hit' : 'miss'
+        return el ? [{ coord: String(n), el, result: res }] : []
+    })
 }
 
 const TILE = 128

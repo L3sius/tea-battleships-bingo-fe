@@ -4,19 +4,24 @@
         {{ speech.text }}
     </div>
 
-    <AttackImpact v-if="burst && targetPos" :x="targetPos.x" :y="targetPos.y" :result="burst"
+    <template v-if="cells">
+        <AttackImpact v-for="hit in impacts" :key="hit.coord" :x="hit.x" :y="hit.y" :result="hit.result"
+            :attacker-color="attackerColor" :defender-name="defenderName" @done="onCellImpactDone" />
+    </template>
+    <AttackImpact v-else-if="burst && targetPos" :x="targetPos.x" :y="targetPos.y" :result="burst"
         :attacker-color="attackerColor" :defender-name="defenderName" @done="onImpactDone" />
 </template>
 
 <script setup lang="ts">
 import '@/assets/attackCanvas.css'
 import '@/assets/overheadText.css'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import type { ShotResult } from '@/api/types'
 import { loadAnimationClips, loadEffect, need, pose, type Clip } from '@/characters/clips'
 import { loadIndex, loadModel } from '@/characters/files'
 import type { Figure } from '@/characters/stage'
 import { useAttackStage } from '@/composables/useAttackStage'
+import { bestResult, type BarrageCell } from '@/utils/barrage'
 import { seededRoll } from '@/utils/seeded'
 import { planSoloH, soloHLine, type SoloHPlan } from '@/utils/soloH'
 import { playFootstep, playSound } from '@/utils/sound'
@@ -31,13 +36,22 @@ const props = defineProps<{
     defenderName: string | null
     /** The shot's animation seed, so every viewer sees the same line. */
     seed: number
+    /**
+     * A Port Sarim barrage: every cell it hit, each with its own reveal. `targetEl` is then the
+     * cell it was aimed at, and `result` any one of the cells' (all are known before it starts).
+     */
+    cells?: BarrageCell[] | null
 }>()
 
-/** clear: the ice has melted off the tile, so a ship sunk there can be seen going down. */
-const emit = defineEmits<{ done: []; burst: []; clear: [] }>()
+/**
+ * clear: the ice has melted off the tile (every tile, for a barrage), so a ship sunk there can be
+ * seen going down. A barrage's burst names the cell.
+ */
+const emit = defineEmits<{ done: []; burst: [coord?: string]; clear: [] }>()
 
 // The clan leader runs on with his ancient staff, casts Ice Barrage at the cell, and while the
-// ice block holds it he has a sip of tea and passes comment, then wanders off. He and the ice
+// ice block holds it he has a sip of tea and passes comment, then wanders off. A Port Sarim
+// barrage is the same cast, its ice landing on every cell it hit. He and the ice
 // are the game's own models and animations (src/characters/, exported by
 // scripts/export-characters.mjs), drawn into one full-viewport canvas.
 
@@ -70,6 +84,8 @@ const ICE_HEIGHT = 0.45
 /** Turned a little towards the viewer from side-on, more so while he drinks and talks. */
 const SIDE_ON = Math.PI / 2 - 0.35
 const FACING_VIEWER = 0.6
+/** A barrage's ice lands on the aimed-at cell first, then spreads a cell this often. */
+const SPREAD = 4
 
 const speech = ref<{ x: number; y: number; text: string } | null>(null)
 
@@ -83,9 +99,39 @@ const { canvasEl, staged, targetPos, burst, once, track, alive, openCanvases, an
             speech.value = null
             once('clear', () => emit('clear'))
         },
-        onBurst: () => emit('burst'),
+        onBurst: () => (props.cells ? burstCells() : emit('burst')),
         onDone: () => emit('done'),
     })
+
+// A barrage reveals every cell at once. Its cells come in a moment apart, so one that arrives
+// after the moment of impact shows straight away.
+const impacts = ref<{ coord: string; x: number; y: number; result: ShotResult }[]>([])
+let impactsDone = 0
+
+function burstCells() {
+    for (const cell of props.cells ?? []) {
+        if (impacts.value.some((i) => i.coord === cell.coord)) continue
+        const { x, y } = centreOf(cell.el)
+        impacts.value.push({ coord: cell.coord, x, y, result: cell.result })
+        emit('burst', cell.coord)
+    }
+}
+
+watch(
+    () => props.cells?.length,
+    () => {
+        if (burst.value) burstCells()
+    },
+)
+
+function onCellImpactDone() {
+    if (++impactsDone === impacts.value.length) onImpactDone()
+}
+
+function centreOf(el: HTMLElement) {
+    const r = el.getBoundingClientRect()
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+}
 
 async function stage(rect: DOMRect) {
     const [{ Figure, ScreenGround, render }, index] = await Promise.all([
@@ -111,7 +157,6 @@ async function stage(rect: DOMRect) {
     const caster = track(new Figure(soloModel))
     const drinker = track(new Figure(sipping))
     const shards = track(new Figure(travel.model, { scale: travel.scale, effect: true }))
-    const ice = track(new Figure(impact.model, { scale: impact.scale, effect: true }))
 
     const width = window.innerWidth
     const height = window.innerHeight
@@ -123,7 +168,25 @@ async function stage(rect: DOMRect) {
         iceWidth,
     )
     const ground = new ScreenGround(width, height, plan.scale)
-    for (const effect of [shards, ice]) effect.root.scale.setScalar(plan.iceScale)
+    shards.root.scale.setScalar(plan.iceScale)
+
+    // An ice block on every cell: the one shot, or each cell of a barrage, its ice landing later
+    // the further the cell is from the one aimed at.
+    const aim = targetPos.value!
+    const blockByCell = new Map<string, { figure: Figure; x: number; y: number; delay: number }>()
+    const blockFor = (key: string, el: HTMLElement) => {
+        let block = blockByCell.get(key)
+        if (!block) {
+            const figure = track(new Figure(impact.model, { scale: impact.scale, effect: true }))
+            figure.root.scale.setScalar(plan.iceScale)
+            const { x, y } = centreOf(el)
+            const cells = Math.round(Math.hypot(x - aim.x, y - aim.y) / Math.max(1, rect.width))
+            block = { figure, x, y, delay: cells * SPREAD }
+            blockByCell.set(key, block)
+        }
+        return block
+    }
+    const targets = () => props.cells?.map((c) => blockFor(c.coord, c.el)) ?? [blockFor('', props.targetEl)]
 
     const [canvas] = (await openCanvases(width, height)) ?? []
     if (!canvas) return
@@ -143,7 +206,10 @@ async function stage(rect: DOMRect) {
             if (t >= timeline.speechAt && t < timeline.speechAt + SPEECH) {
                 // Picked when he speaks, so it fits the result if that's known by then, and from
                 // the shot's seed, so every viewer sees the same line.
-                line ??= soloHLine(props.result, seededRoll(props.seed, 'solo-h-line'))
+                line ??= soloHLine(
+                    props.cells ? bestResult(props.cells.map((c) => c.result)) : props.result,
+                    seededRoll(props.seed, 'solo-h-line'),
+                )
                 speech.value = { x: solo.x, y: plan.feetY - ground.rise(caster.height) - 6, text: line }
             } else {
                 speech.value = null
@@ -165,15 +231,19 @@ async function stage(rect: DOMRect) {
             shown.push(shards)
         }
 
-        // The ice block on the cell.
-        const iced = t - timeline.landAt
+        // The ice blocks on the cells.
         const iceGone = Math.min(impact.animation.ticks, ICE_HOLD + ICE_FADE)
-        if (iced >= 0 && iced < iceGone) {
+        const blocks = targets()
+        // The last block to land, which the reveal and the clearing wait for.
+        const iced = t - timeline.landAt - Math.max(0, ...blocks.map((b) => b.delay))
+        for (const block of blocks) {
+            const into = t - timeline.landAt - block.delay
+            if (into < 0 || into >= iceGone) continue
             once('impact', () => playSound('/sounds/ice-barrage-impact.m4a'))
-            pose(ice, impact, iced, false)
-            ice.setOpacity(iced < ICE_HOLD ? 1 : 1 - (iced - ICE_HOLD) / ICE_FADE)
-            ground.place(ice, targetPos.value!.x, targetPos.value!.y + rect.height * 0.3)
-            shown.push(ice)
+            pose(block.figure, impact, into, false)
+            block.figure.setOpacity(into < ICE_HOLD ? 1 : 1 - (into - ICE_HOLD) / ICE_FADE)
+            ground.place(block.figure, block.x, block.y + rect.height * 0.3)
+            shown.push(block.figure)
         }
         // The hit or miss shows once the ice has held the cell a moment.
         if (iced >= ICE_HOLD) once('strike', strike)
