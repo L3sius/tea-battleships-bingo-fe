@@ -170,6 +170,10 @@
         "egg-throw-guthix",
         "egg-throw-zamorak"
       ]
+    },
+    "ram-effect": {
+      "member": "Ram Effect",
+      "variants": []
     }
   },
   "members": true,
@@ -234,7 +238,11 @@
     "water-wave-impact": 163,
     "egg-saradomin": 1526,
     "egg-guthix": 1527,
-    "egg-zamorak": 1528
+    "egg-zamorak": 1528,
+    "nex-summon": 2017,
+    "nex-smoke-travel": 1997,
+    "nex-smoke-impact": 1998,
+    "smokepuff-large": 188
   },
   "props": {
     "cannon-base": 7,
@@ -293,7 +301,12 @@
     "molanisk-walk": 6011,
     "molanisk-attack": 6012,
     "molanisk-death": 6014,
-    "draynor-tree-attack": 73
+    "draynor-tree-attack": 73,
+    "nex-ready": 9177,
+    "nex-cast": 9189,
+    "nex-turmoil": 9179,
+    "ram-walk": 5334,
+    "ram-ready": 5335
   },
   "npcs": {
     "kraken": 494,
@@ -302,6 +315,8 @@
     "lightning-cloud": 10580,
     "lightning-strike": 10581,
     "molanisk": 1,
-    "draynor-tree": 4416
+    "draynor-tree": 4416,
+    "nex": 11278,
+    "ram": 1262
   }
 }

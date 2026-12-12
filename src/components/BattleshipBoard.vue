@@ -118,6 +118,11 @@
                             :seed="shot.seed"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)"
                             @clear="onShotClear(shot.id)" />
+                        <NexRam v-else-if="shot.attackType === 'ram'" :target-el="shot.targetEl"
+                            :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
+                            :seed="shot.seed"
+                            @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)"
+                            @clear="onShotClear(shot.id)" />
                         <TemporossStorm v-else :target-el="shot.targetEl" :result="shot.result"
                             :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
                             :seed="shot.seed"
@@ -200,6 +205,7 @@ import TrainAttack from './TrainAttack.vue'
 import DraynorTrees from './DraynorTrees.vue'
 import MolaniskAttack from './MolaniskAttack.vue'
 import SoloHAttack from './SoloHAttack.vue'
+import NexRam from './NexRam.vue'
 import StarCrash from './StarCrash.vue'
 import GodSpells from './GodSpells.vue'
 import KrakenAttack from './KrakenAttack.vue'
@@ -882,11 +888,11 @@ function onBarrageDone(key: string) {
 // board moves its own pieces at the same burst: a miss sinks the floe and
 // rocks the four round it, a hit jolts the board and flares the broken ice,
 // and a ship that's sunk goes down where it lay before its wreck settles and
-// its name is stamped on it. Some styles (molanisks, seamen, snakes, Solo H's ice, the shooting star, the train, the Draynor trees) stay on
+// its name is stamped on it. Some styles (molanisks, seamen, snakes, Solo H's ice, the shooting star, the train, the Draynor trees, Nex and the ram) stay on
 // the tile a while after impact; a ship they sank waits for them to leave
 // before it goes down, so the sinking is never hidden under them.
 
-const LINGERING = new Set<AttackType>(['molanisk', 'seamen', 'snake', 'solo-h', 'nuke', 'train', 'tree'])
+const LINGERING = new Set<AttackType>(['molanisk', 'seamen', 'snake', 'solo-h', 'nuke', 'train', 'tree', 'ram'])
 
 const LAND_MS = 1000
 const JOLT_MS = 420

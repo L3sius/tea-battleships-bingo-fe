@@ -21,3 +21,11 @@
     -webkit-font-smoothing: none;
     font-smooth: never;
 }
+
+/* A player's name over their head, in white, as names are drawn in game; anything they say goes
+   above it. */
+.overhead-text.overhead-name {
+    z-index: 245;
+    font-size: 13px;
+    color: #ffffff;
+}

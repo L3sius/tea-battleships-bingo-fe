@@ -73,6 +73,10 @@
         "egg-throw-guthix": "chrisog.egg-throw-guthix",
         "egg-throw-zamorak": "chrisog.egg-throw-zamorak"
       }
+    },
+    "ram-effect": {
+      "name": "Ram Effect",
+      "model": "ram-effect"
     }
   },
   "animations": {
@@ -440,6 +444,31 @@
       "id": 73,
       "framemap": 285,
       "ticks": 70
+    },
+    "nex-ready": {
+      "id": 9177,
+      "framemap": 1980,
+      "ticks": 90
+    },
+    "nex-cast": {
+      "id": 9189,
+      "framemap": 1980,
+      "ticks": 90
+    },
+    "nex-turmoil": {
+      "id": 9179,
+      "framemap": 1980,
+      "ticks": 120
+    },
+    "ram-walk": {
+      "id": 5334,
+      "framemap": 1247,
+      "ticks": 32
+    },
+    "ram-ready": {
+      "id": 5335,
+      "framemap": 1247,
+      "ticks": 200
     }
   },
   "effects": {
@@ -654,6 +683,54 @@
         128,
         128
       ]
+    },
+    "nex-summon": {
+      "model": "spot-2017",
+      "animation": {
+        "id": 9202,
+        "framemap": 1981,
+        "ticks": 126
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "nex-smoke-travel": {
+      "model": "spot-1997",
+      "animation": {
+        "id": 1981,
+        "framemap": 890,
+        "ticks": 32
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "nex-smoke-impact": {
+      "model": "spot-1998",
+      "animation": {
+        "id": 1987,
+        "framemap": 887,
+        "ticks": 56
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "smokepuff-large": {
+      "model": "spot-188",
+      "animation": {
+        "id": 654,
+        "framemap": 892,
+        "ticks": 47
+      },
+      "scale": [
+        256,
+        128
+      ]
     }
   },
   "members": {
@@ -662,6 +739,7 @@
     "L3sius": "members/l3sius",
     "ReaperS0raka": "members/reapers0raka",
     "Chrisog": "members/chrisog",
+    "Chrogbottom": "members/chrogbottom",
     "Vyturys": "members/vyturys",
     "Tidusbaby": "members/tidusbaby",
     "LuckyImp": "members/luckyimp",
@@ -674,7 +752,8 @@
     "Hollar": "members/hollar",
     "Parala": "members/parala",
     "Sensei": "members/sensei",
-    "Terror": "members/terror",
+    "Ram Effect": "members/ram-effect",
+    "Tiger Gutt": "members/tiger-gutt",
     "Kerekewere": "members/kerekewere",
     "Lunizzzz": "members/lunizzzz",
     "Housework": "members/housework",
@@ -691,7 +770,10 @@
     "Heart-Cho": "members/heart-cho",
     "Void-Cho": "members/void-cho",
     "PEPS1": "members/peps1",
-    "TheMada": "members/themada"
+    "TheMada": "members/themada",
+    "Kim Jong Hun": "members/kim-jong-hun",
+    "Fi end": "members/fi-end",
+    "OG Kala": "members/og-kala"
   },
   "props": {
     "cannon-base": {
@@ -785,6 +867,20 @@
     },
     "draynor-tree": {
       "model": "npc-4416",
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "nex": {
+      "model": "npc-11278",
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "ram": {
+      "model": "npc-1262",
       "scale": [
         128,
         128

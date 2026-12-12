@@ -53,6 +53,12 @@
     "train-pass": { "id": 3583, "name": "slice_train", "gain": -13.3 },
     "train-whistle": { "id": 1569, "name": "whistle", "gain": -11 },
     "train-hit": { "id": 1603, "name": "cart_hit", "gain": -1.4 },
-    "tree-attack": { "id": 651, "name": "nasty_tree_attack", "gain": -2.6 }
+    "tree-attack": { "id": 651, "name": "nasty_tree_attack", "gain": -2.6 },
+    "nex-arrive": { "id": 5205, "name": "nex2021_turmoil_intro_scream", "gain": -11.6 },
+    "nex-laugh": { "id": 1192, "name": "vanstrom_laughs", "gain": -0.2 },
+    "nex-cast": { "id": 5256, "name": "nex2021_smoke_magic_attack", "gain": -6.2 },
+    "ram-smoked": { "id": 5213, "name": "nex2021_player_smoked", "gain": -5.4 },
+    "ram-baa": { "id": 2053, "name": "sheep_atmospheric1", "gain": 5.9 },
+    "nex-leave": { "id": 5290, "name": "nex2021_turmoil_whoosh", "gain": -5 }
   }
 }
