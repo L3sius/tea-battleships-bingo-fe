@@ -701,6 +701,33 @@
     },
     "star": {
       "model": "loc-41020"
+    },
+    "train-boiler": {
+      "model": "loc-23490"
+    },
+    "train-boiler-bands": {
+      "model": "loc-23491"
+    },
+    "train-cab-left": {
+      "model": "loc-23493"
+    },
+    "train-cab-middle": {
+      "model": "loc-23492"
+    },
+    "train-cab-right": {
+      "model": "loc-23494"
+    },
+    "train-cab-roof": {
+      "model": "loc-23495"
+    },
+    "mine-cart": {
+      "model": "loc-637"
+    },
+    "track-middle": {
+      "model": "loc-23407"
+    },
+    "track-edge": {
+      "model": "loc-23412"
     }
   },
   "npcs": {

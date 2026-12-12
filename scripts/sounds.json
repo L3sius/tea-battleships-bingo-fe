@@ -3,7 +3,8 @@
     "OSRS sound effects rendered from the cache by scripts/export-sounds.mjs (IDs and names from the OSRS Wiki's List of sound IDs), then levelled into public/sounds/<file>.m4a like the Solo H sounds: mono AAC at 22050 Hz, the loudest moment at -16 LUFS momentary with true peaks under -1 dBFS.",
     "gain is what that took, in dB: ffmpeg -i <id>.wav -ac 1 -ar 22050 -af volume=<gain>dB -c:a aac -b:a 96k public/sounds/<file>.m4a",
     "Measure a new one first: ffmpeg -v verbose -i <id>.wav -ac 1 -af \"apad=pad_dur=0.5,ebur128=peak=true:framelog=verbose\" -f null - (the largest M: and the Peak:); the gain is the smaller of -16 - M and -1 - Peak, less a little if AAC lifts the peak past -1.",
-    "tunes are the game's own notes (each a sound, rendered like the rest) laid one after another: each [sound id, beats] starts beatMs times the last one's beats after it. They're levelled the same way, from <out dir>/<name>.wav."
+    "tunes are the game's own notes (each a sound, rendered like the rest) laid one after another: each [sound id, beats] starts beatMs times the last one's beats after it. They're levelled the same way, from <out dir>/<name>.wav.",
+    "from, when given, is where the clip starts in the rendered sound, in seconds (ffmpeg -ss <from> before -i), to cut a silent lead-in."
   ],
   "tunes": {
     "snake-flute": {
@@ -47,6 +48,10 @@
     "player-hit": { "id": 513, "name": "human_hit", "gain": -0.3 },
     "player-death": { "id": 512, "name": "human_death", "gain": -4.4 },
     "rabbit-jump": { "id": 4968, "name": "easter_rabbit_jump", "gain": 0.2 },
-    "egg-splat": { "id": 10520, "name": "egg_splat_01", "gain": 3.4 }
+    "egg-splat": { "id": 10520, "name": "egg_splat_01", "gain": 3.4 },
+    "train-approach": { "id": 3582, "name": "slice_train_approach", "gain": -10.9, "from": 4.2 },
+    "train-pass": { "id": 3583, "name": "slice_train", "gain": -13.3 },
+    "train-whistle": { "id": 1569, "name": "whistle", "gain": -11 },
+    "train-hit": { "id": 1603, "name": "cart_hit", "gain": -1.4 }
   }
 }

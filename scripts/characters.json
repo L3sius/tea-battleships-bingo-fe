@@ -238,7 +238,16 @@
     "cannon-barrels": 9,
     "cannon": 6,
     "star-landing": 41019,
-    "star": 41020
+    "star": 41020,
+    "train-boiler": 23490,
+    "train-boiler-bands": 23491,
+    "train-cab-left": 23493,
+    "train-cab-middle": 23492,
+    "train-cab-right": 23494,
+    "train-cab-roof": 23495,
+    "mine-cart": 637,
+    "track-middle": 23407,
+    "track-edge": 23412
   },
   "propAnimations": {
     "cannon-turn-n": 514,
