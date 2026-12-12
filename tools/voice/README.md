@@ -52,3 +52,24 @@ lines, with the tour's settings: the take's loudest moment (-15.1 LUFS) brought 
 | `steer`    | 9.280    | 11.970 | I really must learn to steer this thing.  |
 
 A recut line needs its new length in `SLED_LINES` too: the attack times what follows by it.
+
+## The shot calls
+
+Every shot is called by a voice instead of the old siren: one of the clips in
+`public/voice/fire/<id>.ogg`, listed in `src/utils/fireVoice.ts` (`FIRE_LINES`) and picked from the
+shot's seed, so every viewer hears the same one. It plays as the shot is announced, and the shot's
+warning window is the clip's length (plus 250 ms), so the attack starts as he finishes. They were cut by hand from one ElevenLabs take
+in the Solo H voice, `fire-raw.mp3`, in the pauses between lines (word times from `transcribe.py`),
+with the tour's settings: the take's loudest moment (-13.5 LUFS) brought to -16 (-2.5 dB), 10 ms fade
+in, 40 ms fade out, mono Ogg Vorbis at `-q:a 3`.
+
+| clip          | from (s) | to (s) | FIRE! at (s) | line                                                        |
+|---------------|----------|--------|--------------|-------------------------------------------------------------|
+| `after-three` | 0.000    | 6.450  | 5.66         | Five… four… three… er… what comes after three? Oh, FIRE!    |
+| `teacups`     | 6.650    | 8.500  | none         | Hold on to your teacups!                                    |
+| `looking`     | 8.650    | 15.850 | 5.98         | Five… four… is everyone looking? Good. Three… two… one… FIRE! |
+| `too-long`    | 15.950   | 20.450 | 3.66         | Ten, nine, eight… too long… FIRE!                           |
+| `lads`        | 20.550   | 26.592 | 5.24         | Count with me, lads! Five… four… three… two… one… FIRE!     |
+
+A recut or new clip needs its length (it sets the shot's window) and its "FIRE!" time in
+`FIRE_LINES`.

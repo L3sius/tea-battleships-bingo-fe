@@ -890,7 +890,8 @@ body:has(.tour) .mobile-nav {
     color: #ffffff;
 }
 
-/* A first visit's offer of the tour (TourInvite.vue): the click on Start is what lets his voice play. */
+/* A first visit's offer of the tour (TourInvite.vue): the click on Start is what lets his voice play.
+   A night sky across the top, where Earl Grey sledges back and forth (InviteSled.vue). */
 .tour-invite {
     position: fixed;
     inset: 0;
@@ -903,16 +904,82 @@ body:has(.tour) .mobile-nav {
 }
 
 .tour-invite-card {
-    width: min(440px, 100%);
+    width: min(420px, 100%);
     box-sizing: border-box;
+    border: 1px solid rgba(205, 238, 255, 0.3);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: linear-gradient(180deg, #0e2133 0%, #081421 100%);
+    box-shadow: 0 14px 44px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.tour-invite-sky {
+    position: relative;
+    height: 140px;
+    background: linear-gradient(180deg, #050d18 0%, #0d2540 70%, #17385a 100%);
+    border-bottom: 1px solid rgba(205, 238, 255, 0.18);
+}
+
+/* Rolling snowy hills along the bottom of the sky. */
+.tour-invite-sky::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 26px;
+    background:
+        radial-gradient(60% 120% at 20% 100%, #dceefa 0 60%, transparent 61%),
+        radial-gradient(55% 140% at 75% 100%, #c9e2f3 0 60%, transparent 61%);
+    opacity: 0.9;
+}
+
+.tour-invite-moon {
+    position: absolute;
+    top: 16px;
+    right: 26px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #f6edc8;
+    box-shadow: 0 0 22px rgba(246, 237, 200, 0.55), inset -8px -4px 0 rgba(0, 0, 0, 0.12);
+}
+
+.tour-invite-star {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: #fff;
+    animation: tour-invite-twinkle 2.6s ease-in-out infinite;
+}
+
+@keyframes tour-invite-twinkle {
+    50% {
+        opacity: 0.25;
+    }
+}
+
+/* Earl Grey's canvas: the whole sky, above the hills. */
+.tour-invite-sled {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+}
+
+.tour-invite-body {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 24px 26px 20px;
-    border: 1px solid rgba(205, 238, 255, 0.35);
-    border-radius: var(--radius-lg);
-    background: linear-gradient(180deg, rgba(14, 33, 51, 0.97) 0%, rgba(8, 20, 33, 0.98) 100%);
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    padding: 18px 24px 22px;
+}
+
+.tour-invite-name {
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-gold);
 }
 
 .tour-invite-title {
@@ -920,7 +987,7 @@ body:has(.tour) .mobile-nav {
     font-family: var(--font-display);
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    font-size: 22px;
+    font-size: 24px;
 }
 
 .tour-invite-text {
@@ -929,27 +996,88 @@ body:has(.tour) .mobile-nav {
     color: var(--color-fg-dim);
 }
 
+.tour-invite-steps {
+    display: flex;
+    gap: 8px;
+    margin: 2px 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tour-invite-steps li {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 4px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: rgba(5, 15, 27, 0.5);
+    font-size: 13px;
+    text-align: center;
+    color: var(--color-fg);
+}
+
+.tour-invite-steps b {
+    font-family: var(--font-mono);
+    color: var(--color-gold);
+}
+
+.tour-invite-sound {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 14px;
+    color: var(--color-ice);
+}
+
+.tour-invite-sound svg {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+}
+
 .tour-invite-actions {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-top: 8px;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 6px;
 }
 
-.tour-invite-start {
-    height: 38px;
-    padding: 0 20px;
-    border: 1px solid rgba(var(--color-primary-rgb), 0.7);
-    border-radius: var(--radius);
-    background: rgba(var(--color-primary-rgb), 0.18);
-    color: var(--color-fg);
+/* Not now: a plain text button, no outline, so Start is the one thing to press. */
+.tour-invite-later {
+    padding: 6px 2px;
+    border: none;
+    background: none;
     font-family: var(--font-menu);
     font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
+    color: var(--color-fg-dim);
     cursor: pointer;
+    transition: color 0.15s;
 }
 
-.tour-invite-start:hover {
-    background: rgba(var(--color-primary-rgb), 0.3);
+.tour-invite-later:hover {
+    color: var(--color-fg);
+}
+
+.tour-invite-later:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tour-invite-star {
+        animation: none;
+    }
 }

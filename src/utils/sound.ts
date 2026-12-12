@@ -29,7 +29,7 @@ const volume = ref(readStoredVolume())
 
 // Sounds still playing right now. An <audio> element's volume is a snapshot
 // taken when it starts, so without tracking them a change to the master volume
-// would only affect the *next* sound — leaving a 9s siren blaring after a mute.
+// would only affect the *next* sound — leaving a shot's call blaring after a mute.
 const playing = new Set<HTMLAudioElement>()
 
 watch(volume, (v) => {

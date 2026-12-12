@@ -72,14 +72,14 @@
         </div>
 
         <!-- How Port Sarim's power-ups play together: important enough to show in full. -->
-        <section v-if="powerUpRules.length" id="power-ups" class="rules-card rules-powerups">
+        <section v-if="powerUpRuleList.length" id="power-ups" class="rules-card rules-powerups">
             <div class="rules-card-head">
                 <span class="rules-card-icon" aria-hidden="true"><img :src="goldImage" alt="" /></span>
                 <h2 class="rules-card-title">Power-up rules</h2>
             </div>
             <p class="rules-card-lead">How Port Sarim’s items play together.</p>
             <ul class="rules-powerup-list">
-                <li v-for="r in powerUpRules" :key="r.text" class="rules-powerup">
+                <li v-for="r in powerUpRuleList" :key="r.text" class="rules-powerup">
                     <span class="rules-powerup-icon"><ItemIcon :src="r.icon" alt="" /></span>
                     <span><RichText :text="r.text" /></span>
                 </li>
@@ -99,21 +99,16 @@
 
 <script setup lang="ts">
 import '@/assets/rulesView.css'
-import { computed, defineComponent, h } from 'vue'
-import { ATTACK_WARNING_MS, useGameData } from '@/composables/useGameData'
-import type { ShopItemKey } from '@/api/types'
+import { computed } from 'vue'
+import { useGameData } from '@/composables/useGameData'
 import ItemIcon from '@/components/ItemIcon.vue'
+import RichText from '@/components/RichText'
+import { powerUpRules } from '@/utils/powerUpRules'
 import { playableCells } from '@/utils/board'
-import { GOLD_ICON, ITEM_INFO } from '@/utils/portSarim'
+import { GOLD_ICON } from '@/utils/portSarim'
 import { localItemImagePath } from '@/utils/itemImage'
 
 const { rules, state } = useGameData()
-
-/** Text with **bold** runs, rendered as <strong> without any HTML from the string. */
-const RichText = defineComponent({
-    props: { text: { type: String, required: true } },
-    setup: (props) => () => props.text.split('**').map((part, i) => (i % 2 ? h('strong', part) : part)),
-})
 
 // Line icons (24×24, stroked) for the section cards.
 const ICONS = {
@@ -195,58 +190,14 @@ const facts = computed(() => {
     return out
 })
 
-// How Port Sarim's items combine, for items this event actually sells. Each line
-// leads with the item it's mostly about, shown as its icon.
-const powerUpRules = computed(() => {
-    const sold = new Set(rules.value?.shop?.items.map((i) => i.key) ?? [])
-    const has = (...keys: ShopItemKey[]) => keys.every((k) => sold.has(k))
-    const name = (k: ShopItemKey) => `**${ITEM_INFO[k].name}**`
-    const out: { icon: string; text: string }[] = []
-    const add = (k: ShopItemKey, text: string) => out.push({ icon: ITEM_INFO[k].icon, text })
-    if (has('frozen_powder', 'snow_blind'))
-        add(
-            'frozen_powder',
-            `${name('frozen_powder')} and ${name('snow_blind')} can both be on a team at once. The powder is checked first: a misfire **wastes the bullet**, and ${name('snow_blind')} waits for the next shot that goes off.`,
-        )
-    if (has('snow_blind'))
-        add('snow_blind', `A ${name('snow_blind')} shot can land on **any cell not yet fired at or shielded**, including the one that was picked, or a decoy.`)
-    if (has('barrage')) {
-        const ignored = (['frozen_powder', 'snow_blind'] as const).filter((k) => sold.has(k)).map(name)
-        add(
-            'barrage',
-            `A ${name('barrage')} skips cells already fired at or shielded` +
-                (ignored.length ? `, and **always goes off where it’s aimed**: ${ignored.join(' and ')} don’t touch it.` : '.'),
-        )
-    }
-    if (has('shield')) add('shield', `**Nobody can fire** at a cell under an ${name('shield')} until it melts.`)
-    if (has('sonar', 'decoy')) add('sonar', `${name('sonar')} **counts a decoy as a ship** until the decoy is revealed.`)
-    if (has('whiteout'))
-        add('whiteout', `During a ${name('whiteout')}, a drop that fits a buried task goes to **the best task outside that category**, if any. Progress made before it stays.`)
-    if (has('sabotage'))
-        add(
-            'sabotage',
-            `${name('sabotage')} picks from the enemy’s open tasks, rare ones included, and **doubles them for the rest of the game**. Progress made before it counts towards the doubled target.`,
-        )
-    if (has('lifeboat'))
-        add(
-            'lifeboat',
-            `A ${name('lifeboat')} launches on the next ship you lose and **has to be sunk before the enemy wins**. It doesn’t count in the ships-sunk tiebreak and pays no gold when it sinks.`,
-        )
-    if (has('plunder'))
-        add(
-            'plunder',
-            `${name('plunder')} only takes a bullet **earned after it was bought**.` +
-                (has('double_down') ? ` On a ${name('double_down')} task it takes one of the two bullets.` : ''),
-        )
-    return out
-})
+// How Port Sarim's items combine, for items this event actually sells (shared with the shop's info buttons).
+const powerUpRuleList = computed(() => powerUpRules(rules.value?.shop?.items.map((i) => i.key) ?? []))
 
 const sections = computed<Section[]>(() => {
     const b = board.value
     const f = fleet.value
     const tasks = rules.value?.tasks ?? 0
     const shop = rules.value?.shop
-    const warnSeconds = Math.round(ATTACK_WARNING_MS / 1000)
 
     const list: Section[] = [
         {
@@ -308,7 +259,7 @@ const sections = computed<Section[]>(() => {
             icon: 'target',
             lead: 'Pick the enemy in the Fleets panel and click a cell you haven’t fired at. A card opens beside it: hit **Fire** to spend a bullet.',
             points: [
-                `Every shot plays a **${warnSeconds}-second “Attack incoming”** countdown for everyone, with a siren, and the target’s tab blinks.`,
+                'Every shot is **called out loud for everyone**, and the target’s tab blinks. **The attack starts when the call ends.**',
                 'The board **switches to the target’s waters** to show the shot land, then goes back to what you were watching.',
                 'A hit doesn’t say which ship it struck. **Sink the whole ship and its shape is revealed.**',
             ],
