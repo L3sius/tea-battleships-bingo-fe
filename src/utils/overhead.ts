@@ -1,5 +1,8 @@
 // Overhead text (src/assets/overheadText.css) is centred over whoever says it.
 
+/** How far above a player's name (`.overhead-name`) their lines sit. */
+export const NAME_GAP = 16
+
 /** About how wide a letter of overhead text is, and the room kept either side of a line. */
 const LETTER = 8
 const MARGIN = 6

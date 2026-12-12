@@ -13,6 +13,10 @@
             <image :href="s.variant.head" :width="s.headW" :height="s.headH" :transform="s.headTransform" />
         </g>
     </svg>
+    <div v-if="nameTag" class="overhead-text overhead-name"
+        :style="{ left: `${nameTag.x}px`, top: `${nameTag.y}px`, opacity: nameTag.opacity }">
+        {{ nameTag.text }}
+    </div>
     <div v-if="speech" class="overhead-text" :style="{ left: `${speech.x}px`, top: `${speech.y}px` }">
         {{ speech.text }}
     </div>
@@ -32,7 +36,7 @@ import { loadIndex, loadModel } from '@/characters/files'
 import { TICK_MS } from '@/characters/pose'
 import type { Figure } from '@/characters/stage'
 import { useAttackStage } from '@/composables/useAttackStage'
-import { overheadX } from '@/utils/overhead'
+import { NAME_GAP, overheadX } from '@/utils/overhead'
 import { seededRoll } from '@/utils/seeded'
 import { charmLine, planCharm, RUN_PACE, type CharmPlan } from '@/utils/snakeCharm'
 import { playFootstep, playSound } from '@/utils/sound'
@@ -149,6 +153,10 @@ const vh = ref(0)
 const snakes = ref<SnakeView[]>([])
 const leaving = ref(false)
 const speech = ref<{ x: number; y: number; text: string } | null>(null)
+/** Who this is, as their name reads in game. */
+const NAME = 'Complex'
+/** The name over their head, as the game draws a player's; what they say goes above it. */
+const nameTag = ref<{ x: number; y: number; text: string; opacity: number } | null>(null)
 let runs: SnakeRun[] = []
 
 const { canvasEl, staged, targetPos, burst, once, track, alive, openCanvases, animate, strike, finish, isFinished, onImpactDone } =
@@ -159,6 +167,7 @@ const { canvasEl, staged, targetPos, burst, once, track, alive, openCanvases, an
         stage,
         onSkip: () => {
             speech.value = null
+            nameTag.value = null
             snakes.value = []
             once('clear', () => emit('clear'))
         },
@@ -221,9 +230,11 @@ async function stage(rect: DOMRect) {
             shown.push(man.figure)
             const top = man.y - ground.rise(him.height) - 6
             const talking = t >= tl.arriveAt && t < tl.arriveAt + SPEECH
-            speech.value = talking ? { x: overheadX(man.x, line, width), y: top, text: line } : null
+            nameTag.value = { x: overheadX(man.x, NAME, width), y: top, text: NAME, opacity: man.opacity }
+            speech.value = talking ? { x: overheadX(man.x, line, width), y: top - NAME_GAP, text: line } : null
         } else {
             speech.value = null
+            nameTag.value = null
             finish('complex')
         }
 

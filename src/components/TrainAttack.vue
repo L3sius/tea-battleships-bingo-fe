@@ -4,6 +4,10 @@
         {{ message.text }}
     </div>
     <canvas v-if="staged" ref="canvasEl" class="attack-canvas" aria-hidden="true" />
+    <div v-if="nameTag" class="overhead-text overhead-name"
+        :style="{ left: `${nameTag.x}px`, top: `${nameTag.y}px`, opacity: nameTag.opacity }">
+        {{ nameTag.text }}
+    </div>
     <div v-if="speech" class="overhead-text" :style="{ left: `${speech.x}px`, top: `${speech.y}px` }">
         {{ speech.text }}
     </div>
@@ -23,7 +27,7 @@ import { loadIndex, loadModel } from '@/characters/files'
 import type { Figure } from '@/characters/stage'
 import { useAttackStage } from '@/composables/useAttackStage'
 import { boardBounds } from '@/utils/boardBounds'
-import { overheadX } from '@/utils/overhead'
+import { NAME_GAP, overheadX } from '@/utils/overhead'
 import { playSound } from '@/utils/sound'
 import { planTrain, tiedLine, TRAIN_SIZE } from '@/utils/train'
 import AttackImpact from './AttackImpact.vue'
@@ -93,6 +97,10 @@ const TRAIN_LENGTH = FRONT + 850 + (CARTS - 1) * 330 + 61 * CART_SCALE
 const TILE = 128
 
 const speech = ref<{ x: number; y: number; text: string } | null>(null)
+/** Who this is, as their name reads in game. */
+const NAME = 'Complex'
+/** The name over their head, as the game draws a player's; what they say goes above it. */
+const nameTag = ref<{ x: number; y: number; text: string; opacity: number } | null>(null)
 const message = ref<{ x: number; y: number; text: string } | null>(null)
 const messageLeaving = ref(false)
 
@@ -104,6 +112,7 @@ const { canvasEl, staged, targetPos, burst, once, track, alive, openCanvases, an
         stage,
         onSkip: () => {
             speech.value = null
+            nameTag.value = null
             message.value = null
             once('clear', () => emit('clear'))
         },
@@ -192,14 +201,18 @@ async function stage(rect: DOMRect) {
             // Lying along the rails: on his back, turned over sideways, his middle on the cell.
             const roll = -plan.dir * (Math.PI / 2) + (flung > 0 ? plan.dir * FLING_SPIN * (t - strikeAt) : 0)
             him.root.rotation.set(0, 0, roll)
-            him.setOpacity(Math.min(1, t / TRACK_IN, flung > 0.5 ? 2 * (1 - flung) : 1))
+            const opacity = Math.min(1, t / TRACK_IN, flung > 0.5 ? 2 * (1 - flung) : 1)
+            him.setOpacity(opacity)
             ground.place(him, x - him.height * 0.5 * plan.scale * plan.dir, target.y, lift)
             shown.push(him)
             const talking = t >= SPEECH_AT && t < SPEECH_AT + SPEECH && flung < 0
             const top = target.y - ground.rise(LYING_LIFT + 50) - 6
-            speech.value = talking ? { x: overheadX(target.x, line, width), y: top, text: line } : null
+            // His name rides with him when the train flings him.
+            nameTag.value = { x: overheadX(x, NAME, width), y: top - ground.rise(lift - LYING_LIFT), text: NAME, opacity }
+            speech.value = talking ? { x: overheadX(target.x, line, width), y: top - NAME_GAP, text: line } : null
         } else {
             speech.value = null
+            nameTag.value = null
             finish('complex')
         }
 

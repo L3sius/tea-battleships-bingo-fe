@@ -1,5 +1,9 @@
 <template>
     <canvas v-if="staged" ref="canvasEl" class="attack-canvas" aria-hidden="true" />
+    <div v-if="nameTag" class="overhead-text overhead-name"
+        :style="{ left: `${nameTag.x}px`, top: `${nameTag.y}px`, opacity: nameTag.opacity }">
+        {{ nameTag.text }}
+    </div>
     <div v-if="speech" class="overhead-text" :style="{ left: `${speech.x}px`, top: `${speech.y}px` }">
         {{ speech.text }}
     </div>
@@ -39,6 +43,7 @@ import {
     type CannonPlan,
 } from '@/utils/cannon'
 import { boardBounds } from '@/utils/boardBounds'
+import { NAME_GAP, overheadX } from '@/utils/overhead'
 import { playFootstep, playSound } from '@/utils/sound'
 import AttackImpact from './AttackImpact.vue'
 
@@ -111,6 +116,8 @@ interface Pos {
 
 const muzzle = ref<Pos | null>(null)
 const speech = ref<{ x: number; y: number; text: string } | null>(null)
+/** The name over their head, as the game draws a player's; what they say goes above it. */
+const nameTag = ref<{ x: number; y: number; text: string; opacity: number } | null>(null)
 const trail = ref<Pos[]>([])
 
 const { canvasEl, staged, targetPos, burst, once, track, alive, openCanvases, animate, strike, finish, isFinished, onImpactDone } =
@@ -120,6 +127,7 @@ const { canvasEl, staged, targetPos, burst, once, track, alive, openCanvases, an
         stage,
         onSkip: () => {
             speech.value = null
+            nameTag.value = null
             muzzle.value = null
             trail.value = []
         },
@@ -182,10 +190,14 @@ async function stage(rect: DOMRect) {
             person.root.rotation.y = man.heading
             person.setOpacity(man.opacity)
             shown.push(person)
+            const top = plan.feetY - ground.rise(person.height) - 6
+            // Only a crew member has a name; the deckhand standing in for a crew with no looks doesn't.
+            nameTag.value = gunner ? { x: overheadX(man.x, gunner.name, width), y: top, text: gunner.name, opacity: man.opacity } : null
             const text = lineAt(t, timeline)
-            speech.value = text ? { x: man.x, y: plan.feetY - ground.rise(person.height) - 6, text } : null
+            speech.value = text ? { x: overheadX(man.x, text, width), y: top - (gunner ? NAME_GAP : 0), text } : null
         } else if (!isFinished('gunner')) {
             speech.value = null
+            nameTag.value = null
             finish('gunner')
         }
 

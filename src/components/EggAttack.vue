@@ -1,5 +1,9 @@
 <template>
     <canvas v-if="staged" ref="canvasEl" class="attack-canvas" aria-hidden="true" />
+    <div v-if="nameTag" class="overhead-text overhead-name"
+        :style="{ left: `${nameTag.x}px`, top: `${nameTag.y}px`, opacity: nameTag.opacity }">
+        {{ nameTag.text }}
+    </div>
     <div v-if="speech" class="overhead-text" :style="{ left: `${speech.x}px`, top: `${speech.y}px` }">
         {{ speech.text }}
     </div>
@@ -18,7 +22,7 @@ import { loadIndex, loadModel } from '@/characters/files'
 import type { Figure } from '@/characters/stage'
 import { useAttackStage } from '@/composables/useAttackStage'
 import { eggLine, GODS, planEggs, THROWS, type EggPlan, type God } from '@/utils/eggs'
-import { overheadX } from '@/utils/overhead'
+import { NAME_GAP, overheadX } from '@/utils/overhead'
 import { playSound } from '@/utils/sound'
 import AttackImpact from './AttackImpact.vue'
 
@@ -74,6 +78,10 @@ const EGG_SIZE = 0.3
 const SPIN = 0.35
 
 const speech = ref<{ x: number; y: number; text: string } | null>(null)
+/** Who this is, as their name reads in game. */
+const NAME = 'Chrisog'
+/** The name over their head, as the game draws a player's; what they say goes above it. */
+const nameTag = ref<{ x: number; y: number; text: string; opacity: number } | null>(null)
 
 const { canvasEl, staged, targetPos, burst, once, track, alive, openCanvases, animate, strike, finish, isFinished, onImpactDone } =
     useAttackStage({
@@ -81,7 +89,10 @@ const { canvasEl, staged, targetPos, burst, once, track, alive, openCanvases, an
         // Chrisog hopped off, and every egg landed.
         parts: ['chrisog', 'eggs'],
         stage,
-        onSkip: () => (speech.value = null),
+        onSkip: () => {
+            speech.value = null
+            nameTag.value = null
+        },
         onBurst: () => emit('burst'),
         onDone: () => emit('done'),
     })
@@ -142,9 +153,11 @@ async function stage(rect: DOMRect) {
             shown.push(bunny.figure)
             const top = c.feetY - ground.rise(him.height + bunny.lift) - 6
             const talking = t >= tl.arriveAt && t < tl.arriveAt + SPEECH
-            speech.value = talking ? { x: overheadX(bunny.x, line, width), y: top, text: line } : null
+            nameTag.value = { x: overheadX(bunny.x, NAME, width), y: top, text: NAME, opacity: bunny.opacity }
+            speech.value = talking ? { x: overheadX(bunny.x, line, width), y: top - NAME_GAP, text: line } : null
         } else {
             speech.value = null
+            nameTag.value = null
             finish('chrisog')
         }
 

@@ -1,5 +1,9 @@
 <template>
     <canvas v-if="staged" ref="canvasEl" class="attack-canvas" aria-hidden="true" />
+    <div v-if="nameTag" class="overhead-text overhead-name"
+        :style="{ left: `${nameTag.x}px`, top: `${nameTag.y}px`, opacity: nameTag.opacity }">
+        {{ nameTag.text }}
+    </div>
     <div v-if="speech" class="overhead-text" :style="{ left: `${speech.x}px`, top: `${speech.y}px` }">
         {{ speech.text }}
     </div>
@@ -22,6 +26,7 @@ import { loadIndex, loadModel } from '@/characters/files'
 import type { Figure } from '@/characters/stage'
 import { useAttackStage } from '@/composables/useAttackStage'
 import { bestResult, type BarrageCell } from '@/utils/barrage'
+import { NAME_GAP, overheadX } from '@/utils/overhead'
 import { seededRoll } from '@/utils/seeded'
 import { planSoloH, soloHLine, type SoloHPlan } from '@/utils/soloH'
 import { playFootstep, playSound } from '@/utils/sound'
@@ -88,6 +93,10 @@ const FACING_VIEWER = 0.6
 const SPREAD = 4
 
 const speech = ref<{ x: number; y: number; text: string } | null>(null)
+/** Who this is, as their name reads in game. */
+const NAME = 'Solo H'
+/** The name over their head, as the game draws a player's; what they say goes above it. */
+const nameTag = ref<{ x: number; y: number; text: string; opacity: number } | null>(null)
 
 const { canvasEl, staged, targetPos, burst, once, track, alive, openCanvases, animate, strike, finish, isFinished, onImpactDone } =
     useAttackStage({
@@ -97,6 +106,7 @@ const { canvasEl, staged, targetPos, burst, once, track, alive, openCanvases, an
         stage,
         onSkip: () => {
             speech.value = null
+            nameTag.value = null
             once('clear', () => emit('clear'))
         },
         onBurst: () => (props.cells ? burstCells() : emit('burst')),
@@ -203,6 +213,8 @@ async function stage(rect: DOMRect) {
             solo.figure.root.rotation.y = solo.heading
             solo.figure.setOpacity(solo.opacity)
             shown.push(solo.figure)
+            const top = plan.feetY - ground.rise(caster.height) - 6
+            nameTag.value = { x: overheadX(solo.x, NAME, width), y: top, text: NAME, opacity: solo.opacity }
             if (t >= timeline.speechAt && t < timeline.speechAt + SPEECH) {
                 // Picked when he speaks, so it fits the result if that's known by then, and from
                 // the shot's seed, so every viewer sees the same line.
@@ -210,12 +222,13 @@ async function stage(rect: DOMRect) {
                     props.cells ? bestResult(props.cells.map((c) => c.result)) : props.result,
                     seededRoll(props.seed, 'solo-h-line'),
                 )
-                speech.value = { x: solo.x, y: plan.feetY - ground.rise(caster.height) - 6, text: line }
+                speech.value = { x: overheadX(solo.x, line, width), y: top - NAME_GAP, text: line }
             } else {
                 speech.value = null
             }
         } else {
             speech.value = null
+            nameTag.value = null
             finish('solo')
         }
 

@@ -22,7 +22,7 @@ import { loadIndex, loadModel } from '@/characters/files'
 import type { Figure } from '@/characters/stage'
 import { useAttackStage } from '@/composables/useAttackStage'
 import { HIS_NAME, NEX_SIZE, nexRamLines, planNexRam, RAM_NAME } from '@/utils/nexRam'
-import { overheadX } from '@/utils/overhead'
+import { NAME_GAP, overheadX } from '@/utils/overhead'
 import { playFootstep, playSound } from '@/utils/sound'
 import AttackImpact from './AttackImpact.vue'
 
@@ -68,8 +68,6 @@ const RAM_BOLTS_INTO_RAM = 60
 /** Into the bolt, when she leaves. */
 const NEX_LEAVES_INTO_BOLT = 90
 const FADE = 20
-/** A named character's lines sit this far above their name. */
-const NAME_GAP = 16
 const PUFF_OPACITY = 0.8
 const FADE_IN = 15
 const STEPS_PER_CYCLE = 2

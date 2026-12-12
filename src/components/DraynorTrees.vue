@@ -4,6 +4,10 @@
         {{ message.text }}
     </div>
     <canvas v-if="staged" ref="canvasEl" class="attack-canvas" aria-hidden="true" />
+    <div v-if="nameTag" class="overhead-text overhead-name"
+        :style="{ left: `${nameTag.x}px`, top: `${nameTag.y}px`, opacity: nameTag.opacity }">
+        {{ nameTag.text }}
+    </div>
     <div v-if="speech" class="overhead-text" :style="{ left: `${speech.x}px`, top: `${speech.y}px` }">
         {{ speech.text }}
     </div>
@@ -28,7 +32,7 @@ import type { Figure } from '@/characters/stage'
 import { useAttackStage } from '@/composables/useAttackStage'
 import { boardBounds } from '@/utils/boardBounds'
 import { hitLine, planTrees, strollLine } from '@/utils/draynorTrees'
-import { overheadX } from '@/utils/overhead'
+import { NAME_GAP, overheadX } from '@/utils/overhead'
 import { playFootstep, playSound } from '@/utils/sound'
 import AttackImpact from './AttackImpact.vue'
 
@@ -76,6 +80,10 @@ const STEPS_PER_CYCLE = 2
 const SIDE_ON = Math.PI / 2 - 0.35
 
 const speech = ref<{ x: number; y: number; text: string } | null>(null)
+/** Who this is, as their name reads in game. */
+const NAME = 'Vyturys'
+/** The name over their head, as the game draws a player's; what they say goes above it. */
+const nameTag = ref<{ x: number; y: number; text: string; opacity: number } | null>(null)
 const splats = ref<{ id: number; x: number; y: number; damage: number }[]>([])
 const message = ref<{ x: number; y: number; text: string } | null>(null)
 const messageLeaving = ref(false)
@@ -88,6 +96,7 @@ const { canvasEl, staged, targetPos, burst, once, track, alive, openCanvases, an
         stage,
         onSkip: () => {
             speech.value = null
+            nameTag.value = null
             splats.value = []
             message.value = null
             once('clear', () => emit('clear'))
@@ -176,7 +185,8 @@ async function stage(rect: DOMRect) {
             }
             him.root.rotation.y = side
             const fadingIn = v.onScreen ? Math.min(1, t / FADE_IN) : 1
-            him.setOpacity(Math.min(fadingIn, (goneAt - t) / FADE_OUT))
+            const opacity = Math.min(fadingIn, (goneAt - t) / FADE_OUT)
+            him.setOpacity(opacity)
             ground.place(him, x, v.feetY)
             shown.push(him)
 
@@ -184,7 +194,8 @@ async function stage(rect: DOMRect) {
             const hurt = t >= contactAt[0]! && t < Math.min(contactAt[0]! + SPEECH, dieAt)
             const text = strolling ? lines.stroll : hurt ? lines.hit : null
             const top = v.feetY - ground.rise(him.height) - 6
-            speech.value = text ? { x: overheadX(x, text, width), y: top, text } : null
+            nameTag.value = { x: overheadX(x, NAME, width), y: top, text: NAME, opacity }
+            speech.value = text ? { x: overheadX(x, text, width), y: top - NAME_GAP, text } : null
             const chest = v.feetY - ground.rise(him.height * 0.6)
             splats.value = plan.hits.flatMap((h, k) => {
                 const into = t - contactAt[k]!
@@ -193,6 +204,7 @@ async function stage(rect: DOMRect) {
             })
         } else {
             speech.value = null
+            nameTag.value = null
             splats.value = []
             finish('vyturys')
         }

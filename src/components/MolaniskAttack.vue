@@ -4,6 +4,10 @@
         {{ message.text }}
     </div>
     <canvas v-if="staged" ref="canvasEl" class="attack-canvas" aria-hidden="true" />
+    <div v-if="nameTag" class="overhead-text overhead-name"
+        :style="{ left: `${nameTag.x}px`, top: `${nameTag.y}px`, opacity: nameTag.opacity }">
+        {{ nameTag.text }}
+    </div>
     <div v-if="speech" class="overhead-text" :style="{ left: `${speech.x}px`, top: `${speech.y}px` }">
         {{ speech.text }}
     </div>
@@ -36,7 +40,7 @@ import {
     SWARM,
     type MolaniskPlan,
 } from '@/utils/molanisk'
-import { overheadX } from '@/utils/overhead'
+import { NAME_GAP, overheadX } from '@/utils/overhead'
 import { playFootstep, playSound } from '@/utils/sound'
 import AttackImpact from './AttackImpact.vue'
 
@@ -112,6 +116,10 @@ interface Pos {
 }
 
 const speech = ref<{ x: number; y: number; text: string } | null>(null)
+/** Who this is, as their name reads in game. */
+const NAME = 'Parala'
+/** The name over their head, as the game draws a player's; what they say goes above it. */
+const nameTag = ref<{ x: number; y: number; text: string; opacity: number } | null>(null)
 const splats = ref<{ id: number; x: number; y: number; damage: number }[]>([])
 const message = ref<{ x: number; y: number; text: string } | null>(null)
 const messageLeaving = ref(false)
@@ -124,6 +132,7 @@ const { canvasEl, staged, targetPos, burst, once, track, alive, openCanvases, an
         stage,
         onSkip: () => {
             speech.value = null
+            nameTag.value = null
             splats.value = []
             message.value = null
             once('clear', () => emit('clear'))
@@ -198,10 +207,12 @@ async function stage(rect: DOMRect) {
             // Lying, his line goes just over him rather than over where his head would be standing.
             const over = him.height * (1 - man.lying) + man.lift + LYING_SPEECH * man.lying
             const top = man.y - ground.rise(over) - 6
-            speech.value = text ? { x: overheadX(man.x, text, width), y: top, text } : null
+            nameTag.value = { x: overheadX(man.x, NAME, width), y: top, text: NAME, opacity: man.opacity }
+            speech.value = text ? { x: overheadX(man.x, text, width), y: top - NAME_GAP, text } : null
             splats.value = splatsAt(t, tl, damage, man.x, man.y - ground.rise(him.height * 0.6))
         } else {
             speech.value = null
+            nameTag.value = null
             splats.value = []
             finish('parala')
         }

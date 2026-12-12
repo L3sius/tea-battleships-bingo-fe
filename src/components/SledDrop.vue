@@ -1,5 +1,9 @@
 <template>
     <canvas v-if="staged" ref="canvasEl" class="attack-canvas" aria-hidden="true" />
+    <div v-if="nameTag" class="overhead-text overhead-name"
+        :style="{ left: `${nameTag.x}px`, top: `${nameTag.y}px`, opacity: nameTag.opacity }">
+        {{ nameTag.text }}
+    </div>
     <div v-if="speech" class="overhead-text" :style="{ left: `${speech.x}px`, top: `${speech.y}px` }">
         {{ speech.text }}
     </div>
@@ -18,7 +22,7 @@ import { loadIndex, loadModel } from '@/characters/files'
 import type { Figure } from '@/characters/stage'
 import { useAttackStage } from '@/composables/useAttackStage'
 import { loadGuide } from '@/tour/guide'
-import { overheadX } from '@/utils/overhead'
+import { NAME_GAP, overheadX } from '@/utils/overhead'
 import { DROP_AT, DROP_LINE_BEFORE, FALL, GREET_AT, lineTicks, planSled, SLED_LINES, sledAt, type SledLine } from '@/utils/sled'
 import { playSound } from '@/utils/sound'
 import AttackImpact from './AttackImpact.vue'
@@ -65,6 +69,10 @@ const SPIN = 1.25
 const SEATED = 0.8
 
 const speech = ref<{ x: number; y: number; text: string } | null>(null)
+/** Who this is, as their name reads in game. */
+const NAME = 'Earl Grey'
+/** The name over their head, as the game draws a player's; what they say goes above it. */
+const nameTag = ref<{ x: number; y: number; text: string; opacity: number } | null>(null)
 
 const { canvasEl, staged, targetPos, burst, once, track, alive, openCanvases, animate, strike, finish, isFinished, onImpactDone } =
     useAttackStage({
@@ -74,6 +82,7 @@ const { canvasEl, staged, targetPos, burst, once, track, alive, openCanvases, an
         stage,
         onSkip: () => {
             speech.value = null
+            nameTag.value = null
             once('clear', () => emit('clear'))
         },
         onBurst: () => emit('burst'),
@@ -137,9 +146,14 @@ async function stage(rect: DOMRect) {
 
         // Earl Grey: flying, coming down, crashing, getting up, gone.
         let said: { x: number; y: number; text: string } | null = null
+        let named: typeof nameTag.value = null
         if (t < goneAt) {
             const at = sledAt(plan, t)
             const y = t < plan.swoopAt ? at.y + Math.sin((t / BOB_TICKS) * Math.PI * 2) * BOB_PX : at.y
+            const top = y - ground.rise(earl.height * SEATED) - 6
+            // In flight what's over his head rides with him, in from off screen; once he's down it's kept on screen.
+            const over = (text: string) => (t < plan.crashAt ? at.x : overheadX(at.x, text, width))
+            named = { x: over(NAME), y: top, text: NAME, opacity: Math.min(1, (goneAt - t) / FADE) }
             for (const figure of [earl, sled]) {
                 if (t < plan.crashAt) pose(figure, clips.flying, t, true)
                 else if (t < getupAt) pose(figure, clips.crash, t - plan.crashAt, false)
@@ -155,13 +169,12 @@ async function stage(rect: DOMRect) {
                 once(`say-${line}`, () => playSound(`/voice/sled/${line}.ogg`))
                 if (t < from + lineTicks(line)) {
                     const text = SLED_LINES[line].text
-                    // In flight it rides with him, in from off screen; once he's down it's kept on screen.
-                    const x = t < plan.crashAt ? at.x : overheadX(at.x, text, width)
-                    said = { x, y: y - ground.rise(earl.height * SEATED) - 6, text }
+                    said = { x: over(text), y: top - NAME_GAP, text }
                 }
             }
         } else finish('earl')
         speech.value = said
+        nameTag.value = named
         if (t >= 0) once('ride', () => playSound('/sounds/sled-ride.m4a'))
         if (t >= plan.crashAt) once('crash', () => playSound('/sounds/sled-crash.m4a'))
 
