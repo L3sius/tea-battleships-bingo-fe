@@ -140,10 +140,20 @@
 
 /* ── The stalls ── */
 
+/* Independent columns (masonry): the view sets --shop-cols from the width (300px a column at least)
+   and lines shut cards up in rows; open rules push down only their own column. */
 .ps-shop {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    grid-template-columns: repeat(var(--shop-cols, 2), minmax(0, 1fr));
+    align-items: start;
     gap: 15px;
+}
+
+.ps-shop-col {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    min-width: 0;
 }
 
 .ps-item {
@@ -159,6 +169,168 @@
 .ps-item.aiming {
     border-color: var(--color-primary);
     box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+/* The "i" by an item's name: opens the Rules page's power-up rules that name it, right on the card. */
+.ps-info-btn {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    margin-left: -6px;
+    padding: 2px 0 0;
+    border: 1px solid rgba(var(--color-primary-rgb), 0.45);
+    border-radius: 50%;
+    background: transparent;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: 13px;
+    line-height: 1;
+    color: var(--color-fg-dim);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.ps-info-btn:hover,
+.ps-info-btn.open {
+    border-color: var(--color-primary);
+    background: rgba(var(--color-primary-rgb), 0.16);
+    color: var(--color-fg);
+}
+
+.ps-info-btn:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.ps-info {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 12px 14px;
+    list-style: none;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md, 8px);
+    background: rgba(5, 15, 27, 0.55);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--color-fg-dim);
+}
+
+.ps-info li {
+    position: relative;
+    padding-left: 16px;
+}
+
+/* The sliding box round the rules. It carries the card's 10px gap itself (negative margin, then
+   padding) so a shut box takes no room at all and the slide starts from nothing. */
+.ps-info-wrap {
+    margin-top: -10px;
+    padding-top: 10px;
+    overflow: hidden;
+    transition: height 0.26s ease, opacity 0.2s ease;
+}
+
+/* Open, the rules sit right under the blurb and the spare height goes above the foot instead. */
+.ps-item:has(.ps-info) .ps-item-blurb {
+    flex: none;
+}
+
+.ps-item:has(.ps-info) .ps-item-foot {
+    margin-top: auto;
+}
+
+/* One rule is a note, not a list: no dot. */
+.ps-info.single li {
+    padding-left: 0;
+}
+
+.ps-info.single li::before {
+    content: none;
+}
+
+/* A drawn diamond, centred on the first line (14px × 1.5 = 21px tall) whatever the font's glyph metrics. */
+.ps-info li::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: calc(0.75em - 2.5px);
+    width: 5px;
+    height: 5px;
+    background: var(--color-ice);
+    transform: rotate(45deg);
+    opacity: 0.7;
+}
+
+.ps-info strong {
+    color: var(--color-fg);
+}
+
+/* Option A: the card you're buying turns into its own till. Gold rim, since money is changing hands. */
+.ps-item.confirming {
+    border-color: var(--color-gold);
+    box-shadow: 0 0 0 1px rgba(242, 207, 91, 0.35);
+    background: linear-gradient(160deg, #13283a 0%, var(--color-card-alt) 100%);
+}
+
+.ps-confirm {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    animation: ps-confirm-in 0.18s ease-out;
+}
+
+.ps-confirm-line {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--color-fg);
+}
+
+.ps-confirm .ps-categories {
+    margin-top: 0;
+}
+
+.ps-confirm-purse {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 15px;
+    color: var(--color-fg-dim);
+}
+
+.ps-confirm-gold {
+    font-weight: 700;
+    font-size: 17px;
+    color: var(--color-gold);
+}
+
+.ps-confirm-arrow,
+.ps-confirm-after,
+.ps-confirm-sep {
+    color: var(--color-muted);
+}
+
+.ps-confirm-foot {
+    justify-content: flex-end;
+}
+
+@keyframes ps-confirm-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ps-confirm {
+        animation: none;
+    }
 }
 
 .ps-item-head {
@@ -179,10 +351,6 @@
 .ps-item-icon img {
     max-width: 40px;
     max-height: 40px;
-}
-
-.ps-modal-icon {
-    max-height: 35px;
 }
 
 .ps-item-name {
@@ -319,6 +487,41 @@
 
 .ps-btn.ghost:hover::before {
     background: rgba(var(--color-primary-rgb), 0.8);
+}
+
+/* Gold floe: the Pay button on a card you're buying, the same gold as its rim and the prices. */
+.ps-btn.gold::before {
+    background: linear-gradient(145deg, rgba(255, 246, 214, 0.95), rgba(242, 207, 91, 0.6) 45%, rgba(242, 207, 91, 0.3));
+}
+
+.ps-btn.gold::after {
+    background: linear-gradient(145deg, #fbe7a1 0%, #f2cf5b 55%, #d4a933 100%);
+}
+
+.ps-btn.gold:hover::after {
+    background:
+        linear-gradient(115deg, transparent 46%, rgba(255, 250, 230, 0.95) 47%, transparent 49%),
+        linear-gradient(60deg, transparent 70%, rgba(255, 250, 230, 0.8) 71%, transparent 72.5%),
+        linear-gradient(145deg, #fdeeb8 0%, #f5d673 55%, #dcb340 100%);
+}
+
+.ps-btn.gold {
+    color: #2b1f04;
+}
+
+.ps-btn.gold:hover {
+    filter: drop-shadow(0 0 10px rgba(242, 207, 91, 0.45));
+}
+
+.ps-btn.gold:focus-visible {
+    filter: drop-shadow(0 0 0 2px var(--color-gold)) drop-shadow(0 0 8px rgba(242, 207, 91, 0.7));
+}
+
+.ps-btn.gold:disabled {
+    cursor: default;
+    opacity: 0.55;
+    transform: none;
+    filter: none;
 }
 
 /* Not a button: a dimmer rim, smaller, and it doesn't react. */
@@ -613,7 +816,7 @@
     color: var(--color-muted);
 }
 
-/* Whiteout: the enemy categories to bury, picked in the buy dialog. */
+/* Whiteout: the enemy categories to bury, picked on the card before paying. */
 .ps-categories {
     display: flex;
     flex-wrap: wrap;

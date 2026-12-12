@@ -42,15 +42,65 @@
             <p v-else-if="!me" class="ps-note">Log in with your team code to trade.</p>
 
             <div class="ps-layout">
-                <section class="ps-shop">
-                    <article v-for="item in items" :key="item.key" class="ps-item"
-                        :class="{ aiming: aiming?.item.key === item.key }">
+                <!-- Independent columns (masonry): an open card slides only its own column down. -->
+                <section ref="shopEl" class="ps-shop" :style="{ '--shop-cols': shopCols }">
+                    <div v-for="(col, ci) in shopColumns" :key="ci" class="ps-shop-col">
+                    <article v-for="item in col" :key="item.key" class="ps-item" :data-item="item.key"
+                        :class="{ aiming: aiming?.item.key === item.key, confirming: confirming?.item.key === item.key }">
                         <div class="ps-item-head">
                             <span class="ps-item-icon" aria-hidden="true"><ItemIcon :src="info(item).icon" alt="" /></span>
                             <h2 class="ps-item-name">{{ info(item).name }}</h2>
+                            <button v-if="rulesOf(item).length && confirming?.item.key !== item.key" type="button"
+                                class="ps-info-btn" :class="{ open: infoOpen.has(item.key) }"
+                                :aria-expanded="infoOpen.has(item.key)" :aria-controls="`ps-info-${item.key}`"
+                                :aria-label="`How ${info(item).name} plays with the other items`"
+                                :title="`How ${info(item).name} plays with the other items`" @click="toggleInfo(item.key)">i</button>
                             <span class="ps-item-price">{{ item.price }} gold<template v-if="item.bullet"> + 1 bullet</template></span>
                         </div>
+
+                        <!-- Option A: the card itself turns into the till, so the rest of the shop stays in view. -->
+                        <template v-if="confirming?.item.key === item.key">
+                            <div class="ps-confirm" role="group" :aria-label="`Buy ${info(item).name}`">
+                                <p class="ps-confirm-line">{{ confirmLine }}</p>
+                                <div v-if="item.key === 'whiteout'" class="ps-categories" role="radiogroup"
+                                    aria-label="Category to white out">
+                                    <button v-for="c in whiteoutOptions" :key="c.name" type="button" class="ps-category"
+                                        role="radio" :aria-checked="confirming.category === c.name"
+                                        :class="{ picked: confirming.category === c.name }" :disabled="buying"
+                                        @click="confirming.category = c.name">
+                                        {{ c.name }} <span class="ps-category-count">{{ c.open }} open</span>
+                                    </button>
+                                </div>
+                                <p class="ps-confirm-purse">
+                                    <span class="ps-confirm-gold">{{ purse?.gold ?? 0 }}</span>
+                                    <span class="ps-confirm-arrow" aria-label="becomes">→</span>
+                                    <span class="ps-confirm-gold">{{ (purse?.gold ?? 0) - item.price }} gold</span>
+                                    <span class="ps-confirm-after">after</span>
+                                    <template v-if="item.bullet">
+                                        <span class="ps-confirm-sep">·</span>
+                                        <span>{{ purse?.bullets ?? 0 }} → {{ (purse?.bullets ?? 0) - 1 }} {{ (purse?.bullets ?? 0) - 1 === 1 ? 'bullet' : 'bullets' }}</span>
+                                    </template>
+                                </p>
+                            </div>
+                            <div class="ps-item-foot ps-confirm-foot">
+                                <button type="button" class="ps-btn ghost" :disabled="buying" @click="cancelConfirm">Back</button>
+                                <button type="button" class="ps-btn gold"
+                                    :disabled="buying || (item.key === 'whiteout' && !confirming.category)" @click="confirmBuy">
+                                    {{ buying ? 'Trading…' : `Pay ${item.price}` }}
+                                </button>
+                            </div>
+                        </template>
+
+                        <template v-else>
                         <p class="ps-item-blurb">{{ info(item).blurb(item) }}</p>
+                        <!-- The Rules page's power-up rules that name this item, so nobody has to leave the shop. -->
+                        <Transition name="ps-info-slide" @enter="slideOpen" @leave="slideShut">
+                            <div v-if="infoOpen.has(item.key)" class="ps-info-wrap">
+                                <ul :id="`ps-info-${item.key}`" class="ps-info" :class="{ single: rulesOf(item).length === 1 }">
+                                    <li v-for="r in rulesOf(item)" :key="r.text"><RichText :text="r.text" /></li>
+                                </ul>
+                            </div>
+                        </Transition>
                         <div class="ps-item-foot">
                             <span class="ps-item-stock">{{ stockLine(item) }}</span>
                             <template v-if="canShop">
@@ -63,7 +113,9 @@
                                 <span v-else class="ps-item-why">{{ problemFor(item) }}</span>
                             </template>
                         </div>
+                        </template>
                     </article>
+                    </div>
                 </section>
 
                 <aside class="ps-side">
@@ -136,41 +188,6 @@
             </div>
         </template>
 
-        <div v-if="confirming" class="tile-modal-backdrop" @click.self="confirming = null">
-            <div class="tile-modal">
-                <div class="tile-modal-header">
-                    <div class="tile-modal-header-left">
-                        <ItemIcon class="ps-modal-icon" :src="info(confirming.item).icon" alt="" />
-                        <span class="tile-modal-coord">{{ info(confirming.item).name }}</span>
-                    </div>
-                    <button class="tile-modal-close" :disabled="buying" @click="confirming = null">✕</button>
-                </div>
-                <div class="tile-modal-body">
-                    <p class="tile-modal-description">
-                        {{ confirmLine }} It costs <strong>{{ confirming.item.price }} gold</strong><template
-                            v-if="confirming.item.bullet"> and <strong>a bullet</strong></template>; you have
-                        <strong>{{ purse?.gold ?? 0 }}</strong>.
-                    </p>
-                    <div v-if="confirming.item.key === 'whiteout'" class="ps-categories" role="radiogroup"
-                        aria-label="Category to white out">
-                        <button v-for="c in whiteoutOptions" :key="c.name" type="button" class="ps-category"
-                            role="radio" :aria-checked="confirming.category === c.name"
-                            :class="{ picked: confirming.category === c.name }" :disabled="buying"
-                            @click="confirming.category = c.name">
-                            {{ c.name }} <span class="ps-category-count">{{ c.open }} open</span>
-                        </button>
-                    </div>
-                </div>
-                <div class="tile-modal-footer">
-                    <button class="tile-modal-cancel-btn" :disabled="buying" @click="confirming = null">Cancel</button>
-                    <button class="tile-modal-fire-btn" :disabled="buying || (confirming.item.key === 'whiteout' && !confirming.category)"
-                        @click="confirmBuy">
-                        {{ buying ? 'Trading…' : 'Buy' }}
-                    </button>
-                </div>
-            </div>
-        </div>
-
         <Transition name="toast-fade">
             <div v-if="toast" class="toast" :class="toast.kind">{{ toast.message }}</div>
         </Transition>
@@ -181,12 +198,13 @@
 import '@/assets/battleshipBoard.css'
 import '@/assets/homeView.css'
 import '@/assets/portSarim.css'
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Find, ShopItem } from '@/api/types'
 import BattleshipBoard from '@/components/BattleshipBoard.vue'
 import HarbourGossip from '@/components/HarbourGossip.vue'
 import ItemIcon from '@/components/ItemIcon.vue'
+import RichText from '@/components/RichText'
 import { useGameData } from '@/composables/useGameData'
 import { useSession } from '@/composables/useSession'
 import { mineFirst } from '@/utils/mineFirst'
@@ -210,6 +228,7 @@ import {
 import { teamColor } from '@/utils/teamColors'
 import { shipDisplayName } from '@/utils/wrecks'
 import { possessive } from '@/utils/possessive'
+import { powerUpRules, rulesFor } from '@/utils/powerUpRules'
 
 const { rules, state, teams, visibleShots: shots, visibleFleets: fleets, inFlightKeys, buyItem } = useGameData()
 const { me } = useSession()
@@ -217,6 +236,107 @@ const router = useRouter()
 
 const shop = computed(() => rules.value?.shop ?? null)
 const items = computed(() => shop.value?.items ?? [])
+
+// The power-up rules (as on the Rules page) behind each card's info button.
+const ruleList = computed(() => powerUpRules(items.value.map((i) => i.key)))
+const rulesOf = (item: ShopItem) => rulesFor(item.key, ruleList.value)
+const infoOpen = ref(new Set<ShopItem['key']>())
+function toggleInfo(key: ShopItem['key']) {
+    const open = new Set(infoOpen.value)
+    if (!open.delete(key)) open.add(key)
+    infoOpen.value = open
+}
+
+// ── The stalls as independent columns ──
+// A grid row stretches every card to its tallest, so an open card would leave a tall empty card
+// beside it. Instead each column stacks on its own (item i in column i mod n, so reading order
+// across a row is kept) and an open card slides only its own column down.
+const SHOP_MIN_COL = 300
+const SHOP_GAP = 15
+const shopEl = ref<HTMLElement | null>(null)
+const shopCols = ref(2)
+const shopColumns = computed(() => {
+    const cols: ShopItem[][] = Array.from({ length: shopCols.value }, () => [])
+    items.value.forEach((item, i) => cols[i % shopCols.value]!.push(item))
+    return cols
+})
+
+// With the rules shut, cards still line up in rows as the grid had them: each card is at least as
+// tall as the tallest shut card in its row. Open rules are left out of that, so they only push down.
+function alignRows() {
+    const shop = shopEl.value
+    if (!shop) return
+    const n = shopCols.value
+    const cards = items.value.map((i) => shop.querySelector<HTMLElement>(`.ps-item[data-item="${i.key}"]`))
+    cards.forEach((c) => c && (c.style.minHeight = ''))
+    const shut = cards.map((c) => {
+        // A card mid-purchase never sets its row's height: like open rules, it only pushes its column.
+        if (!c || c.classList.contains('confirming')) return 0
+        const wrap = c.querySelector<HTMLElement>('.ps-info-wrap')
+        return c.offsetHeight - (wrap?.offsetHeight ?? 0)
+    })
+    for (let row = 0; row * n < cards.length; row++) {
+        const tallest = Math.max(...shut.slice(row * n, row * n + n))
+        cards.slice(row * n, row * n + n).forEach((c) => c && (c.style.minHeight = `${tallest}px`))
+    }
+}
+
+// Only a width change reflows the columns: the shop grows taller every time a card opens.
+let shopWidth = -1
+function fitColumns() {
+    const width = shopEl.value?.clientWidth ?? 0
+    if (width === shopWidth) return
+    shopWidth = width
+    const n = Math.max(1, Math.floor((width + SHOP_GAP) / (SHOP_MIN_COL + SHOP_GAP)))
+    if (n !== shopCols.value) shopCols.value = n
+    else alignRows()
+}
+
+let shopObserver: ResizeObserver | null = null
+watch(shopEl, (el) => {
+    shopObserver?.disconnect()
+    if (!el) return
+    shopObserver = new ResizeObserver(() => fitColumns())
+    shopObserver.observe(el)
+})
+watch([shopCols, items], () => nextTick(alignRows))
+onMounted(() => document.fonts?.ready.then(() => alignRows()))
+onUnmounted(() => shopObserver?.disconnect())
+
+// The rules slide open by height, so the cards below glide down rather than jump.
+function slideOpen(el: Element, done: () => void) {
+    const box = el as HTMLElement
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done()
+    const h = box.scrollHeight
+    box.style.height = '0px'
+    box.style.opacity = '0'
+    void box.offsetHeight // start from 0 before the browser sees the target
+    requestAnimationFrame(() => {
+        box.style.height = `${h}px`
+        box.style.opacity = '1'
+    })
+    box.addEventListener('transitionend', function end(e) {
+        if (e.target !== box || e.propertyName !== 'height') return
+        box.removeEventListener('transitionend', end)
+        box.style.height = ''
+        done()
+    })
+}
+
+function slideShut(el: Element, done: () => void) {
+    const box = el as HTMLElement
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done()
+    box.style.height = `${box.scrollHeight}px`
+    requestAnimationFrame(() => {
+        box.style.height = '0px'
+        box.style.opacity = '0'
+    })
+    box.addEventListener('transitionend', function end(e) {
+        if (e.target !== box || e.propertyName !== 'height') return
+        box.removeEventListener('transitionend', end)
+        done()
+    })
+}
 
 const info = (item: ShopItem) => ITEM_INFO[item.key]
 const pct = (chance: number) => `${Math.round(chance * 100)}%`
@@ -365,10 +485,14 @@ const confirming = ref<{ item: ShopItem; target: string | null; category?: strin
 const buying = ref(false)
 
 function choose(item: ShopItem) {
+    // One card at a time: picking another drops whatever was half bought.
+    if (buying.value) return
     if (item.target === 'none') {
+        aiming.value = null
         confirming.value = { item, target: null }
         return
     }
+    confirming.value = null
     aiming.value = { item }
     shownOwner.value = null
 }
@@ -376,6 +500,30 @@ function choose(item: ShopItem) {
 function pickTarget(coord: string) {
     if (aiming.value) confirming.value = { item: aiming.value.item, target: coord }
 }
+
+// The till can be taller or shorter than the card it replaces: line the rows up again.
+watch(() => confirming.value?.item.key, () => nextTick(alignRows))
+
+// Back drops only the confirm: an aimed item goes back to aiming on the board.
+function cancelConfirm() {
+    if (!buying.value) confirming.value = null
+}
+
+// The confirm lives on the item's card, which can be off screen after a click on the board.
+watch(
+    () => confirming.value?.item.key,
+    async (key) => {
+        if (!key) return
+        await nextTick()
+        document.querySelector('.ps-item.confirming')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    },
+)
+
+function onKey(e: KeyboardEvent) {
+    if (e.key === 'Escape' && confirming.value) cancelConfirm()
+}
+onMounted(() => window.addEventListener('keydown', onKey))
+onUnmounted(() => window.removeEventListener('keydown', onKey))
 
 const confirmLine = computed(() => {
     const c = confirming.value
