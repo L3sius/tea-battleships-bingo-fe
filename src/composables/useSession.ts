@@ -6,7 +6,8 @@ import type { MeResponse } from '@/api/types'
 // starts, everyone on the team uses the same code to fire. The code is kept on
 // this device so a refresh doesn't log you out.
 const TEAM_KEY = 'bb:team-code'
-// The admin code only lives for the tab: it can do far more damage.
+// The admin code is kept on this device too, so organisers don't paste it in every tab; the
+// admin page's Log out forgets it, for a shared machine.
 const ADMIN_KEY = 'bb:admin-code'
 
 function read(storage: Storage, key: string): string | null {
@@ -28,7 +29,7 @@ function write(storage: Storage, key: string, value: string | null) {
 
 const teamCode = ref<string | null>(read(localStorage, TEAM_KEY))
 const me = ref<MeResponse | null>(null)
-const adminCode = ref<string | null>(read(sessionStorage, ADMIN_KEY))
+const adminCode = ref<string | null>(read(localStorage, ADMIN_KEY))
 
 let meRequest = 0
 
@@ -69,12 +70,12 @@ async function adminLogin(code: string) {
     const trimmed = code.trim()
     await api.getAdminOverview(trimmed)
     adminCode.value = trimmed
-    write(sessionStorage, ADMIN_KEY, trimmed)
+    write(localStorage, ADMIN_KEY, trimmed)
 }
 
 function adminLogout() {
     adminCode.value = null
-    write(sessionStorage, ADMIN_KEY, null)
+    write(localStorage, ADMIN_KEY, null)
 }
 
 export function useSession() {
