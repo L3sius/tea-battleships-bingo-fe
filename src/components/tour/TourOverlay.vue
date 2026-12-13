@@ -42,19 +42,19 @@
                                 <h3 class="tour-panel-title">
                                     <ItemIcon :src="GOLD_ICON" alt="" /> Port Sarim
                                 </h3>
-                                <p class="tour-shop-note">Prices are revealed when the battle starts.</p>
                                 <div class="tour-shop-items">
-                                    <article v-for="item in SHOP" :key="item.key" class="ps-item tour-shop-item"
+                                    <article v-for="item in shopItems" :key="item.key" class="ps-item tour-shop-item"
                                         :class="{ picked: scene.item === item.key }">
                                         <div class="ps-item-head">
                                             <span class="ps-item-icon" aria-hidden="true"><ItemIcon :src="ITEM_INFO[item.key].icon" alt="" /></span>
                                             <h2 class="ps-item-name">{{ ITEM_INFO[item.key].name }}</h2>
+                                            <span class="ps-item-price">{{ item.price }} gold<template v-if="item.bullet"> + 1 bullet</template></span>
                                         </div>
                                         <p class="ps-item-blurb">{{ ITEM_INFO[item.key].blurb(item) }}</p>
                                     </article>
-                                    <article class="tour-shop-item tour-shop-secret" :class="{ picked: scene.item === 'secret' }">
-                                        <span aria-hidden="true">❄</span> More wares on the shelves: a secret until the battle starts.
-                                    </article>
+                                    <p v-if="moreWares" class="tour-shop-more">
+                                        <span aria-hidden="true">❄</span> {{ moreWares }} more on the shelves at Port Sarim.
+                                    </p>
                                 </div>
                             </div>
                         </Transition>
@@ -186,7 +186,7 @@ import TourGossip from '@/components/tour/TourGossip.vue'
 import TourOrganisers from '@/components/tour/TourOrganisers.vue'
 import TourProps from '@/components/tour/TourProps.vue'
 import TourRules from '@/components/tour/TourRules.vue'
-import type { ShotFiredSignal } from '@/composables/useGameData'
+import { useGameData, type ShotFiredSignal } from '@/composables/useGameData'
 import { useTour } from '@/composables/useTour'
 import type { Fleet } from '@/utils/gameModel'
 import { GOLD_ICON, ITEM_INFO } from '@/utils/portSarim'
@@ -203,6 +203,15 @@ import type { Gesture } from '@/tour/script'
 
 const tour = useTour()
 const scene = computed(() => tour.scene.value)
+const { rules } = useGameData()
+
+/** The items he names, priced as the server has them once /rules is in (the tour's copy until then). */
+const shopItems = computed(() => SHOP.map((item) => rules.value?.shop.items.find((i) => i.key === item.key) ?? item))
+/** How many wares he doesn't name: the shop is public, so the rest are a click away. */
+const moreWares = computed(() => {
+    const all = rules.value?.shop.items ?? []
+    return all.filter((i) => !SHOP.some((s) => s.key === i.key)).length
+})
 const has = (part: Part) => scene.value.parts.includes(part)
 
 /** Port Sarim takes the left column once he gets to it: the tasks have been told by then. */

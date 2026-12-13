@@ -3,7 +3,7 @@
 The voice of the tour (“How to play”). Generated from `src/tour/script.ts` by
 `node scripts/write-tour-script.mjs`: change the lines there, never here.
 
-44 lines, 918 words: about 6 minutes spoken.
+43 lines, 900 words: about 6 minutes spoken.
 
 ## Voice
 
@@ -95,8 +95,6 @@ Sonar sounds out the enemy waters, and an Ice Shield guards your own. A Decoy Bu
 
 Each item can be bought only once per game, and nothing restocks. Every purchase is announced to both teams, except where a decoy hides.
 
-There are more wares on those shelves, but those, my friend, you shall discover when the battle begins.
-
 Keep an eye on the live feed and the harbour gossip. Every shot, every task and every purchase is told there as it happens.
 
 The first team to sink the whole enemy fleet wins the winter!
@@ -169,7 +167,6 @@ For re-recording one line. The id is the clip's name.
 3. `port-sarim-3`: Spend your gold at Port Sarim, on power-ups. Let me show you a few of its wares.
 4. `port-sarim-4`: Sonar sounds out the enemy waters, and an Ice Shield guards your own. A Decoy Buoy fools the enemy, Frozen Powder and Snow Blind spoil their aim, and a Lifeboat saves a sinking crew.
 5. `port-sarim-5`: Each item can be bought only once per game, and nothing restocks. Every purchase is announced to both teams, except where a decoy hides.
-6. `port-sarim-6`: There are more wares on those shelves, but those, my friend, you shall discover when the battle begins.
 
 ### Winning
 

@@ -56,7 +56,7 @@ export interface Find {
     max: number
 }
 
-/** Port Sarim. `items` is empty when the event has no shop, and until the game starts. */
+/** Port Sarim. `items` is empty only when the event has no shop; they are listed from setup on, but sell only while running. */
 export interface ShopRules {
     startingGold: number
     salvage: { miss: Find; hit: Find }

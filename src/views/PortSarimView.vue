@@ -33,12 +33,12 @@
             </div>
         </header>
 
-        <!-- Before the start the server keeps the stock secret, so a link from before then lands here. -->
-        <p v-if="!items.length && rules && state?.phase === 'setup'" class="ps-closed">Port Sarim opens when the battle starts.</p>
-        <p v-else-if="!items.length && rules" class="ps-closed">Port Sarim is closed for this event.</p>
+        <p v-if="!items.length && rules" class="ps-closed">Port Sarim is closed for this event.</p>
 
         <template v-else>
-            <p v-if="state?.phase === 'finished'" class="ps-note">The game is over. The docks are quiet.</p>
+            <!-- The stock is public from the first day, but nothing sells until the fleets are out. -->
+            <p v-if="state?.phase === 'setup'" class="ps-note">Look around: trading opens when the battle starts.</p>
+            <p v-else-if="state?.phase === 'finished'" class="ps-note">The game is over. The docks are quiet.</p>
             <p v-else-if="!me" class="ps-note">Log in with your team code to trade.</p>
 
             <div class="ps-layout">

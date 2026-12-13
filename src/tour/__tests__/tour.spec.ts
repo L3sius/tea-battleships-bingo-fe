@@ -32,7 +32,7 @@ describe('the script', () => {
     })
 
     it('shows only the shop items it talks about', () => {
-        const shown = LINES.flatMap(({ line }) => actionsOf(line).flatMap((a) => (a.kind === 'item' && a.key && a.key !== 'secret' ? [a.key] : [])))
+        const shown = LINES.flatMap(({ line }) => actionsOf(line).flatMap((a) => (a.kind === 'item' && a.key ? [a.key] : [])))
         expect(new Set(shown)).toEqual(new Set(SHOP.map((i) => i.key)))
         expect(SHOP.map((i) => i.key)).toEqual(['sonar', 'shield', 'decoy', 'frozen_powder', 'snow_blind', 'lifeboat'])
     })

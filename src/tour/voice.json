@@ -155,10 +155,6 @@
         "text": "Each item can be bought only once per game, and nothing restocks. Every purchase is announced to both teams, except where a decoy hides.",
         "ms": 8445
     },
-    "port-sarim-6": {
-        "text": "There are more wares on those shelves, but those, my friend, you shall discover when the battle begins.",
-        "ms": 5453
-    },
     "winning-1": {
         "text": "Keep an eye on the live feed and the harbour gossip. Every shot, every task and every purchase is told there as it happens.",
         "ms": 7383

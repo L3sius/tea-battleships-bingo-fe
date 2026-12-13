@@ -124,7 +124,7 @@ const refreshState = coalesced(async () => {
     state.value = await api.getState()
 })
 const refreshMe = coalesced(session.refreshMe)
-// The tasks and Port Sarim's items only appear in /rules from the start.
+// The task count only appears in /rules from the start.
 const refreshRules = coalesced(async () => {
     rules.value = await api.getRules()
 })

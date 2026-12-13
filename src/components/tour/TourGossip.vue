@@ -1,7 +1,6 @@
 <template>
     <!-- The board page's chat corner (GossipChat.vue's look): its round button comes in, is pressed,
-         and Harbour gossip opens above it, with the tour's example lines and no gold amounts
-         (prices stay secret until the battle). -->
+         and Harbour gossip opens above it, with the tour's example lines. -->
     <div class="tour-gossip-corner">
         <Transition name="tour-swap">
             <div v-if="open" class="gossip-chat-window tour-gossip" data-tour-spot="gossip" role="img"
@@ -17,7 +16,12 @@
                         <div class="ps-ledger-bubble">
                             <div class="ps-ledger-who">
                                 <strong>{{ TEAMS.find((t) => t.id === line.team)?.name }}</strong>
-                                <span class="ps-ledger-meta"><time>{{ line.time }}</time></span>
+                                <span class="ps-ledger-meta">
+                                    <span v-if="line.gold" class="ps-ledger-gold" :class="line.gold > 0 ? 'in' : 'out'">
+                                        {{ line.gold > 0 ? '+' : '' }}{{ line.gold }}
+                                    </span>
+                                    <time>{{ line.time }}</time>
+                                </span>
                             </div>
                             <p class="ps-ledger-text">{{ line.text }}</p>
                         </div>

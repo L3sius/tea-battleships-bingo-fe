@@ -20,7 +20,7 @@ import { GOLD_ICON } from '@/utils/portSarim'
 
 const { rules } = useGameData()
 
-// Port Sarim's items stay secret until the game starts, so its tab waits for them.
+// An event without a shop sends no items, and then has no tab.
 const sections = computed(() => [
     { path: '/', label: 'Board', icon: '⚓' },
     ...(rules.value?.shop.items.length ? [{ path: '/port-sarim', label: 'Port', image: GOLD_ICON }] : []),

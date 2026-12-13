@@ -1,9 +1,9 @@
 // The tour's own game: two made-up teams, their fleets, a few shots, some example tasks and part
 // of Port Sarim's stock. It never changes and never touches the real game, so the tour looks the
-// same before the start (when the real tasks and shop are still secret) and after it.
+// same before the start (when the real tasks are still secret) and after it.
 //
-// None of it is the real event's: the tasks are examples of each kind, not taken from the pool,
-// and the shop shows only the items the tour talks about, without prices.
+// The tasks are examples of each kind, not taken from the pool. The shop shows only the items the
+// tour talks about, with the event's real prices (the overlay prefers the server's, once loaded).
 import type { BoardShape, OwnShip, ShopItem, ShopItemKey, TaskPart, TaskView } from '@/api/types'
 import type { FleetShip, Shot, Team } from '@/utils/gameModel'
 import { shipCells } from '@/utils/board'
@@ -226,12 +226,12 @@ export const TASKS: TaskView[] = [
 
 // ── Port Sarim: only what the tour shows ──
 
-/** Sizes, hours and odds as config/shop.json in the backend has them; prices stay a surprise. */
-const ITEM = (key: ShopItemKey, target: ShopItem['target'], more: Partial<ShopItem> = {}): ShopItem => ({
+/** Prices, sizes, hours and odds as config/shop.json in the backend has them. */
+const ITEM = (key: ShopItemKey, target: ShopItem['target'], price: number, more: Partial<ShopItem> = {}): ShopItem => ({
     key,
     target,
     bullet: false,
-    price: 0,
+    price,
     stock: 1,
     size: null,
     hours: null,
@@ -241,12 +241,12 @@ const ITEM = (key: ShopItemKey, target: ShopItem['target'], more: Partial<ShopIt
 })
 
 export const SHOP: ShopItem[] = [
-    ITEM('sonar', 'enemy', { size: 3 }),
-    ITEM('shield', 'own', { size: 2, hours: 12 }),
-    ITEM('decoy', 'own', { hours: 12 }),
-    ITEM('frozen_powder', 'none', { shots: 2, chance: 0.5 }),
-    ITEM('snow_blind', 'none'),
-    ITEM('lifeboat', 'none', { size: 4 }),
+    ITEM('sonar', 'enemy', 15, { size: 3 }),
+    ITEM('shield', 'own', 20, { size: 2, hours: 12 }),
+    ITEM('decoy', 'own', 25, { hours: 12 }),
+    ITEM('frozen_powder', 'none', 25, { shots: 2, chance: 0.5 }),
+    ITEM('snow_blind', 'none', 20),
+    ITEM('lifeboat', 'none', 50, { size: 4 }),
 ]
 
 /**
@@ -269,11 +269,11 @@ export const FEED: FeedLine[] = [
 ]
 
 /**
- * Harbour gossip as he shows it: Port Sarim's ledger, as chat bubbles from each team. No gold
- * amounts: prices stay secret until the battle starts.
+ * Harbour gossip as he shows it: Port Sarim's ledger, as chat bubbles from each team, with each
+ * line's gold as the real log shows it (spent or found).
  */
-export const GOSSIP: { team: number; item: ShopItemKey | 'gold'; text: string; time: string }[] = [
-    { team: ENEMY, item: 'shield', text: 'froze a patch of their waters with an Ice Shield', time: '20:12' },
-    { team: YOU, item: 'gold', text: 'salvaged gold from a shot at E3', time: '21:37' },
-    { team: YOU, item: 'sonar', text: 'sounded B7 with Sonar: 2 ship cells', time: '21:40' },
+export const GOSSIP: { team: number; item: ShopItemKey | 'gold'; text: string; gold: number; time: string }[] = [
+    { team: ENEMY, item: 'shield', text: 'froze a patch of their waters with an Ice Shield', gold: -20, time: '20:12' },
+    { team: YOU, item: 'gold', text: 'salvaged gold from a shot at E3', gold: 7, time: '21:37' },
+    { team: YOU, item: 'sonar', text: 'sounded B7 with Sonar: 2 ship cells', gold: -15, time: '21:40' },
 ]

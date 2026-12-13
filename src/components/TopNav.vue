@@ -51,7 +51,7 @@ defineProps<{ tasksCompleted: { count: number; label: string } | null; attacksMa
 const { rules } = useGameData()
 const tour = useTour()
 
-// Port Sarim's items stay secret until the game starts, so its link waits for them.
+// An event without a shop sends no items, and then has no link.
 const sections = computed(() => [
     { path: '/', label: 'Board' },
     ...(rules.value?.shop.items.length ? [{ path: '/port-sarim', label: 'Port Sarim' }] : []),

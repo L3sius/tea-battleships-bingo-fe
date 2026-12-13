@@ -42,8 +42,8 @@ export type Action =
     /** Opens an example task's card (by its place in world.TASKS), or closes it. */
     | { kind: 'task'; index: number | null }
     /** Picks out one of Port Sarim's items, or none. */
-    /** Port Sarim's item he's on, scrolled into view and lit; 'secret' is the note on the wares still hidden. */
-    | { kind: 'item'; key: ShopItemKey | 'secret' | null }
+    /** Port Sarim's item he's on, scrolled into view and lit. */
+    | { kind: 'item'; key: ShopItemKey | null }
     /**
      * Opens the fire card on a cell of Red's waters, presses Fire `press` ms later (1100 unless
      * given), and the cannon plays after the countdown.
@@ -310,12 +310,6 @@ export const TOUR: Chapter[] = [
                 text: 'Each item can be bought only once per game, and nothing restocks. Every purchase is announced to both teams, except where a decoy hides.',
                 gesture: 'nod',
                 cues: [at(100, { kind: 'item', key: null })],
-            },
-            {
-                text: 'There are more wares on those shelves, but those, my friend, you shall discover when the battle begins.',
-                gesture: 'laugh',
-                // Down to the note on the hidden wares as he mentions them.
-                cues: [at(300, { kind: 'item', key: 'secret' }), at(2000, { kind: 'say', text: '*taps nose*' })],
             },
         ],
     },
