@@ -253,6 +253,35 @@
     color: var(--color-bg);
 }
 
+/* A desktop window that's tall for its width (half a big monitor, a portrait
+   screen): three columns would squeeze the board to the width left between the
+   side panels and leave the bottom half empty. Stack the fleet panel over the
+   feed in one side column instead, and give the board the rest. */
+@media (min-width: 1181px) and (max-aspect-ratio: 4/3) {
+    .game-layout {
+        grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
+        grid-template-rows: minmax(0, max-content) minmax(240px, 1fr);
+        grid-template-areas:
+            'side board'
+            'feed board';
+        gap: 16px 28px;
+    }
+
+    .layout-left {
+        grid-area: feed;
+        max-width: none;
+    }
+
+    .layout-right {
+        grid-area: side;
+        max-width: none;
+    }
+
+    .layout-center {
+        grid-area: board;
+    }
+}
+
 @media (max-width: 1180px) {
     .home-container {
         height: auto;

@@ -322,6 +322,7 @@
 /* Exactly three per row at any panel width. auto-fill was tempting but on a
    wide panel it packs in nine tiny columns and the hulls become unreadable. */
 .ship-status-fleet {
+    container: fleet / inline-size;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px 8px;
@@ -592,6 +593,21 @@
 .ice-cards .fleet-hull.sunk .fleet-hull-name {
     color: #ff9a90;
     text-decoration: none;
+}
+
+/* On a narrow panel the names no longer fit their tiles and end up clipped
+   ("SUBMA…"). Drop them there: the hull shows the ship, and its hover title
+   names it. */
+@container fleet (max-width: 260px) {
+    .fleet-hull-name {
+        display: none;
+    }
+}
+
+@container fleet (max-width: 300px) {
+    .ice-cards .fleet-hull-name {
+        display: none;
+    }
 }
 
 /* Time left on a shield or whiteout: a bright chip, amber in the last hour. */
