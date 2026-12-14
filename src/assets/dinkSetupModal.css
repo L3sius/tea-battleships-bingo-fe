@@ -85,6 +85,8 @@
     width: min(480px, 92vw);
     max-height: 82vh;
     overflow-y: auto;
+    /* The snow puff off the done button flies past the right edge; without this it flashes a scrollbar. */
+    overflow-x: hidden;
     background: var(--color-bg-alt);
     border: 1px solid rgba(205, 238, 255, 0.35);
     border-radius: var(--radius);
