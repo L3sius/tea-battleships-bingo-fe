@@ -36,7 +36,7 @@
 
                     <!-- Your own fleet, on your own board. -->
                     <div v-for="hull in ownHulls" :key="'own-' + hull.key" class="own-ship"
-                        :class="{ vertical: hull.orientation === 'vertical', selected: hull.key === selected, sunk: hull.sunk }"
+                        :class="{ quarter: hull.turn % 180 !== 0, shaped: hull.mask, selected: hull.key === selected, sunk: hull.sunk }"
                         :style="hullGridStyle(hull)">
                         <img v-if="hull.image" class="own-ship-img" :src="shipImageSrc(hull.image)" :alt="hull.displayName" />
                         <template v-else>{{ hull.displayName }}</template>
@@ -44,7 +44,7 @@
 
                     <!-- Anyone else's board: only ships already sunk, where they really lay. -->
                     <div v-for="ship in wrecks" :key="'sunk-' + ship.key" class="sunk-ship-reveal"
-                        :class="{ vertical: ship.orientation === 'vertical', 'has-img': ship.image, settling: isSettling(ship) }"
+                        :class="{ quarter: ship.turn % 180 !== 0, shaped: ship.mask, 'has-img': ship.image, settling: isSettling(ship) }"
                         :style="hullGridStyle(ship)" :title="`${possessive(ownerName)} ${ship.displayName}, sunk`">
                         <img v-if="ship.image" class="sunk-ship-img" :src="shipImageSrc(ship.image)"
                             :alt="ship.displayName" @error="onShipImgError(ship.image)" />
@@ -53,7 +53,7 @@
 
                     <!-- The ship a shot just finished, going down where it lay before its wreck settles. -->
                     <div v-for="ship in sinkingShips" :key="'sinking-' + ship.key" class="sinking-ship"
-                        :class="{ vertical: ship.orientation === 'vertical' }" :style="hullGridStyle(ship)" aria-hidden="true">
+                        :class="{ vertical: ship.orientation === 'vertical', quarter: ship.turn % 180 !== 0 }" :style="hullGridStyle(ship)" aria-hidden="true">
                         <div class="sinking-hull"><img :src="shipImageSrc(ship.image!)" alt="" /></div>
                         <span class="sinking-wake"></span>
                         <span v-for="(b, i) in sinkBubbles(ship)" :key="i" class="sinking-bubble" :style="b"></span>
@@ -188,11 +188,12 @@
 <script setup lang="ts">
 import '@/assets/battleshipBoard.css'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import type { BoardShape, Decoy, Orientation, OwnShip, Shield, ShotResult } from '@/api/types'
+import type { BoardShape, Decoy, OwnShip, Rotation, Shield, ShotResult } from '@/api/types'
 import type { FleetShip, Shot, Team } from '@/utils/gameModel'
 import type { ShotFiredSignal } from '@/composables/useGameData'
 import { LONGEST_WARNING_MS } from '@/utils/fireVoice'
-import { placementProblem, shipCells } from '@/utils/board'
+import { placementAtPointer } from '@/utils/board'
+import { shapeOf } from '@/utils/shipShape'
 import { formatCoord, parseCoord } from '@/utils/coord'
 import { hullAt, shipImageSrc, wreckOf, type Wreck } from '@/utils/wrecks'
 import { possessive } from '@/utils/possessive'
@@ -232,7 +233,8 @@ const props = defineProps<{
     canPlace?: boolean
     /** The ship being placed or moved. */
     selected?: string | null
-    orientation?: Orientation
+    /** How the ship being placed is turned. */
+    rotation?: Rotation
     /** The viewer can fire into these waters right now. */
     canFire?: boolean
     bullets?: number
@@ -272,7 +274,7 @@ const emit = defineEmits<{
     'shot-claimed': [key: string]
     /** The shell landed, or its animation was cancelled — its result may show. */
     'shot-landed': [key: string]
-    place: [ship: string, bow: string, orientation: Orientation]
+    place: [ship: string, at: string, rotation: Rotation]
     select: [ship: string | null]
     /** A target was picked for the item being aimed. */
     aim: [coord: string]
@@ -320,8 +322,11 @@ function cellGridStyle(cell: Cell) {
 
 function hullGridStyle(ship: Wreck) {
     return {
-        gridRow: `${ship.row + 1} / span ${ship.orientation === 'vertical' ? ship.length : 1}`,
-        gridColumn: `${ship.col + 1} / span ${ship.orientation === 'horizontal' ? ship.length : 1}`,
+        gridRow: `${ship.row + 1} / span ${ship.rows}`,
+        gridColumn: `${ship.col + 1} / span ${ship.cols}`,
+        '--art-turn': `${ship.turn}deg`,
+        // A plus or an L fills only some of its box: the rest may be another ship's water.
+        ...(ship.mask ? { maskImage: ship.mask, WebkitMaskImage: ship.mask } : {}),
     }
 }
 
@@ -411,7 +416,7 @@ const placedOwn = computed(() => (props.ownShips ?? []).filter((s) => s.cells?.l
 
 const ownHulls = computed(() =>
     placedOwn.value.map((s) => ({
-        ...hullAt({ key: s.key, displayName: s.name, image: s.image }, s.cells!),
+        ...hullAt({ key: s.key, displayName: s.name, image: s.image, shape: s.shape, length: s.length }, s.cells!, s.rotation),
         sunk: sunkKeys.value.has(s.key),
     })),
 )
@@ -489,15 +494,14 @@ const preview = computed(() => {
     }
     const ship = selectedShip.value
     if (!ship || !hovered.value || !props.shape) return null
-    const orientation = props.orientation ?? 'h'
-    const problem = placementProblem(
+    const spot = placementAtPointer(
         props.shape,
         placedOwn.value.map((s) => ({ key: s.key, cells: s.cells! })),
-        { key: ship.key, name: ship.name, length: ship.length },
+        { key: ship.key, name: ship.name, shape: shapeOf(ship) },
         hovered.value,
-        orientation,
+        props.rotation ?? 0,
     )
-    return { cells: new Set(shipCells(hovered.value, orientation, ship.length)), problem }
+    return { cells: new Set(spot.cells), problem: spot.problem, at: spot.at }
 })
 
 // ── Firing ──
@@ -547,7 +551,8 @@ function onCellClick(cell: Cell) {
     if (props.canPlace) {
         const ship = selectedShip.value
         if (ship) {
-            if (preview.value && !preview.value.problem) emit('place', ship.key, cell.coord, props.orientation ?? 'h')
+            const at = preview.value && 'at' in preview.value ? preview.value.at : null
+            if (at && !preview.value!.problem) emit('place', ship.key, at, props.rotation ?? 0)
             return
         }
         const own = ownShipAt.value.get(cell.coord)

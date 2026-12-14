@@ -47,19 +47,19 @@
                         </button>
                     </div>
                     <div v-if="placing" class="admin-inline">
-                        <button type="button" class="admin-btn" @click="orientation = orientation === 'h' ? 'v' : 'h'">
-                            ⟳ {{ orientation === 'h' ? 'Across' : 'Down' }}
+                        <button type="button" class="admin-btn" @click="rotation = nextRotation(rotation)">
+                            ⟳ Turn {{ rotation }}°
                         </button>
                         <button v-if="team.ships.find((s) => s.key === placing)?.cells" type="button" class="admin-btn danger"
                             @click="takeOff(team, placing)">
                             Take off board
                         </button>
-                        <span class="admin-hint">Click the board where the bow goes.</span>
+                        <span class="admin-hint">Click the board where it goes.</span>
                     </div>
                     <div class="admin-board-frame" :style="{ '--cols': rules?.board.width ?? 10, '--rows': rules?.board.height ?? 10 }">
                         <BattleshipBoard :owner-id="team.id" :teams="teams" :shape="rules?.board ?? null" :shots="[]"
-                            :fleet="[]" :own-ships="team.ships" can-place :selected="placing" :orientation="orientation"
-                            @select="placing = $event" @place="(ship, bow, o) => placeFor(team, ship, bow, o)" />
+                            :fleet="[]" :own-ships="team.ships" can-place :selected="placing" :rotation="rotation"
+                            @select="placing = $event" @place="(ship, at, r) => placeFor(team, ship, at, r)" />
                     </div>
                 </div>
 
@@ -153,7 +153,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, reactive, ref } from 'vue'
 import { DINK_CONFIG_URL } from '@/api/client'
-import type { AdminMember, AdminTeam, Orientation } from '@/api/types'
+import type { AdminMember, AdminTeam, Rotation } from '@/api/types'
+import { nextRotation } from '@/utils/shipShape'
 import BattleshipBoard from '@/components/BattleshipBoard.vue'
 import { useAdmin } from '@/composables/useAdmin'
 import { useGameData } from '@/composables/useGameData'
@@ -284,7 +285,7 @@ async function assign(rsn: string) {
 
 const editingFleet = ref<number | null>(null)
 const placing = ref<string | null>(null)
-const orientation = ref<Orientation>('h')
+const rotation = ref<Rotation>(0)
 
 const placedCount = (team: AdminTeam) => team.ships.filter((s) => s.cells).length
 const fleetReady = (team: AdminTeam) => team.ships.length > 0 && placedCount(team) === team.ships.length
@@ -296,8 +297,8 @@ function toggleFleet(team: number) {
 
 const shipName = (team: AdminTeam, ship: string) => team.ships.find((s) => s.key === ship)?.name ?? ship
 
-async function placeFor(team: AdminTeam, ship: string, bow: string, o: Orientation) {
-    if (!(await run({ type: 'place_ship', team: team.id, ship, bow, orientation: o }, `Placed ${possessive(team.name)} ${shipName(team, ship)}`))) return
+async function placeFor(team: AdminTeam, ship: string, at: string, r: Rotation) {
+    if (!(await run({ type: 'place_ship', team: team.id, ship, at, rotation: r }, `Placed ${possessive(team.name)} ${shipName(team, ship)}`))) return
     // Move straight on to the next ship still to place.
     const ships = overview.value?.teams.find((t) => t.id === team.id)?.ships ?? []
     placing.value = ships.find((s) => !s.cells && s.key !== ship)?.key ?? null

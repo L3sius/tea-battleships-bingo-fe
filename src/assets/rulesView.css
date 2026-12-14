@@ -291,7 +291,9 @@
 }
 
 .rules-ship-cells {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(var(--shape-cols, 1), 15px);
+    grid-auto-rows: 15px;
     gap: 3px;
 }
 

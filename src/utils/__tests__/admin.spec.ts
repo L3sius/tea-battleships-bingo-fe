@@ -43,9 +43,9 @@ describe('journalLine', () => {
     })
 
     it('hides where a ship went unless revealed', () => {
-        const cmd = entry({ type: 'place_ship', team: 1, ship: 'destroyer', bow: 'C4', orientation: 'v' })
+        const cmd = entry({ type: 'place_ship', team: 1, ship: 'destroyer', at: 'C4', rotation: 90 })
         expect(journalLine(cmd, names, false).text).toBe('Red placed the Destroyer')
-        expect(journalLine(cmd, names, true).text).toBe('Red placed the Destroyer at C4, down')
+        expect(journalLine(cmd, names, true).text).toBe('Red placed the Destroyer at C4, turned 90°')
     })
 
     it("hides a decoy's cell unless revealed, but not a shield's", () => {

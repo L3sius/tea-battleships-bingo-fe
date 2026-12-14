@@ -7,7 +7,7 @@ import type {
     AdminOverview,
     ApiErrorBody,
     MeResponse,
-    Orientation,
+    Rotation,
     RulesResponse,
     SeqResponse,
     ShopItemKey,
@@ -71,8 +71,8 @@ export function getFeed(filter: { team?: number | null; counted?: boolean; kind?
 
 export const getCrew = () => request<CrewView>('GET', '/crew')
 
-export const placeShip = (code: string, ship: string, bow: string, orientation: Orientation) =>
-    request<SeqResponse>('PUT', `/team/ships/${encodeURIComponent(ship)}`, team(code), { bow, orientation })
+export const placeShip = (code: string, ship: string, at: string, rotation: Rotation) =>
+    request<SeqResponse>('PUT', `/team/ships/${encodeURIComponent(ship)}`, team(code), { at, rotation })
 
 export const removeShip = (code: string, ship: string) =>
     request<SeqResponse>('DELETE', `/team/ships/${encodeURIComponent(ship)}`, team(code))

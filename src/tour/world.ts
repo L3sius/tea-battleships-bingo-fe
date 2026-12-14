@@ -4,7 +4,7 @@
 //
 // The tasks are examples of each kind, not taken from the pool. The shop shows only the items the
 // tour talks about, with the event's real prices (the overlay prefers the server's, once loaded).
-import type { BoardShape, OwnShip, ShopItem, ShopItemKey, TaskPart, TaskView } from '@/api/types'
+import type { BoardShape, OwnShip, Rotation, ShopItem, ShopItemKey, TaskPart, TaskView } from '@/api/types'
 import type { FleetShip, Shot, Team } from '@/utils/gameModel'
 import { shipCells } from '@/utils/board'
 import { wikiImageUrl } from '@/utils/itemImage'
@@ -21,33 +21,35 @@ export const TEAMS: Team[] = [
 ]
 
 /** The event's fleet, as config/game.json in the backend has it. */
-const FLEET = [
-    { key: 'dingy_1', name: 'Dingy', length: 1, image: 'dingy-1.png' },
-    { key: 'dingy_2', name: 'Dingy', length: 1, image: 'dingy-2.png' },
-    { key: 'speedboat_1', name: 'Speedboat', length: 2, image: 'speedboat-1.png' },
-    { key: 'speedboat_2', name: 'Speedboat', length: 2, image: 'speedboat-2.png' },
-    { key: 'speedboat_3', name: 'Speedboat', length: 2, image: 'speedboat-3.png' },
-    { key: 'submarine_1', name: 'Submarine', length: 3, image: 'submarine-1.png' },
-    { key: 'submarine_2', name: 'Submarine', length: 3, image: 'submarine-2.png' },
-    { key: 'destroyer_1', name: 'Destroyer', length: 3, image: 'destroyer-1.png' },
-    { key: 'destroyer_2', name: 'Destroyer', length: 3, image: 'destroyer-2.png' },
-    { key: 'battleship_1', name: 'Battleship', length: 4, image: 'battleship-1.png' },
-    { key: 'carrier_1', name: 'Carrier', length: 5, image: 'carrier-1.png' },
-] as const
+const FLEET: { key: string; name: string; length: number; image: string; shape: string[] }[] = [
+    { key: 'dingy_1', name: 'Dingy', length: 1, image: 'dingy-1.png', shape: ['#'] },
+    { key: 'dingy_2', name: 'Dingy', length: 1, image: 'dingy-2.png', shape: ['#'] },
+    { key: 'speedboat_1', name: 'Speedboat', length: 2, image: 'speedboat-1.png', shape: ['##'] },
+    { key: 'speedboat_2', name: 'Speedboat', length: 2, image: 'speedboat-2.png', shape: ['##'] },
+    { key: 'submarine_1', name: 'Submarine', length: 3, image: 'submarine-1.png', shape: ['###'] },
+    { key: 'destroyer_1', name: 'Destroyer', length: 3, image: 'destroyer-1.png', shape: ['###'] },
+    { key: 'battleship_1', name: 'Battleship', length: 4, image: 'battleship-1.png', shape: ['####'] },
+    { key: 'carrier_1', name: 'Carrier', length: 5, image: 'carrier-1.png', shape: ['#####'] },
+    { key: 'icebreaker_1', name: 'Icebreaker', length: 5, image: 'icebreaker-1.png', shape: ['.#.', '###', '.#.'] },
+    { key: 'barge_1', name: 'Barge', length: 4, image: 'barge-1.png', shape: ['##', '##'] },
+    { key: 'catamaran_1', name: 'Catamaran', length: 5, image: 'catamaran-1.png', shape: ['#.#', '###'] },
+    { key: 'tugboat_1', name: 'Tugboat', length: 5, image: 'tugboat-1.png', shape: ['#..', '#..', '###'] },
+]
 
-/** Where Blue hid its fleet: bow and lie. */
-const OUR_PLACES: Record<string, [string, 'h' | 'v']> = {
-    carrier_1: ['B2', 'h'],
-    battleship_1: ['H4', 'v'],
-    destroyer_1: ['B5', 'v'],
-    destroyer_2: ['E9', 'h'],
-    submarine_1: ['D4', 'h'],
-    submarine_2: ['J6', 'v'],
-    speedboat_1: ['E6', 'h'],
-    speedboat_2: ['G7', 'v'],
-    speedboat_3: ['A10', 'h'],
-    dingy_1: ['J1', 'h'],
-    dingy_2: ['C8', 'h'],
+/** Where Blue hid its fleet: the corner of each footprint and how it is turned. */
+const OUR_PLACES: Record<string, [string, Rotation]> = {
+    carrier_1: ['B2', 0],
+    battleship_1: ['H4', 90],
+    destroyer_1: ['B5', 90],
+    submarine_1: ['D4', 0],
+    speedboat_1: ['E6', 0],
+    speedboat_2: ['G7', 90],
+    dingy_1: ['J1', 0],
+    dingy_2: ['C8', 0],
+    icebreaker_1: ['H8', 0],
+    barge_1: ['D7', 0],
+    catamaran_1: ['G1', 0],
+    tugboat_1: ['A8', 0],
 }
 
 /** Red's speedboat the tour sinks, and where it lies. */
@@ -93,10 +95,10 @@ export function shot(
 
 /** Blue's fleet as Blue sees it: every ship placed, the battleship hit once. */
 export const OUR_SHIPS: OwnShip[] = FLEET.map((s) => {
-    const [bow, orientation] = OUR_PLACES[s.key]!
-    const cells = shipCells(bow, orientation, s.length)
+    const [at, rotation] = OUR_PLACES[s.key]!
+    const cells = shipCells(at, rotation, s.shape)
     const hits = OPENING_SHOTS.filter((x) => x.targetTeamId === YOU && x.result === 'hit' && cells.includes(x.coord))
-    return { ...s, bow, orientation, cells, hits: hits.map((x) => x.coord), sunk: false }
+    return { ...s, at, rotation, cells, hits: hits.map((x) => x.coord), sunk: false }
 })
 
 /** A team's public fleet: afloat or sunk, and a sunk ship's cells. */
@@ -106,8 +108,9 @@ export function publicFleet(sunk: string[]): FleetShip[] {
         displayName: s.name,
         length: s.length,
         image: s.image,
+        shape: s.shape,
         sunk: sunk.includes(s.key),
-        ...(sunk.includes(s.key) && s.key === TARGET_SHIP ? { cells: TARGET_CELLS } : {}),
+        ...(sunk.includes(s.key) && s.key === TARGET_SHIP ? { cells: TARGET_CELLS, rotation: 0 as const } : {}),
     }))
 }
 

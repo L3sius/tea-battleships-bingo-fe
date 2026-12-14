@@ -37,6 +37,21 @@ describe('wreckOf', () => {
         expect(wreckOf(ship({ sunk: true, cells: undefined }))).toBeNull()
     })
 
+    it('turns a straight hull clockwise with its rotation, its art drawn bow up', () => {
+        expect(wreckOf(ship({ cells: ['C4', 'D4', 'E4'], rotation: 0 }))).toMatchObject({ rows: 1, cols: 3, turn: 90 })
+        expect(wreckOf(ship({ cells: ['C4', 'D4', 'E4'], rotation: 180 }))).toMatchObject({ turn: 270 })
+        expect(wreckOf(ship({ cells: ['B5', 'B6', 'B7'], rotation: 270 }))).toMatchObject({ rows: 3, cols: 1, turn: 0 })
+    })
+
+    it('boxes a shaped hull by its footprint and masks the gaps', () => {
+        const tug = ship({ key: 'tugboat_1', length: 5, shape: ['#..', '#..', '###'], cells: ['A1', 'B1', 'C1', 'A2', 'A3'] })
+        // No rotation sent: it is worked out from the cells.
+        expect(wreckOf(tug)).toMatchObject({ row: 0, col: 0, rows: 3, cols: 3, turn: 90 })
+        expect(wreckOf(tug)!.mask).toContain('svg')
+        const barge = ship({ key: 'barge_1', length: 4, shape: ['##', '##'], cells: ['C3', 'D3', 'C4', 'D4'], rotation: 180 })
+        expect(wreckOf(barge)).toMatchObject({ rows: 2, cols: 2, turn: 180, mask: null })
+    })
+
     it('falls back to no art when the hull has none', () => {
         expect(wreckOf(ship({ image: null, cells: ['A1', 'A2', 'A3'] }))?.image).toBeNull()
     })

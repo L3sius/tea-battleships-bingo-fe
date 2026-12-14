@@ -5,14 +5,18 @@ export type Phase = 'setup' | 'running' | 'finished'
 export type ShotResult = 'hit' | 'miss' | 'sunk'
 /** A shot as the boards show it now: a decoy hit turns into `decoy` once it is revealed. */
 export type BoardShotResult = ShotResult | 'decoy'
-export type Orientation = 'h' | 'v'
+/** Degrees a ship turns clockwise from its shape. */
+export type Rotation = 0 | 90 | 180 | 270
 export type FinishReason = 'fleet_sunk' | 'time_up' | 'ended_by_admin'
 
 export interface ShipSpec {
     key: string
     name: string
+    /** How many cells it covers. */
     length: number
     image: string | null
+    /** Its footprint at rotation 0, a row per string, `#` for a cell (a plus is ['.#.', '###', '.#.']). */
+    shape: string[]
 }
 
 // GET /rules
@@ -101,8 +105,11 @@ export interface PublicShip {
     name: string
     length: number
     image: string | null
+    shape: string[]
     sunk: boolean
     cells: string[] | null
+    /** Set with `cells`, once the ship is sunk. */
+    rotation: Rotation | null
     sunkAt: string | null
 }
 
@@ -232,9 +239,10 @@ export interface OwnShip {
     name: string
     length: number
     image: string | null
-    /** null until placed. */
-    bow: string | null
-    orientation: Orientation | null
+    shape: string[]
+    /** The top-left corner of its footprint; null until placed. */
+    at: string | null
+    rotation: Rotation | null
     cells: string[] | null
     hits: string[]
     sunk: boolean
@@ -412,7 +420,7 @@ export type AdminAction =
     | { type: 'remove_member'; team: number; name: string }
     | { type: 'add_account'; team: number; member: string; rsn: string }
     | { type: 'remove_account'; team: number; rsn: string }
-    | { type: 'place_ship'; team: number; ship: string; bow: string; orientation: Orientation }
+    | { type: 'place_ship'; team: number; ship: string; at: string; rotation: Rotation }
     | { type: 'remove_ship'; team: number; ship: string }
     | { type: 'start_game' }
     | { type: 'end_game' }

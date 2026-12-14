@@ -86,8 +86,8 @@
                     </div>
                     <div class="ship-status-fleet">
                         <button v-for="ship in placement.ships" :key="ship.key" type="button" class="fleet-hull placeable"
-                            :class="{ placed: !!ship.cells, selected: ship.key === placement.selected, upright: ship.length === 1 }"
-                            :style="{ '--hull-len': ship.length }"
+                            :class="{ placed: !!ship.cells, selected: ship.key === placement.selected, upright: ship.length === 1, shaped: !isStraight(shapeOf(ship)) }"
+                            :style="hullStyle(ship)"
                             :title="`${ship.name} (${ship.length}) — ${ship.cells ? 'placed, click to move' : 'click, then click the board'}`"
                             @click="emit('select', ship.key === placement.selected ? null : ship.key)">
                             <span class="fleet-hull-frame">
@@ -104,7 +104,7 @@
                         <span class="ship-status-placing-hint">{{ placingHint }}</span>
                         <div v-if="selectedShip" class="ship-status-placing-actions">
                             <button type="button" class="ship-status-placing-btn" title="Rotate (R)" @click="emit('rotate')">
-                                ⟳ {{ placement.orientation === 'h' ? 'Across' : 'Down' }}
+                                ⟳ Turn<span class="ship-status-turn">{{ placement.rotation }}°</span>
                             </button>
                             <button v-if="selectedShip.cells" type="button" class="ship-status-placing-btn danger"
                                 @click="emit('remove', selectedShip.key)">
@@ -126,7 +126,7 @@
                          and a short one as a chunky block. -->
                     <div class="ship-status-fleet ice-cards">
                         <span v-for="ship in selected.ships" :key="ship.key" class="fleet-hull"
-                            :class="{ sunk: ship.sunk, upright: ship.length === 1 }" :style="{ '--hull-len': ship.length }"
+                            :class="{ sunk: ship.sunk, upright: ship.length === 1, shaped: !isStraight(shapeOf(ship)) }" :style="hullStyle(ship)"
                             :title="`${ship.displayName} (${ship.length}) — ${ship.sunk ? 'Sunk' : 'Afloat'}`">
                             <span class="fleet-hull-frame">
                                 <img v-if="ship.sunk && ship.image" class="fleet-hull-art" :src="shipImageSrc(ship.image)"
@@ -147,7 +147,7 @@
 <script setup lang="ts">
 import '@/assets/teamShipStatus.css'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import type { Orientation, OwnShip } from '@/api/types'
+import type { OwnShip, Rotation } from '@/api/types'
 import { useGameData, type PendingAttack } from '@/composables/useGameData'
 import { isHit, type Fleet, type Shot, type Team } from '@/utils/gameModel'
 import { ITEM_INFO } from '@/utils/portSarim'
@@ -156,6 +156,7 @@ import { timeLeft } from '@/utils/timeLeft'
 import ItemIcon from '@/components/ItemIcon.vue'
 import { teamColor } from '@/utils/teamColors'
 import { shipImageSrc } from '@/utils/wrecks'
+import { isStraight, shapeOf } from '@/utils/shipShape'
 import { possessive } from '@/utils/possessive'
 import { mineFirst } from '@/utils/mineFirst'
 
@@ -170,7 +171,7 @@ const props = defineProps<{
     /** Shots mid-countdown; their target's tab blinks so people can go watch. */
     pendingAttacks?: PendingAttack[]
     /** Set while the logged-in team may place ships: its tab turns into the ship picker. */
-    placement?: { ships: OwnShip[]; selected: string | null; orientation: Orientation } | null
+    placement?: { ships: OwnShip[]; selected: string | null; rotation: Rotation } | null
 }>()
 
 const emit = defineEmits<{
@@ -181,6 +182,15 @@ const emit = defineEmits<{
 }>()
 
 const { rules, state } = useGameData()
+
+/**
+ * The art's proportions in its tile. A straight hull's art is drawn bow up,
+ * 1 : length; a shaped one's is its footprint at rotation 0.
+ */
+function hullStyle(ship: { length: number; shape?: string[] | null }) {
+    const shape = shapeOf(ship)
+    return { '--hull-len': ship.length, '--hull-w': shape[0]!.length, '--hull-h': shape.length }
+}
 
 const selected = computed(
     () => props.fleets.find((f) => f.teamId === props.selectedTeamId) ?? props.fleets[0] ?? null,
@@ -197,7 +207,7 @@ const selectedShip = computed(() => props.placement?.ships.find((s) => s.key ===
 
 const placingHint = computed(() => {
     if (selectedShip.value) return `Click the board to place the ${selectedShip.value.name}. R rotates, Esc puts it down.`
-    if (placedCount.value < (props.placement?.ships.length ?? 0)) return 'Pick a ship, then click where its bow goes.'
+    if (placedCount.value < (props.placement?.ships.length ?? 0)) return 'Pick a ship, then click where it goes. R turns it.'
     return 'Fleet complete. Click a ship to move it; the game starts when an admin starts it.'
 })
 

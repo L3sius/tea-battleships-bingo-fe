@@ -2,7 +2,7 @@
 // the public /state. The API groups shots by the board they landed on; the
 // components think in attacker/target pairs, so they're flattened here.
 
-import type { BoardShotResult, StateResponse } from '@/api/types'
+import type { BoardShotResult, Rotation, StateResponse } from '@/api/types'
 
 export interface Team {
     id: number
@@ -28,8 +28,12 @@ export interface FleetShip {
     length: number
     sunk: boolean
     image: string | null
-    /** Bow to stern. Only present once the ship is sunk, never while it's afloat. */
+    /** Its footprint at rotation 0 (see ShipSpec). Missing on older payloads: a straight line. */
+    shape?: string[]
+    /** Only present once the ship is sunk, never while it's afloat. */
     cells?: string[]
+    /** How it lay, with `cells`. */
+    rotation?: Rotation
 }
 
 export interface Fleet {
@@ -81,7 +85,9 @@ export function fleetsOf(state: StateResponse | null): Fleet[] {
             length: s.length,
             sunk: s.sunk,
             image: s.image,
+            shape: s.shape,
             ...(s.cells ? { cells: s.cells } : {}),
+            ...(s.rotation !== null && s.rotation !== undefined ? { rotation: s.rotation } : {}),
         })),
     }))
 }

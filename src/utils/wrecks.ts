@@ -1,43 +1,75 @@
-// The backend publishes a ship's cells (bow to stern) once it's sunk, and never
-// while it's afloat. Drawing a wreck is just laying its art over those cells.
+// The backend publishes a ship's cells (and how it was turned) once it's sunk,
+// and never while it's afloat. Drawing a wreck is laying its art over the box
+// those cells fill.
 
+import type { Rotation } from '@/api/types'
 import type { Fleet, FleetShip } from '@/utils/gameModel'
 import { parseCoord } from '@/utils/coord'
+import { shipCells } from '@/utils/board'
+import { ROTATIONS, artTurn, footprintMask, shapeOf, turnShape } from '@/utils/shipShape'
 
 export interface Wreck {
     key: string
     displayName: string
     image: string | null
     cells: string[]
-    /** Top-left cell of the run, for grid placement. */
+    /** Top-left cell of the ship's footprint, for grid placement. */
     row: number
     col: number
+    /** How many cells the footprint spans down and across. */
+    rows: number
+    cols: number
     length: number
+    /** Its long axis, for effects that run along the hull. */
     orientation: 'horizontal' | 'vertical'
+    /** Degrees the art turns clockwise (see artTurn). */
+    turn: number
+    /** Shows only the ship's own cells of the box (a plus, an L), or null for a full rectangle. */
+    mask: string | null
+}
+
+type HullShip = Pick<FleetShip, 'key' | 'displayName' | 'image'> & { shape?: string[] | null; length?: number }
+
+/**
+ * How a ship lies, from its cells: the rotation the server sent, or else the
+ * first turn of its shape that covers exactly those cells.
+ */
+function rotationOf(shape: string[], cells: string[], corner: string): Rotation {
+    const want = [...cells].sort().join()
+    return ROTATIONS.find((r) => shipCells(corner, r, shape).sort().join() === want) ?? 0
 }
 
 /** Where a ship lies, given its cells. Used for wrecks and for a team's own placed ships. */
-export function hullAt(ship: Pick<FleetShip, 'key' | 'displayName' | 'image'>, cells: string[]): Wreck {
+export function hullAt(ship: HullShip, cells: string[], rotation?: Rotation | null): Wreck {
     const positions = cells.map(parseCoord)
-    const rows = positions.map((p) => p.row)
-    const cols = positions.map((p) => p.col)
+    const row = Math.min(...positions.map((p) => p.row))
+    const col = Math.min(...positions.map((p) => p.col))
+    const shape = shapeOf({ shape: ship.shape, length: ship.length ?? cells.length })
+    const corner = String.fromCharCode(65 + col) + (row + 1)
+    const turn = rotation ?? rotationOf(shape, cells, corner)
+    const grid = turnShape(shape, turn)
+    const rows = grid.length
+    const cols = grid[0]?.length ?? 1
     return {
         key: ship.key,
         displayName: ship.displayName,
         image: ship.image ?? null,
         cells,
-        row: Math.min(...rows),
-        col: Math.min(...cols),
+        row,
+        col,
+        rows,
+        cols,
         length: cells.length,
-        // A 1-cell hull has no meaningful orientation, so leave its art unrotated.
-        orientation: cells.length > 1 && new Set(rows).size === 1 ? 'horizontal' : 'vertical',
+        orientation: cols > rows ? 'horizontal' : 'vertical',
+        turn: artTurn(shape, turn),
+        mask: footprintMask(grid),
     }
 }
 
 /** Where a sunk ship lies, or null while it's afloat (or its cells are held back). */
 export function wreckOf(ship: FleetShip): Wreck | null {
     if (!ship.sunk || !ship.cells?.length) return null
-    return hullAt(ship, ship.cells)
+    return hullAt(ship, ship.cells, ship.rotation)
 }
 
 /**

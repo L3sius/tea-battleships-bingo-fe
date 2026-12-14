@@ -108,7 +108,7 @@ export function journalLine(entry: JournalEntry, names: JournalNames, reveal: bo
         case 'remove_account':
             return line('roster', `Unregistered ${c.rsn} (${t})`)
         case 'place_ship': {
-            const where = reveal ? ` at ${c.bow}, ${c.orientation === 'v' ? 'down' : 'across'}` : ''
+            const where = reveal ? ` at ${c.at}, turned ${c.rotation ?? 0}°` : ''
             return line('fleet', `${t} placed the ${names.ship(String(c.ship))}${where}`)
         }
         case 'remove_ship':

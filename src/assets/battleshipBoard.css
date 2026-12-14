@@ -460,8 +460,9 @@
     display: none;
 }
 
-/* Hull art is authored vertically (bow up), aspect 1 : length — which matches a
-   vertically-placed hull's box exactly. */
+/* Each hull's box spans its footprint, and --art-turn (set inline) turns the
+   art to how the ship lies: a straight hull's art is drawn bow up, a shaped
+   one's in its shape's own pose. */
 .sunk-ship-img {
     width: 100%;
     height: 100%;
@@ -469,6 +470,7 @@
     display: block;
     opacity: 0.8;
     filter: saturate(0.6) brightness(1.05);
+    transform: rotate(var(--art-turn, 0deg));
 }
 
 /* Sunk ships lie frozen into the ice: a frosted pane over the hull. */
@@ -482,15 +484,17 @@
     box-shadow: inset 0 0 0 1px rgba(205, 238, 255, 0.3);
 }
 
-/* A horizontally-placed hull's box is wide & short, so size the image to the
-   box's swapped axes and spin it a quarter turn. */
-.sunk-ship-reveal:not(.vertical) .sunk-ship-img {
+/* Turned a quarter, the art lies across the box, so size it to the box's
+   swapped axes before it spins. */
+.sunk-ship-reveal.quarter .sunk-ship-img {
     position: absolute;
-    inset: 0;
-    margin: auto;
+    left: 50%;
+    top: 50%;
     width: 100cqh;
     height: 100cqw;
-    transform: rotate(90deg);
+    /* Centred by translate, not inset + auto margins: those pin the art to the
+       left edge once it is wider than its box (a U or an L stood on end). */
+    transform: translate(-50%, -50%) rotate(var(--art-turn, 0deg));
 }
 
 /* ── Tile detail drawer ── */
@@ -817,15 +821,26 @@
     height: 100%;
     object-fit: contain;
     display: block;
+    transform: rotate(var(--art-turn, 0deg));
 }
 
-.own-ship:not(.vertical) .own-ship-img {
+.own-ship.quarter .own-ship-img {
     position: absolute;
-    inset: 0;
-    margin: auto;
+    left: 50%;
+    top: 50%;
     width: 100cqh;
     height: 100cqw;
-    transform: rotate(90deg);
+    /* Centred by translate, not inset + auto margins: those pin the art to the
+       left edge once it is wider than its box (a U or an L stood on end). */
+    transform: translate(-50%, -50%) rotate(var(--art-turn, 0deg));
+}
+
+/* A plus or an L is masked to its own cells (inline), so its box needs no
+   outline: the tint shows the shape. */
+.own-ship.shaped,
+.sunk-ship-reveal.shaped {
+    border-color: transparent;
+    box-shadow: none;
 }
 
 .battle-board-cell.placeable {
@@ -1287,16 +1302,19 @@
     width: 100%;
     height: 100%;
     object-fit: contain;
+    transform: rotate(var(--art-turn, 0deg));
 }
 
-/* Art is drawn bow up: lying across, it turns a quarter, as the wreck does. */
-.sinking-ship:not(.vertical) .sinking-hull img {
+/* Turned a quarter, as the wreck is. */
+.sinking-ship.quarter .sinking-hull img {
     position: absolute;
-    inset: 0;
-    margin: auto;
+    left: 50%;
+    top: 50%;
     width: 100cqh;
     height: 100cqw;
-    transform: rotate(90deg);
+    /* Centred by translate, not inset + auto margins: those pin the art to the
+       left edge once it is wider than its box (a U or an L stood on end). */
+    transform: translate(-50%, -50%) rotate(var(--art-turn, 0deg));
 }
 
 @keyframes hull-sink-across {

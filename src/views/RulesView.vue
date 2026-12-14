@@ -48,7 +48,11 @@
                     <!-- The fleet as blocks, a cell per square. -->
                     <ul v-if="s.id === 'fleets' && fleet.classes.length" class="rules-ships">
                         <li v-for="cls in fleet.classes" :key="cls.name + cls.length" class="rules-ship">
-                            <span class="rules-ship-cells" aria-hidden="true"><i v-for="n in cls.length" :key="n" /></span>
+                            <span class="rules-ship-cells" aria-hidden="true" :style="{ '--shape-cols': cls.shape[0]!.length }">
+                                <template v-for="(row, r) in cls.shape" :key="r">
+                                    <component :is="cell === '#' ? 'i' : 'span'" v-for="(cell, c) in row" :key="c" />
+                                </template>
+                            </span>
                             <span class="rules-ship-name">{{ cls.name }}<small>{{ cls.length }} {{ cls.length === 1 ? 'cell' : 'cells' }}</small></span>
                             <span class="rules-ship-count" :aria-label="`${cls.count} of them`">×{{ cls.count }}</span>
                         </li>
@@ -99,6 +103,7 @@
 
 <script setup lang="ts">
 import '@/assets/rulesView.css'
+import { shapeOf } from '@/utils/shipShape'
 import { computed } from 'vue'
 import { useGameData } from '@/composables/useGameData'
 import ItemIcon from '@/components/ItemIcon.vue'
@@ -149,12 +154,12 @@ const goldImage = localItemImagePath(GOLD_ICON) ?? GOLD_ICON
 // written into the copy, so the rules can't drift from the real game.
 const fleet = computed(() => {
     const ships = rules.value?.fleet ?? []
-    const classes = new Map<string, { name: string; length: number; count: number }>()
+    const classes = new Map<string, { name: string; length: number; shape: string[]; count: number }>()
     for (const s of ships) {
         const key = `${s.name}|${s.length}`
         const c = classes.get(key)
         if (c) c.count++
-        else classes.set(key, { name: s.name, length: s.length, count: 1 })
+        else classes.set(key, { name: s.name, length: s.length, shape: shapeOf(s), count: 1 })
     }
     return {
         hulls: ships.length,
@@ -270,7 +275,7 @@ const sections = computed<Section[]>(() => {
             icon: 'ship',
             lead: f.hulls ? `Each team has ${f.hulls} ships covering ${f.cells} cells.` : 'Each team has a secret fleet of ships.',
             points: [],
-            callout: 'Ships run **straight across or down**. **They may touch each other**, but never overlap.',
+            callout: 'Every ship **turns four ways**, odd shapes included. **They may touch each other**, even inside a plus or an L, but never overlap.',
         },
         {
             id: 'secret',

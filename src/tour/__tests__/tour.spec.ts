@@ -114,7 +114,7 @@ describe('the tour’s game', () => {
     it('places our fleet as the server would allow', () => {
         const placed: { key: string; cells: string[] }[] = []
         for (const s of OUR_SHIPS) {
-            expect(placementProblem(BOARD, placed, s, s.bow!, s.orientation!)).toBeNull()
+            expect(placementProblem(BOARD, placed, s, s.at!, s.rotation!)).toBeNull()
             placed.push({ key: s.key, cells: s.cells! })
         }
     })

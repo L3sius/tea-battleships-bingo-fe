@@ -29,7 +29,7 @@ const state: StateResponse = {
             stock: [],
             completedTasks: [],
             fleet: [
-                { key: 'dingy_1', name: 'Dingy', length: 1, image: 'dingy-1.png', sunk: true, cells: ['A1'], sunkAt: '2027-01-01T02:00:00Z' },
+                { key: 'dingy_1', name: 'Dingy', length: 1, image: 'dingy-1.png', shape: ['#'], sunk: true, cells: ['A1'], rotation: 0, sunkAt: '2027-01-01T02:00:00Z' },
             ],
             shotsReceived: [{ coord: 'A1', result: 'sunk', ship: 'dingy_1', at: '2027-01-01T02:00:00Z', seed: 5 }],
         },
@@ -51,8 +51,8 @@ const state: StateResponse = {
             stock: [],
             completedTasks: [],
             fleet: [
-                { key: 'dingy_1', name: 'Dingy', length: 1, image: null, sunk: false, cells: null, sunkAt: null },
-                { key: 'carrier_1', name: 'Carrier', length: 5, image: null, sunk: false, cells: null, sunkAt: null },
+                { key: 'dingy_1', name: 'Dingy', length: 1, image: null, shape: ['#'], sunk: false, cells: null, rotation: null, sunkAt: null },
+                { key: 'carrier_1', name: 'Carrier', length: 5, image: null, shape: ['#####'], sunk: false, cells: null, rotation: null, sunkAt: null },
             ],
             shotsReceived: [{ coord: 'C3', result: 'miss', ship: null, at: '2027-01-01T01:00:00Z', seed: 7 }],
         },
@@ -77,7 +77,7 @@ describe('fleetsOf', () => {
     it('keeps cells only for sunk ships and flags a fully sunk fleet', () => {
         const [red, blue] = fleetsOf(state)
         expect(red!.fleetDestroyed).toBe(true)
-        expect(red!.ships[0]).toEqual({ key: 'dingy_1', displayName: 'Dingy', length: 1, sunk: true, image: 'dingy-1.png', cells: ['A1'] })
+        expect(red!.ships[0]).toEqual({ key: 'dingy_1', displayName: 'Dingy', length: 1, sunk: true, image: 'dingy-1.png', shape: ['#'], cells: ['A1'], rotation: 0 })
         expect(blue!.fleetDestroyed).toBe(false)
         expect(blue!.ships[1]).not.toHaveProperty('cells')
     })

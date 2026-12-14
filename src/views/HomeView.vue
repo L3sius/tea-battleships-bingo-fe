@@ -30,7 +30,7 @@
 
                 <BattleshipBoard :owner-id="viewedTeam" :teams="teams" :shape="rules?.board ?? null" :shots="shots"
                     :fleet="viewedFleet" :own-ships="viewingOwn ? me!.ships : null" :can-place="canPlace"
-                    :selected="placing" :orientation="orientation" :can-fire="canFireHere" :bullets="me?.bullets ?? 0"
+                    :selected="placing" :rotation="rotation" :can-fire="canFireHere" :bullets="me?.bullets ?? 0"
                     :force-attack-type="forceAttackType" :last-shot-fired="lastShotFired" :on-fire="fireAt"
                     :hidden-shot-keys="inFlightKeys" :replay="replay" :shields="viewedShields" :sonars="viewedSonars"
                     :decoys="viewingOwn ? me!.decoys : null" @fire-result="handleFireResult" @animating="boardAnimating = $event"
@@ -78,7 +78,8 @@
 import '@/assets/homeView.css'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import * as api from '@/api/client'
-import type { Orientation } from '@/api/types'
+import type { Rotation } from '@/api/types'
+import { nextRotation } from '@/utils/shipShape'
 import LiveFeed from '@/components/LiveFeed.vue'
 import BattleshipBoard from '@/components/BattleshipBoard.vue'
 import TeamShipStatus from '@/components/TeamShipStatus.vue'
@@ -280,7 +281,7 @@ const mySnowBlind = computed(() => state.value?.teams.find((t) => t.id === me.va
 
 const boardHint = computed(() => {
     const phase = state.value?.phase
-    if (canPlace.value) return 'Pick a ship in your Fleets card, then click where its bow goes'
+    if (canPlace.value) return 'Pick a ship in your Fleets card, then click where it goes. R turns it'
     if (phase === 'setup') return 'Captains are placing their fleets'
     // Snow blindness is public anyway, and without this the shot landing elsewhere would look like a bug.
     if (canFireHere.value && mySnowBlind.value) return 'Snow-blind: your next shot lands on a random open cell'
@@ -304,11 +305,11 @@ async function replayShot(shot: Shot) {
 
 // ── Placement ──
 const placing = ref<string | null>(null)
-const orientation = ref<Orientation>('h')
+const rotation = ref<Rotation>(0)
 
 const placement = computed(() =>
     me.value?.canPlaceShips
-        ? { ships: me.value.ships, selected: placing.value, orientation: orientation.value }
+        ? { ships: me.value.ships, selected: placing.value, rotation: rotation.value }
         : null,
 )
 
@@ -318,17 +319,18 @@ function selectShip(key: string | null) {
     // Placing happens on your own board, so bring it up.
     if (me.value) pickTeam(me.value.team)
     const ship = me.value?.ships.find((s) => s.key === key)
-    if (ship?.orientation) orientation.value = ship.orientation
+    if (ship?.rotation !== null && ship?.rotation !== undefined) rotation.value = ship.rotation
 }
 
+// A quarter turn clockwise each time: four ways for every ship.
 function rotate() {
-    orientation.value = orientation.value === 'h' ? 'v' : 'h'
+    rotation.value = nextRotation(rotation.value)
 }
 
-async function placeShip(ship: string, bow: string, o: Orientation) {
+async function placeShip(ship: string, at: string, r: Rotation) {
     if (!teamCode.value) return
     try {
-        await api.placeShip(teamCode.value, ship, bow, o)
+        await api.placeShip(teamCode.value, ship, at, r)
         await refreshMe()
         // Move straight on to the next ship still to place.
         placing.value = me.value?.ships.find((s) => !s.cells && s.key !== ship)?.key ?? null

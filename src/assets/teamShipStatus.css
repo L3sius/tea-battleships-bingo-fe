@@ -523,6 +523,13 @@
     gap: 6px;
 }
 
+/* The current turn beside the Turn button's label, in degrees. */
+.ship-status-turn {
+    margin-left: 6px;
+    font-family: var(--font-mono);
+    opacity: 0.75;
+}
+
 .ship-status-placing-btn {
     padding: 5px 10px;
     border: 1px solid var(--color-border);
@@ -569,6 +576,16 @@
 .ice-cards .fleet-hull-mask {
     width: min(calc(100cqh / var(--hull-len)), 100cqw);
     height: min(100cqh, calc(100cqw * var(--hull-len)));
+    transform: none;
+}
+
+/* A shaped hull (a plus, an L) is drawn in its own pose, not bow up: fit it
+   unturned at its footprint's proportions, in either kind of tile. */
+.fleet-hull.shaped .fleet-hull-art,
+.fleet-hull.shaped .fleet-hull-mask,
+.fleet-hull.shaped.sunk .fleet-hull-frame::before {
+    width: min(100cqw, calc(100cqh * var(--hull-w) / var(--hull-h)));
+    height: min(100cqh, calc(100cqw * var(--hull-h) / var(--hull-w)));
     transform: none;
 }
 
