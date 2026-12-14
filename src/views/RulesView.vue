@@ -229,7 +229,7 @@ const sections = computed<Section[]>(() => {
             icon: 'list',
             lead: `${tasks ? `${tasks} tasks` : 'A list of tasks'}, the same for both teams. Each completed task earns one bullet.`,
             points: [
-                ...(state.value?.phase === 'setup' ? ['The task list is **revealed when the battle starts**, and Port Sarim opens for trade.'] : []),
+                ...(state.value?.phase === 'setup' ? ['A first look at the tasks is in the Live Feed’s **Tasks** tab. **More are revealed when the battle starts**, and Port Sarim opens for trade.'] : []),
                 'See your list and progress in the Live Feed’s **Tasks** tab.',
                 'Loot, kill counts, agility laps, slayer tasks, clue caskets, combat achievements and pets all come in through Dink. **Each task counts once.**',
                 '**Bullets never expire**: spend them or save them.',

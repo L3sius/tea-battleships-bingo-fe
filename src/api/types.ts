@@ -28,7 +28,7 @@ export interface RulesResponse {
     board: BoardShape
     fleet: ShipSpec[]
     endsAt: string | null
-    /** 0 until the game starts: the tasks are secret during setup. */
+    /** 0 until the game starts: during setup only a preview of the tasks is out, and the full count stays secret. */
     tasks: number
     shop: ShopRules
 }

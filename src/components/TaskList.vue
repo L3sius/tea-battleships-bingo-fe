@@ -29,8 +29,8 @@
             </button>
         </div>
 
-        <p v-if="state?.phase === 'setup'" class="task-list-note">
-            Progress starts counting when the game starts. Until then, this is the list to plan around.
+        <p v-if="preview" class="task-list-note">
+            A first look at the tasks. More are revealed when the game starts, and progress starts counting then.
         </p>
 
         <template v-if="tasks.length">
@@ -132,11 +132,13 @@ function formatClock(ts: string) {
 
 // For the team cards. Completions are public on /state for every team; the task
 // list is the same for both sides, so the viewed team's list gives the total.
-// Until it loads there's no total, and the cards show the count alone.
+// Until it loads there's no total, and the cards show the count alone. Neither is
+// there during setup, when the list is only a preview and its length isn't the total.
 function doneCount(teamId: number) {
     return state.value?.teams.find((t) => t.id === teamId)?.completedTasks.length ?? 0
 }
-const taskTotal = computed(() => tasks.value.length)
+const preview = computed(() => state.value?.phase === 'setup')
+const taskTotal = computed(() => (preview.value ? 0 : tasks.value.length))
 
 // Closest to done first, so the tasks worth pushing are at the top.
 // One group at a time ("Raids", "Slayer"), or everything. Kept when you switch
