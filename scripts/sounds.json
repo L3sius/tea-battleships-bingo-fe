@@ -63,5 +63,35 @@
     "sled-ride": { "id": 1863, "name": "sled_start_longer", "gain": -5.3, "about": "6 dB under the levelling rule, so it sits under Earl Grey's greeting." },
     "sled-crash": { "id": 1870, "name": "sledcrash", "gain": -6.6 },
     "present-unwrap": { "id": 5104, "name": "xmas21_unwrap_present", "gain": 9.4 }
+  },
+  "music": {
+    "doom-music": {
+      "about": "Not from the cache: an 11.5 s cut of The Doom (Julian Surma; the Doom of Mokhaiotl's fight) from the OSRS Wiki's recording, the build into its full section, faded in 0.3 s and out over its last 1.5 s, levelled to -24 LUFS integrated like tea-tweetea's music: ffmpeg -ss <from> -t <length> -i The_Doom.ogg -af \"afade=t=in:d=0.3,afade=t=out:st=10:d=1.5,volume=<gain>dB,alimiter=limit=0.95:level=false\" -c:a aac -b:a 96k public/sounds/doom-music.m4a",
+      "source": "https://oldschool.runescape.wiki/images/The_Doom.ogg",
+      "from": 195.5,
+      "length": 11.5,
+      "gain": -8.0
+    },
+    "kraken-music": {
+      "about": "An 8.5 s cut of Troubled Waters (the Kraken Cove's track), from where it swells, made like doom-music with the fade out at 7 s.",
+      "source": "https://oldschool.runescape.wiki/images/Troubled_Waters.ogg",
+      "from": 32.5,
+      "length": 8.5,
+      "gain": 6.6
+    },
+    "tempoross-music": {
+      "about": "An 11.5 s cut of Tempor of the Storm (Ian Taylor; the Tempoross fight), the run into its loudest passage, made like doom-music.",
+      "source": "https://oldschool.runescape.wiki/images/Tempor_of_the_Storm.ogg",
+      "from": 344.2,
+      "length": 11.5,
+      "gain": -2.5
+    },
+    "nex-music": {
+      "about": "A 10.5 s cut of Zaros Zeitgeist (Nex's fight), from the build out of its quiet middle into the full section, made like doom-music with the fade out at 9 s.",
+      "source": "https://oldschool.runescape.wiki/images/Zaros_Zeitgeist.ogg",
+      "from": 192.5,
+      "length": 10.5,
+      "gain": -6.7
+    }
   }
 }

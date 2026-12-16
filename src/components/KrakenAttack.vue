@@ -11,7 +11,7 @@
 <script setup lang="ts">
 import '@/assets/attackCanvas.css'
 import '@/assets/overheadText.css'
-import { ref } from 'vue'
+import { onUnmounted, ref } from 'vue'
 import type { ShotResult } from '@/api/types'
 import { loadAnimationClips, loadEffect, loadNpc, need, pose, type Clip, type Posed } from '@/characters/clips'
 import { loadIndex, loadModel } from '@/characters/files'
@@ -29,7 +29,7 @@ import {
     type KrakenPlan,
 } from '@/utils/kraken'
 import { overheadX } from '@/utils/overhead'
-import { playSound } from '@/utils/sound'
+import { playMusic, playSound } from '@/utils/sound'
 import AttackImpact from './AttackImpact.vue'
 
 const props = defineProps<{
@@ -96,6 +96,16 @@ const EXPLOSIVE_SCALE = 2
 const BLAST_SCALE = 1.5
 /** The blast goes off on top of the whirlpool, not under it. */
 const BLAST_LIFT = 20
+/**
+ * Its music, Troubled Waters (from the OSRS Wiki's recording), quietly under it from the blast that
+ * wakes it until it's gone: a cut whose swell lands about when its wave does (scripts/sounds.json
+ * says how it was made).
+ */
+const MUSIC = '/sounds/kraken-music.m4a'
+const MUSIC_LEVEL = 0.7
+
+let releaseMusic: (() => void) | null = null
+onUnmounted(() => releaseMusic?.())
 
 const speech = ref<{ x: number; y: number; text: string } | null>(null)
 
@@ -229,7 +239,10 @@ async function stage(rect: DOMRect) {
 
         soundsAt(t, tl)
         if (t >= tl.impactAt) once('strike', strike)
-        if (t >= tl.goneAt) finish('kraken')
+        if (t >= tl.goneAt) {
+            releaseMusic?.()
+            finish('kraken')
+        }
 
         render(canvas, shown, view)
         return isFinished('diver') && isFinished('kraken')
@@ -340,6 +353,7 @@ function lineAt(t: number, tl: Timeline): string | null {
 function soundsAt(t: number, tl: Timeline) {
     if (t >= 0) once('whirl', () => playSound('/sounds/whirlpool.m4a'))
     if (t >= tl.releaseAt) once('throw', () => playSound('/sounds/throw.m4a'))
+    if (t >= tl.blastAt) once('music', () => (releaseMusic = playMusic(MUSIC, MUSIC_LEVEL)))
     if (t >= tl.blastAt) {
         once('blast', () => playSound('/sounds/explosion.m4a'))
         once('splash', () => playSound('/sounds/water-splash.m4a'))

@@ -11,7 +11,7 @@
 <script setup lang="ts">
 import '@/assets/attackCanvas.css'
 import '@/assets/overheadText.css'
-import { ref } from 'vue'
+import { onUnmounted, ref } from 'vue'
 import type { ShotResult } from '@/api/types'
 import { loadAnimationClips, loadNpc, pose } from '@/characters/clips'
 import { loadIndex } from '@/characters/files'
@@ -19,7 +19,7 @@ import type { Figure } from '@/characters/stage'
 import { useAttackStage } from '@/composables/useAttackStage'
 import { overheadX } from '@/utils/overhead'
 import { castLine, planStorm, sinkLine } from '@/utils/tempoross'
-import { playSound } from '@/utils/sound'
+import { playMusic, playSound } from '@/utils/sound'
 import AttackImpact from './AttackImpact.vue'
 
 const props = defineProps<{
@@ -75,6 +75,16 @@ const FADE_OUT = 15
 const TURN = Math.PI / 3
 /** How high over Tempoross its lines go, in game units. */
 const SPEECH_HEIGHT = 40
+/**
+ * Its fight's music, Tempor of the Storm (from the OSRS Wiki's recording), quietly under it from
+ * the moment it surfaces until it's gone: a cut that reaches the track's loudest passage about when
+ * the bolt lands (scripts/sounds.json says how it was made).
+ */
+const MUSIC = '/sounds/tempoross-music.m4a'
+const MUSIC_LEVEL = 0.7
+
+let releaseMusic: (() => void) | null = null
+onUnmounted(() => releaseMusic?.())
 
 const speech = ref<{ x: number; y: number; text: string } | null>(null)
 
@@ -178,6 +188,7 @@ async function stage(rect: DOMRect) {
         render(canvas, shown, view)
         if (t < tl.goneAt || t < tl.cloudGoneAt) return false
         speech.value = null
+        releaseMusic?.()
         finish('storm')
         return true
     })
@@ -232,6 +243,7 @@ function lineAt(t: number, tl: Timeline): string | null {
 /** The game's sounds, each once as `t` passes its moment. */
 function soundsAt(t: number, tl: Timeline) {
     if (t >= 0) once('surface', () => playSound('/sounds/tempoross-surface.m4a'))
+    if (t >= 0) once('music', () => (releaseMusic = playMusic(MUSIC, MUSIC_LEVEL)))
     // The crack is right at the start of the game's lightning sound; the thunder rolls after it.
     if (t >= tl.strikeAt - CRACK_LEAD) once('crack', () => playSound('/sounds/tempoross-lightning.m4a'))
     if (t >= tl.strikeAt + THUNDER_AFTER) once('thunder', () => playSound('/sounds/thunder.m4a'))

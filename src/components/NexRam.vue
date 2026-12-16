@@ -15,7 +15,7 @@
 <script setup lang="ts">
 import '@/assets/attackCanvas.css'
 import '@/assets/overheadText.css'
-import { ref } from 'vue'
+import { onUnmounted, ref } from 'vue'
 import type { ShotResult } from '@/api/types'
 import { loadAnimationClips, loadEffect, loadNpc, need, pose } from '@/characters/clips'
 import { loadIndex, loadModel } from '@/characters/files'
@@ -23,7 +23,7 @@ import type { Figure } from '@/characters/stage'
 import { useAttackStage } from '@/composables/useAttackStage'
 import { HIS_NAME, NEX_SIZE, nexRamLines, planNexRam, RAM_NAME } from '@/utils/nexRam'
 import { NAME_GAP, overheadX } from '@/utils/overhead'
-import { playFootstep, playSound } from '@/utils/sound'
+import { playFootstep, playMusic, playSound } from '@/utils/sound'
 import AttackImpact from './AttackImpact.vue'
 
 const props = defineProps<{
@@ -78,6 +78,16 @@ const CHEST = 0.6
 const HANDS = 0.55
 /** Turned a little towards the viewer from side-on, like Solo H. */
 const SIDE_ON = Math.PI / 2 - 0.35
+/**
+ * Her fight's music, Zaros Zeitgeist (from the OSRS Wiki's recording), quietly under it from her
+ * summoning until she's gone: a cut of the build into its full section, which lands about when she
+ * casts (scripts/sounds.json says how it was made).
+ */
+const MUSIC = '/sounds/nex-music.m4a'
+const MUSIC_LEVEL = 0.7
+
+let releaseMusic: (() => void) | null = null
+onUnmounted(() => releaseMusic?.())
 
 const speeches = ref<{ who: string; x: number; y: number; text: string }[]>([])
 const names = ref<{ who: string; x: number; y: number; text: string; opacity: number }[]>([])
@@ -224,6 +234,7 @@ async function stage(rect: DOMRect) {
         if (t >= summonAt && t < nexGoneAt) {
             const into = t - summonAt
             once('summon', () => playSound('/sounds/nex-arrive.m4a'))
+            once('music', () => (releaseMusic = playMusic(MUSIC, MUSIC_LEVEL)))
             if (t >= castAt && t < castAt + clips.nexCast.animation.ticks) {
                 once('cast', () => playSound('/sounds/nex-cast.m4a'))
                 pose(nex, clips.nexCast, t - castAt, false)
@@ -250,7 +261,10 @@ async function stage(rect: DOMRect) {
             once('leave', () => playSound('/sounds/nex-leave.m4a'))
             if (spot(leaving, summon, t - nexLeavesAt, plan.nex.x, plan.nex.feetY)) shown.push(leaving)
         }
-        if (t >= nexGoneAt) finish('nex')
+        if (t >= nexGoneAt) {
+            releaseMusic?.()
+            finish('nex')
+        }
 
         // Her curse in flight, from her hands to his chest.
         const flown = (t - launchAt) / FLIGHT

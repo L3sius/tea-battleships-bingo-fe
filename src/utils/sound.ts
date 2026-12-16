@@ -38,6 +38,10 @@ watch(volume, (v) => {
     } catch {
         // Persisting is best-effort only.
     }
+    if (music) {
+        if (v === 0) stopMusic()
+        else applyMusicVolume()
+    }
     // Copy first: silencing a sound removes it from the set as we iterate.
     for (const audio of [...playing]) {
         if (v === 0) {
@@ -121,6 +125,96 @@ export function playSound(path: string) {
     } catch {
         // Ignore — construction itself can throw in unsupported environments.
     }
+}
+
+// ── Music under an attack ──
+// One track at a time, faded in and out, under the attack's sounds and following the master
+// volume. Attacks that want the same track share it: a second Doom while the first is still on
+// keeps the music going rather than starting it again, and it fades only once neither wants it.
+
+/** Fades, in ms. */
+const MUSIC_FADE_IN = 600
+const MUSIC_FADE_OUT = 1500
+const MUSIC_STEP = 50
+
+let music: {
+    path: string
+    audio: HTMLAudioElement
+    /** How loud the track plays at full master volume, 0–1. */
+    level: number
+    /** Where its fade is (0 silent, 1 full) and where it's heading. */
+    fade: number
+    target: number
+    holders: number
+    timer: ReturnType<typeof setInterval> | null
+} | null = null
+
+function applyMusicVolume() {
+    if (music) music.audio.volume = clamp01(music.level * volume.value * music.fade)
+}
+
+function stopMusic() {
+    if (!music) return
+    if (music.timer) clearInterval(music.timer)
+    music.audio.pause()
+    music = null
+}
+
+/** Fades the music towards `target` (0 or 1) over `ms`; it stops once faded out. */
+function fadeMusic(target: number, ms: number) {
+    const current = music
+    if (!current) return
+    current.target = target
+    if (current.timer) clearInterval(current.timer)
+    const step = MUSIC_STEP / ms
+    current.timer = setInterval(() => {
+        if (music !== current) return clearInterval(current.timer!)
+        current.fade = target > current.fade ? Math.min(target, current.fade + step) : Math.max(target, current.fade - step)
+        applyMusicVolume()
+        if (current.fade !== target) return
+        clearInterval(current.timer!)
+        current.timer = null
+        if (target === 0) stopMusic()
+    }, MUSIC_STEP)
+}
+
+/**
+ * Starts `path` fading in at `level` (0–1 at full master volume), or keeps it going if it's on
+ * already; another track fades out first. Returns what lets it go: once everyone who asked for it
+ * has, it fades out. Like playSound, it never throws and stays silent when it can't play.
+ */
+export function playMusic(path: string, level: number): () => void {
+    let released = false
+    const release = () => {
+        if (released) return
+        released = true
+        if (music?.path !== path) return
+        music.holders--
+        if (music.holders <= 0) fadeMusic(0, MUSIC_FADE_OUT)
+    }
+    try {
+        if (silenced || volume.value === 0) return release
+        if (music?.path === path) {
+            music.holders++
+            fadeMusic(1, MUSIC_FADE_IN)
+            return release
+        }
+        stopMusic()
+        const audio = new Audio(path)
+        music = { path, audio, level, fade: 0, target: 1, holders: 1, timer: null }
+        applyMusicVolume()
+        const playing = music
+        audio.addEventListener('ended', () => {
+            if (music === playing) stopMusic()
+        })
+        audio.play().catch(() => {
+            if (music === playing) stopMusic()
+        })
+        fadeMusic(1, MUSIC_FADE_IN)
+    } catch {
+        // Ignore: a silent attack is fine.
+    }
+    return release
 }
 
 let audioContext: AudioContext | null = null
