@@ -756,6 +756,126 @@
         256,
         128
       ]
+    },
+    "doom-rock-1": {
+      "model": "spot-3388",
+      "animation": {
+        "id": 12440,
+        "framemap": 2447,
+        "ticks": 93
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "doom-rock-2": {
+      "model": "spot-3390",
+      "animation": {
+        "id": 12440,
+        "framemap": 2447,
+        "ticks": 93
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "doom-rock-3": {
+      "model": "spot-3392",
+      "animation": {
+        "id": 12440,
+        "framemap": 2447,
+        "ticks": 93
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "doom-rock-impact": {
+      "model": "spot-3404",
+      "animation": {
+        "id": 12442,
+        "framemap": 2449,
+        "ticks": 33
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "doom-charge": {
+      "model": "spot-3412",
+      "animation": {
+        "id": 12451,
+        "framemap": 2446,
+        "ticks": 60
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "doom-beam-head": {
+      "model": "spot-3409",
+      "animation": {
+        "id": 12447,
+        "framemap": 2446,
+        "ticks": 6
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "doom-beam-middle": {
+      "model": "spot-3410",
+      "animation": {
+        "id": 12448,
+        "framemap": 2446,
+        "ticks": 6
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "doom-beam-impact": {
+      "model": "spot-3413",
+      "animation": {
+        "id": 12450,
+        "framemap": 2446,
+        "ticks": 30
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "doom-mound-emerge": {
+      "model": "spot-3449",
+      "animation": {
+        "id": 12474,
+        "framemap": 2448,
+        "ticks": 150
+      },
+      "scale": [
+        128,
+        128
+      ]
+    },
+    "doom-mound-burrow": {
+      "model": "spot-3450",
+      "animation": {
+        "id": 12475,
+        "framemap": 2448,
+        "ticks": 150
+      },
+      "scale": [
+        128,
+        128
+      ]
     }
   },
   "members": {
@@ -763,9 +883,10 @@
     "Complex": "members/complex",
     "L3sius": "members/l3sius",
     "ReaperS0raka": "members/reapers0raka",
+    "L3sie": "members/l3sie",
+    "Vyturys": "members/vyturys",
     "Chrisog": "members/chrisog",
     "Chrogbottom": "members/chrogbottom",
-    "Vyturys": "members/vyturys",
     "Tidusbaby": "members/tidusbaby",
     "LuckyImp": "members/luckyimp",
     "Jaytee": "members/jaytee",
@@ -774,6 +895,7 @@
     "Joakim": "members/joakim",
     "Ivae": "members/ivae",
     "Dead IVIoney": "members/dead-ivioney",
+    "Ron Shagwell": "members/ron-shagwell",
     "Hollar": "members/hollar",
     "Parala": "members/parala",
     "Sensei": "members/sensei",
@@ -784,6 +906,7 @@
     "Housework": "members/housework",
     "Morsure": "members/morsure",
     "Morland": "members/morland",
+    "Meecree": "members/meecree",
     "Aurorin": "members/aurorin",
     "404Itachi": "members/404itachi",
     "Jageris Jr": "members/jageris-jr",
@@ -792,15 +915,18 @@
     "Zazarolla": "members/zazarolla",
     "0 pensijos": "members/0-pensijos",
     "Katute": "members/katute",
-    "Heart-Cho": "members/heart-cho",
     "Void-Cho": "members/void-cho",
+    "Mid-Cho": "members/mid-cho",
     "2strong 4u": "members/2strong-4u",
     "Hetgevaar": "members/hetgevaar",
     "PEPS1": "members/peps1",
     "TheMada": "members/themada",
     "Kim Jong Hun": "members/kim-jong-hun",
     "Fi end": "members/fi-end",
-    "OG Kala": "members/og-kala"
+    "OG Kala": "members/og-kala",
+    "Mc Macchiato": "members/mc-macchiato",
+    "Mc Red": "members/mc-red",
+    "Cen Sational": "members/cen-sational"
   },
   "items": {
     "sled": {
@@ -919,6 +1045,149 @@
       "scale": [
         128,
         128
+      ]
+    },
+    "doom": {
+      "model": "npc-14707",
+      "scale": [
+        90,
+        90
+      ],
+      "skin": "npc-14707"
+    }
+  },
+  "skeletal": {
+    "doom-emerge": {
+      "id": 12418,
+      "ticks": 150,
+      "sounds": [
+        [
+          3,
+          10358
+        ],
+        [
+          16,
+          10305
+        ],
+        [
+          19,
+          10333
+        ],
+        [
+          76,
+          10296
+        ]
+      ]
+    },
+    "doom-idle": {
+      "id": 12405,
+      "ticks": 60,
+      "sounds": []
+    },
+    "doom-rock-throw": {
+      "id": 12407,
+      "ticks": 90,
+      "sounds": [
+        [
+          6,
+          10362
+        ],
+        [
+          18,
+          10291
+        ],
+        [
+          27,
+          10292
+        ],
+        [
+          38,
+          10371
+        ],
+        [
+          73,
+          10338
+        ]
+      ]
+    },
+    "doom-beam-charge": {
+      "id": 12408,
+      "ticks": 60,
+      "sounds": [
+        [
+          2,
+          10363
+        ],
+        [
+          16,
+          10291
+        ],
+        [
+          22,
+          10292
+        ]
+      ]
+    },
+    "doom-beam-charge-loop": {
+      "id": 12409,
+      "ticks": 30,
+      "sounds": [
+        [
+          2,
+          10346
+        ]
+      ]
+    },
+    "doom-beam-fire": {
+      "id": 12411,
+      "ticks": 60,
+      "sounds": [
+        [
+          4,
+          10334
+        ],
+        [
+          21,
+          10302
+        ]
+      ]
+    },
+    "doom-burrow": {
+      "id": 12420,
+      "ticks": 150,
+      "sounds": [
+        [
+          3,
+          10306
+        ],
+        [
+          6,
+          10294
+        ],
+        [
+          40,
+          10286
+        ],
+        [
+          55,
+          10366
+        ],
+        [
+          101,
+          10290
+        ],
+        [
+          121,
+          10360
+        ],
+        [
+          133,
+          10332
+        ],
+        [
+          137,
+          10356
+        ]
       ]
     }
   }

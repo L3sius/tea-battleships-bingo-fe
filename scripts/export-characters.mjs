@@ -22,15 +22,17 @@
 //
 // Usage: node scripts/export-characters.mjs [--hub <path to tea-hub>] [--tweetea <path to tea-tweetea-fe>]
 //
-//   index.json             { characters, animations, effects, members, props, npcs }, see src/characters/files.ts
+//   index.json             { characters, animations, effects, members, props, npcs, skeletal }, see src/characters/files.ts
 //   models/<name>.bin      a model (encodeModel); <slug>.<animation>.bin is a character holding
 //                          what that animation puts in their hands (a teacup while drinking)
 //   models/members/<name>.bin  a member as they look on tea-hub
 //   models/item-<key>.bin  a worn item on its own (`items`), drawn over a character in their pose
 //   models/loc-<id>.bin    a prop (an object's models, merged and recoloured)
 //   models/npc-<id>.bin    an NPC (its models, merged and recoloured)
+//   models/npc-<id>.skin.bin  the bones that move each of its vertices, for skeletal animations (encodeSkin)
 //   framemaps/<id>.bin     a skeleton (encodeFramemap)
 //   anims/<id>.bin         an animation (encodeAnimation)
+//   skeletal/<id>.bin      a skeletal (maya) animation, baked to bone matrices (encodeSkeletal)
 //   sprites/<key>.png      a sprite from the game's interface (a hit splat), as the game draws it
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -63,6 +65,7 @@ const { default: ItemLoader } = await load('node_modules/osrscachereader/src/cac
 const { default: KitLoader } = await load('node_modules/osrscachereader/src/cacheReader/loaders/KitLoader.js')
 const { default: SpotAnimLoader } = await load('node_modules/osrscachereader/src/cacheReader/loaders/SpotAnimLoader.js')
 const { default: ObjectLoader } = await load('node_modules/osrscachereader/src/cacheReader/loaders/ObjectLoader.js')
+const { default: NpcLoader } = await load('node_modules/osrscachereader/src/cacheReader/loaders/NpcLoader.js')
 const { openCache, framemapOf } = await load('cache.mjs')
 
 const config = JSON.parse(readFileSync(path.join(here, 'characters.json'), 'utf8'))
@@ -145,6 +148,16 @@ ObjectLoader.prototype.load = function (bytes, id) {
         return { id, broken: true }
     }
 }
+// NPCs likewise: reading one reads them all, and since rev 243 one (16576) uses an opcode the
+// package misreads, which would otherwise stop every NPC from loading.
+const npcLoad = NpcLoader.prototype.load
+NpcLoader.prototype.load = function (bytes, id) {
+    try {
+        return npcLoad.call(this, bytes, id)
+    } catch {
+        return { id, broken: true }
+    }
+}
 
 // --- Files (little-endian) ---
 
@@ -220,6 +233,50 @@ function encodeAnimation(framemapId, frames, lengths) {
             w.i16(frame.translator_z[t])
         }
     })
+    return w.buffer()
+}
+
+/**
+ * A skeletal (maya) model's skin: per vertex, u8 bone count, then per bone u8 bone index and u8
+ * weight out of 255. A vertex with no bones stays where it is.
+ */
+function encodeSkin(skin) {
+    const w = new Writer()
+    for (const bones of skin) {
+        w.u8(bones.length)
+        for (const [bone, weight] of bones) {
+            w.u8(bone)
+            w.u8(weight)
+        }
+    }
+    return w.buffer()
+}
+
+/** A skeletal animation's bone matrices are stored as i16: rotation (and scale) times this... */
+const SKELETAL_ROTATION = 16384
+/** ...and translation, in game units, times this. */
+const SKELETAL_TRANSLATION = 16
+
+/**
+ * A skeletal (maya) animation baked to its bones' skinning matrices: u16 bone count, u16 frame
+ * count, u8 client ticks per frame, u8 0, then per frame per bone the 3x4 matrix column by column
+ * (m0 m1 m2, m4 m5 m6, m8 m9 m10 times SKELETAL_ROTATION, m12 m13 m14 times
+ * SKELETAL_TRANSLATION), each i16. The matrices work on (x, -y, z) of a vertex in game space and
+ * give (x, -y, z) back, the way the client poses these models.
+ */
+function encodeSkeletal(frames, boneCount, step) {
+    const w = new Writer()
+    w.u16(boneCount)
+    w.u16(frames.length)
+    w.u8(step)
+    w.u8(0)
+    const quantize = (value, by) => Math.round(value * by)
+    for (const matrices of frames) {
+        for (const m of matrices) {
+            for (const k of [0, 1, 2, 4, 5, 6, 8, 9, 10]) w.i16(quantize(m[k], SKELETAL_ROTATION))
+            for (const k of [12, 13, 14]) w.i16(quantize(m[k], SKELETAL_TRANSLATION))
+        }
+    }
     return w.buffer()
 }
 
@@ -617,19 +674,73 @@ for (const [key, id] of Object.entries(config.props ?? {})) {
 }
 // NPCs are the game's creatures (the Kraken, its whirlpool): their models merged and recoloured
 // like a prop's, with the size the game draws them at. Animations that move them go in
-// propAnimations too, on their own skeletons.
+// propAnimations too, on their own skeletons. An NPC is its id, or { id, parts, skeletal }:
+// `parts` keeps only those of its models (by position in its list), to leave out the see-through
+// shadows newer NPCs carry, and `skeletal` names the newer skeletal (maya) animations that move it
+// (the Doom of Mokhaiotl), which export with a skin for the model (see skeletal below).
 index.npcs = {}
-for (const [key, id] of Object.entries(config.npcs ?? {})) {
+const skeletalNpcs = []
+for (const [key, entry] of Object.entries(config.npcs ?? {})) {
+    const id = typeof entry === 'number' ? entry : entry.id
     const def = await cache.getDef(IndexType.CONFIGS, ConfigType.NPC, id)
     if (!def?.models?.length) throw new Error(`${key}: NPC ${id} has no model`)
+    const parts = entry.parts ? entry.parts.map((i) => def.models[i]) : def.models
+    if (parts.some((modelId) => modelId === undefined)) throw new Error(`${key}: NPC ${id} has no part ${entry.parts}`)
     const model = emptyModel()
-    for (const modelId of def.models) await addPart(model, modelId, recolorOf(def))
+    for (const modelId of parts) await addPart(model, modelId, recolorOf(def))
     const modelName = `npc-${id}`
     const bytes = encodeModel(model)
     writeFileSync(path.join(out, 'models', `${modelName}.bin`), bytes)
     // The client scales an NPC's model: x and z by widthScale/128, y by heightScale/128.
     index.npcs[key] = { model: modelName, scale: [def.widthScale ?? 128, def.heightScale ?? 128] }
-    console.log(`${key} (NPC ${id} "${def.name}", models ${def.models.join(', ')}): ${kb(bytes)}`)
+    console.log(`${key} (NPC ${id} "${def.name}", models ${parts.join(', ')}): ${kb(bytes)}`)
+    if (entry.skeletal) skeletalNpcs.push({ key, modelName, parts, animations: entry.skeletal })
+}
+
+// Skeletal (maya) animations move a model's vertices by bones, each vertex by a weighted mix of a
+// few, rather than by the groups a classic skeleton moves. They're baked here to each bone's
+// skinning matrix per frame, as osrscachereader's loadMayaAnimation works them out, and the
+// browser blends them per vertex (src/characters/skin.ts). Every other client tick is kept, and
+// the browser blends between them. Each also lists the sounds the game plays on its frames.
+const SKELETAL_STEP = 2
+index.skeletal = {}
+mkdirSync(path.join(out, 'skeletal'), { recursive: true })
+for (const npc of skeletalNpcs) {
+    const skin = []
+    for (const modelId of npc.parts) {
+        const def = (await cache.getFile(IndexType.MODELS, modelId)).def
+        for (let v = 0; v < def.vertexCount; v++) {
+            const bones = def.animayaGroups?.[v] ?? []
+            skin.push(bones.map((bone, i) => [bone, def.animayaScales[v][i]]))
+        }
+    }
+    const skinBytes = encodeSkin(skin)
+    writeFileSync(path.join(out, 'models', `${npc.modelName}.skin.bin`), skinBytes)
+    index.npcs[npc.key].skin = npc.modelName
+    console.log(`${npc.key} skin: ${kb(skinBytes)}`)
+
+    for (const [key, id] of Object.entries(npc.animations)) {
+        const seq = (await cache.getFile(IndexType.CONFIGS.id, ConfigType.SEQUENCE.id, id)).def
+        if (!(seq.animMayaID > 0)) throw new Error(`${key} (${id}) isn't a skeletal animation`)
+        const keyframes = (await cache.getAllFiles(IndexType.KEYFRAMES.id, seq.animMayaID >> 16, { isAnimaya: true }))[0].def
+        const bones = keyframes.framemap.animayaSkeleton.getAllBones()
+        const used = Math.max(...skin.flat().map(([bone]) => bone))
+        if (used >= bones.length) throw new Error(`${key} (${id}) has ${bones.length} bones; the skin uses ${used}`)
+        const length = seq.animMayaEnd
+        const frames = []
+        for (let at = 0; at < length; at += SKELETAL_STEP) {
+            // The last frame is kept as it is, so an animation ends where the game's does.
+            const frame = Math.min(at, length - 1)
+            bones.forEach((bone, i) => keyframes.method727(frame, bone, i, keyframes.field1257))
+            frames.push(bones.map((bone) => [...bone.method687(keyframes.field1257).matrixVals]))
+        }
+        const bytes = encodeSkeletal(frames, bones.length, SKELETAL_STEP)
+        writeFileSync(path.join(out, 'skeletal', `${id}.bin`), bytes)
+        // The sounds on its frames, by client tick, as the game plays them.
+        const sounds = (seq.frameSounds ?? []).flatMap((sound, tick) => (sound ? [[tick, sound.id]] : []))
+        index.skeletal[key] = { id, ticks: length, sounds }
+        console.log(`${key} (skeletal ${id}, ${bones.length} bones, ${frames.length} frames): ${kb(bytes)}`)
+    }
 }
 for (const [key, id] of Object.entries(config.propAnimations ?? {})) {
     index.animations[key] = await exportAnimation(id)

@@ -247,7 +247,17 @@
     "nex-summon": 2017,
     "nex-smoke-travel": 1997,
     "nex-smoke-impact": 1998,
-    "smokepuff-large": 188
+    "smokepuff-large": 188,
+    "doom-rock-1": 3388,
+    "doom-rock-2": 3390,
+    "doom-rock-3": 3392,
+    "doom-rock-impact": 3404,
+    "doom-charge": 3412,
+    "doom-beam-head": 3409,
+    "doom-beam-middle": 3410,
+    "doom-beam-impact": 3413,
+    "doom-mound-emerge": 3449,
+    "doom-mound-burrow": 3450
   },
   "items": {
     "sled": "Sled"
@@ -326,6 +336,23 @@
     "molanisk": 1,
     "draynor-tree": 4416,
     "nex": 11278,
-    "ram": 1262
+    "ram": 1262,
+    "doom": {
+      "id": 14707,
+      "parts": [
+        0,
+        1,
+        2
+      ],
+      "skeletal": {
+        "doom-emerge": 12418,
+        "doom-idle": 12405,
+        "doom-rock-throw": 12407,
+        "doom-beam-charge": 12408,
+        "doom-beam-charge-loop": 12409,
+        "doom-beam-fire": 12411,
+        "doom-burrow": 12420
+      }
+    }
   }
 }

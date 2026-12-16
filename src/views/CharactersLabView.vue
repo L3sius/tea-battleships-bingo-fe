@@ -62,6 +62,8 @@
             :result="shot.result" attacker-color="#7fb8ff" defender-name="Blue" :seed="shot.id" @done="shot = null" />
         <SledDrop v-else-if="shot && attackType === 'sled'" :key="'z' + shot.id" :target-el="shot.el"
             :result="shot.result" attacker-color="#7fb8ff" defender-name="Blue" :seed="shot.id" @done="shot = null" />
+        <DoomAttack v-else-if="shot && attackType === 'doom'" :key="'o' + shot.id" :target-el="shot.el"
+            :result="shot.result" attacker-color="#7fb8ff" defender-name="Blue" :seed="shot.id" @done="shot = null" />
         <CannonShot v-else-if="shot" :key="'c' + shot.id" :target-el="shot.el" :result="shot.result"
             attacker-color="#7fb8ff" defender-name="Blue" :crew="crew" :seed="shot.id" @done="shot = null" />
     </div>
@@ -72,7 +74,7 @@
 // to check the export and the renderer before an attack animation uses them, and a stand-in
 // board to play the attacks built on them (Solo H and his Port Sarim barrage, the cannon, the shooting star, the god wizards,
 // the Kraken, Tempoross's storm, Parala's molanisks, Complex's snakes, Chrisog's eggs, the train,
-// Vyturys's trees, Nex cursing Ram Effect, Earl Grey's sled) and the one drawn in CSS (the seamen).
+// Vyturys's trees, Nex cursing Ram Effect, Earl Grey's sled, Solo H and Chrisog meeting Doom) and the one drawn in CSS (the seamen).
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import {
     loadAnimation,
@@ -98,9 +100,10 @@ import TrainAttack from '@/components/TrainAttack.vue'
 import DraynorTrees from '@/components/DraynorTrees.vue'
 import NexRam from '@/components/NexRam.vue'
 import SledDrop from '@/components/SledDrop.vue'
+import DoomAttack from '@/components/DoomAttack.vue'
 import MolaniskAttack from '@/components/MolaniskAttack.vue'
 
-const attacks = ['solo-h', 'barrage', 'cannon', 'star', 'gods', 'kraken', 'storm', 'snake', 'seamen', 'molanisk', 'egg', 'train', 'tree', 'ram', 'sled'] as const
+const attacks = ['solo-h', 'barrage', 'cannon', 'star', 'gods', 'kraken', 'storm', 'snake', 'seamen', 'molanisk', 'egg', 'train', 'tree', 'ram', 'sled', 'doom'] as const
 const asked = new URLSearchParams(window.location.search).get('attack')
 const attackType = ref<(typeof attacks)[number]>(attacks.find((a) => a === asked) ?? 'solo-h')
 const crewText = ref(new URLSearchParams(window.location.search).get('crew') ?? 'Solo H, L3sius, Vyturys, Someone New')

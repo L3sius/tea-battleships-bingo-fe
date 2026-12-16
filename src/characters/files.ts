@@ -57,9 +57,46 @@ export interface CharacterIndex {
     items?: Record<string, { model: string }>
     /** Objects from the game world (locs), like the parts of a dwarf multicannon. */
     props?: Record<string, { model: string }>
-    /** The game's creatures, with the client's scale for them (x/z then y, out of 128). */
-    npcs?: Record<string, { model: string; scale: [number, number] }>
+    /**
+     * The game's creatures, with the client's scale for them (x/z then y, out of 128). One moved by
+     * skeletal animations has a skin too: the bones that move each of its vertices.
+     */
+    npcs?: Record<string, { model: string; scale: [number, number]; skin?: string }>
+    /** Skeletal (maya) animations, the newer kind that moves a skinned model by its bones. */
+    skeletal?: Record<string, SkeletalEntry>
 }
+
+export interface SkeletalEntry {
+    id: number
+    /** Length in client ticks. */
+    ticks: number
+    /** The sounds the game plays on it: [client tick, sound id]. */
+    sounds: [number, number][]
+}
+
+/** Per vertex, the bones that move it and how much each does (weights out of 1). */
+export interface Skin {
+    /** Where each vertex's bones start in `bones` and `weights`; one more entry than vertices. */
+    starts: Uint32Array
+    bones: Uint8Array
+    weights: Float32Array
+}
+
+/**
+ * A skeletal animation baked to its bones' skinning matrices, `step` client ticks apart: per
+ * frame per bone 12 numbers, the 3x4 matrix column by column. They work on (x, -y, z) of a vertex
+ * in game space and give (x, -y, z) back.
+ */
+export interface SkeletalAnimation {
+    boneCount: number
+    frameCount: number
+    step: number
+    matrices: Float32Array
+}
+
+/** How encodeSkeletal in scripts/export-characters.mjs stores the matrices as i16. */
+export const SKELETAL_ROTATION = 16384
+export const SKELETAL_TRANSLATION = 16
 
 /** A face that no fading entry touches. */
 export const NO_ALPHA_LABEL = 255
@@ -79,6 +116,7 @@ function reader(buffer: ArrayBuffer) {
             at += 2
             return v
         },
+        done: () => at >= view.byteLength,
     }
 }
 
@@ -143,6 +181,35 @@ export function decodeAnimation(buffer: ArrayBuffer): Animation {
     return { framemap, frames, ticks }
 }
 
+export function decodeSkin(buffer: ArrayBuffer): Skin {
+    const r = reader(buffer)
+    const starts: number[] = [0]
+    const bones: number[] = []
+    const weights: number[] = []
+    while (!r.done()) {
+        for (let n = r.u8(); n > 0; n--) {
+            bones.push(r.u8())
+            weights.push(r.u8() / 255)
+        }
+        starts.push(bones.length)
+    }
+    return { starts: Uint32Array.from(starts), bones: Uint8Array.from(bones), weights: Float32Array.from(weights) }
+}
+
+export function decodeSkeletal(buffer: ArrayBuffer): SkeletalAnimation {
+    const r = reader(buffer)
+    const boneCount = r.u16()
+    const frameCount = r.u16()
+    const step = r.u8()
+    r.u8()
+    const matrices = new Float32Array(frameCount * boneCount * 12)
+    for (let at = 0; at < matrices.length; at += 12) {
+        for (let k = 0; k < 9; k++) matrices[at + k] = r.i16() / SKELETAL_ROTATION
+        for (let k = 9; k < 12; k++) matrices[at + k] = r.i16() / SKELETAL_TRANSLATION
+    }
+    return { boneCount, frameCount, step, matrices }
+}
+
 // --- Loading: each file once, shared; a failed load is retried next time ---
 
 const BASE = '/characters/'
@@ -168,3 +235,5 @@ export const loadIndex = () =>
 export const loadModel = (name: string) => once(`models/${name}.bin`, decodeModel)
 export const loadFramemap = (id: number) => once(`framemaps/${id}.bin`, decodeFramemap)
 export const loadAnimation = (id: number) => once(`anims/${id}.bin`, decodeAnimation)
+export const loadSkin = (name: string) => once(`models/${name}.skin.bin`, decodeSkin)
+export const loadSkeletal = (id: number) => once(`skeletal/${id}.bin`, decodeSkeletal)

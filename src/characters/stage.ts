@@ -6,8 +6,9 @@
 // Models come in game space (y down), so a figure turns them over as it shows them.
 import * as THREE from 'three'
 import { hslToRgb } from './color'
-import type { AnimationFrame, Framemap, Model } from './files'
+import type { AnimationFrame, Framemap, Model, SkeletalAnimation, Skin } from './files'
 import { pose } from './pose'
+import { skinPose } from './skin'
 
 /** How far the camera looks down, like the game's default camera pitch. */
 export const PITCH = (22 * Math.PI) / 180
@@ -44,6 +45,8 @@ export class Figure {
     private readonly posed: Int32Array
     private readonly alphas: Uint8Array
     private shown: AnimationFrame | null | undefined = undefined
+    /** The blended bone matrices of a skeletal pose. */
+    private boneScratch: Float32Array | null = null
 
     constructor(
         private readonly model: Model,
@@ -88,6 +91,21 @@ export class Figure {
         if (frame === this.shown) return
         this.shown = frame
         pose(this.model, skeleton, frame, this.posed, this.alphas)
+        this.draw()
+    }
+
+    /** Poses the model `ticks` into a skeletal animation, by the bones `skin` ties its vertices to. */
+    showSkinned(skin: Skin, animation: SkeletalAnimation, ticks: number, loop: boolean): void {
+        this.shown = undefined
+        const size = animation.boneCount * 12
+        if (!this.boneScratch || this.boneScratch.length < size) this.boneScratch = new Float32Array(size)
+        skinPose(this.model, skin, animation, ticks, loop, this.posed, this.boneScratch)
+        this.alphas.set(this.model.alphas)
+        this.draw()
+    }
+
+    /** Writes the posed corners and transparency into the mesh. */
+    private draw(): void {
         const out = this.positions.array as Float32Array
         const colors = this.colors.array as Float32Array
         const faces = this.model.faces

@@ -128,6 +128,10 @@
                             :seed="shot.seed"
                             @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)"
                             @clear="onShotClear(shot.id)" />
+                        <DoomAttack v-else-if="shot.attackType === 'doom'" :target-el="shot.targetEl"
+                            :result="shot.result" :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
+                            :seed="shot.seed"
+                            @burst="onShotBurst(shot.coord)" @done="onShotDone(shot.id)" />
                         <TemporossStorm v-else :target-el="shot.targetEl" :result="shot.result"
                             :attacker-color="colorOf(shot.attackerTeamId)" :defender-name="ownerName"
                             :seed="shot.seed"
@@ -214,6 +218,7 @@ import MolaniskAttack from './MolaniskAttack.vue'
 import SoloHAttack from './SoloHAttack.vue'
 import NexRam from './NexRam.vue'
 import SledDrop from './SledDrop.vue'
+import DoomAttack from './DoomAttack.vue'
 import StarCrash from './StarCrash.vue'
 import GodSpells from './GodSpells.vue'
 import KrakenAttack from './KrakenAttack.vue'

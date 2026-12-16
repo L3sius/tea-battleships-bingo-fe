@@ -5,11 +5,16 @@ import {
     loadAnimation,
     loadFramemap,
     loadModel,
+    loadSkeletal,
+    loadSkin,
     type Animation,
     type AnimationEntry,
     type CharacterIndex,
     type Framemap,
     type Model,
+    type SkeletalAnimation,
+    type SkeletalEntry,
+    type Skin,
 } from './files'
 import { frameAt } from './pose'
 import type { Figure } from './stage'
@@ -68,6 +73,36 @@ export async function loadEffect(
 export async function loadNpc(index: CharacterIndex, key: string): Promise<{ model: Model; scale: [number, number] }> {
     const entry = need(index.npcs?.[key], key)
     return { model: await loadModel(entry.model), scale: entry.scale }
+}
+
+/** A skeletal animation, its length in client ticks and the sounds the game plays on it. */
+export interface SkeletalClip {
+    animation: SkeletalAnimation
+    ticks: number
+    sounds: [number, number][]
+}
+
+/**
+ * One of the export's creatures moved by skeletal animations (the Doom of Mokhaiotl): its model,
+ * scale and skin, and its animations, each under the name the attack uses for it.
+ */
+export async function loadSkeletalNpc<Name extends string>(
+    index: CharacterIndex,
+    key: string,
+    keys: Record<Name, string>,
+): Promise<{ model: Model; scale: [number, number]; skin: Skin; clips: Record<Name, SkeletalClip> }> {
+    const entry = need(index.npcs?.[key], key)
+    const names = Object.keys(keys) as Name[]
+    const entries = names.map((name) => need<SkeletalEntry>(index.skeletal?.[keys[name]], keys[name]))
+    const [model, skin, animations] = await Promise.all([
+        loadModel(entry.model),
+        loadSkin(need(entry.skin, `${key}'s skin`)),
+        Promise.all(entries.map((e) => loadSkeletal(e.id))),
+    ])
+    const clips = Object.fromEntries(
+        names.map((name, i) => [name, { animation: animations[i]!, ticks: entries[i]!.ticks, sounds: entries[i]!.sounds }]),
+    ) as Record<Name, SkeletalClip>
+    return { model, scale: entry.scale, skin, clips }
 }
 
 /** Poses `figure` `ticks` into `clip`, holding the last frame at the end unless it loops. */
