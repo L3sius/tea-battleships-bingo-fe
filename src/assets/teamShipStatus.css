@@ -58,6 +58,83 @@
     outline-offset: 2px;
 }
 
+/* A team's logo, round and ringed in its colour. Only the full-width, three-column layout
+   (homeView.css) shows it: the two-column layout of a tall window and the stacked mobile one go
+   without. How wide the fleet panel is there depends on the window's shape, so the panel itself
+   decides: the logo sits above the name, all centred, and moves beside it only once the tabs are
+   wide enough for both. */
+.fleet-tab-logo {
+    display: none;
+}
+
+@media (min-width: 1181px) and (aspect-ratio > 4/3) {
+    .ship-status {
+        container: fleet / inline-size;
+    }
+
+    .fleet-tab.has-logo {
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding-block: 12px 10px;
+        text-align: center;
+    }
+
+    /* Sized to the panel, so a long name stays on one line in a narrow column. */
+    .fleet-tab.has-logo .fleet-tab-name {
+        justify-content: center;
+        font-size: clamp(14px, 6.5cqi, 22px);
+    }
+
+    .fleet-tab.has-logo .fleet-tab-purse {
+        justify-content: center;
+    }
+
+    .fleet-tab-logo {
+        display: block;
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2px solid color-mix(in srgb, var(--team-color) 70%, transparent);
+    }
+
+    /* Room for both side by side: the logo on the left, the name level with its middle (the
+       purse under the name once there is one), the pair centred in the tab. */
+    @container fleet (min-width: 440px) {
+        .fleet-tab.has-logo {
+            display: grid;
+            grid-template-columns: auto minmax(0, max-content);
+            align-content: center;
+            justify-items: start;
+            column-gap: 14px;
+            row-gap: 4px;
+            text-align: left;
+        }
+
+        .fleet-tab.has-logo .fleet-tab-name {
+            align-self: end;
+            font-size: 22px;
+        }
+
+        .fleet-tab.has-logo .fleet-tab-purse {
+            align-self: start;
+        }
+
+        /* No purse yet (before the start): the name alone takes both rows, centred on the logo. */
+        .fleet-tab.has-logo .fleet-tab-name:last-child {
+            grid-row: 1 / span 2;
+            align-self: center;
+        }
+
+        .fleet-tab-logo {
+            grid-row: 1 / span 2;
+            width: 72px;
+            height: 72px;
+        }
+    }
+}
+
 .fleet-tab-name {
     display: flex;
     align-items: flex-start;

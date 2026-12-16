@@ -6,11 +6,13 @@
             <!-- One tab per team: picking one shows its waters on the board and its fleet below. -->
             <div class="fleet-tabs" role="tablist" aria-label="Fleets">
                 <button v-for="team in mineFirst(fleets, myTeamId, (f) => f.teamId)" :key="team.teamId" type="button" role="tab" class="fleet-tab"
-                    :class="{ active: team.teamId === selectedTeamId }"
+                    :class="{ active: team.teamId === selectedTeamId, 'has-logo': teamLogo(team.teamName) }"
                     :style="{ '--team-color': teamColor(teams, team.teamId) }"
                     :aria-selected="team.teamId === selectedTeamId"
                     :title="team.teamId === myTeamId ? 'Your team' : `See ${possessive(team.teamName)} waters`"
                     @click="emit('update:selectedTeamId', team.teamId)">
+                    <!-- The team's logo, beside its name; only where the page is wide enough (teamShipStatus.css). -->
+                    <img v-if="teamLogo(team.teamName)" class="fleet-tab-logo" :src="teamLogo(team.teamName)!" alt="" />
                     <span class="fleet-tab-name">
                         <span class="fleet-tab-label">{{ team.teamName }}</span>
                         <span v-if="targetedTeams.has(team.teamId)" class="fleet-tab-incoming" title="Attack incoming">!</span>
@@ -155,6 +157,7 @@ import { useTeamTasks } from '@/composables/useTeamTasks'
 import { timeLeft } from '@/utils/timeLeft'
 import ItemIcon from '@/components/ItemIcon.vue'
 import { teamColor } from '@/utils/teamColors'
+import { teamLogo } from '@/utils/teamLogos'
 import { shipImageSrc } from '@/utils/wrecks'
 import { isStraight, shapeOf } from '@/utils/shipShape'
 import { possessive } from '@/utils/possessive'
