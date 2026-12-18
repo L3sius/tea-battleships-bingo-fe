@@ -1,6 +1,6 @@
 import { describe as group, expect, it } from 'vitest'
 import type { ActivityItem } from '@/api/types'
-import { compactLine, describe, feedEntries, rewardText, type TeamCompletion } from '@/utils/feedEntries'
+import { compactLine, describe, feedEntries, rewardText, withFeedItem, type TeamCompletion } from '@/utils/feedEntries'
 
 group('describe', () => {
     it('lists loot with its source and total value', () => {
@@ -97,5 +97,22 @@ group('rewardText', () => {
         expect(rewardText({ bullets: 2, plundered: 0 })).toBe('+2 bullets')
         expect(rewardText({ bullets: 0, plundered: 1 })).toBe('plundered')
         expect(rewardText({ bullets: 1, plundered: 1 })).toBe('+1 bullet, 1 plundered')
+    })
+})
+
+group('withFeedItem', () => {
+    const item = (id: number) => ({ id }) as ActivityItem
+    const ids = (items: ActivityItem[]) => items.map((i) => i.id)
+
+    it('puts a pushed item in id order, newest first', () => {
+        expect(ids(withFeedItem([item(9), item(5)], item(12), 10))).toEqual([12, 9, 5])
+        expect(ids(withFeedItem([item(9), item(5)], item(7), 10))).toEqual([9, 7, 5])
+        expect(ids(withFeedItem([item(9), item(5)], item(2), 10))).toEqual([9, 5, 2])
+    })
+
+    it('skips an item it already has, and keeps to the limit', () => {
+        const items = [item(9), item(5)]
+        expect(withFeedItem(items, item(5), 10)).toBe(items)
+        expect(ids(withFeedItem(items, item(12), 2))).toEqual([12, 9])
     })
 })

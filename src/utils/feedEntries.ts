@@ -129,3 +129,14 @@ export function feedEntries(activity: ActivityItem[], completions: TeamCompletio
     // Newest first. Parsed, not compared as strings: the API drops trailing zero fractions of a second.
     return entries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
 }
+
+/**
+ * A feed list (newest first, by id) with one pushed item added: in its place by id, once only,
+ * keeping at most `limit` items.
+ */
+export function withFeedItem(items: ActivityItem[], item: ActivityItem, limit: number): ActivityItem[] {
+    if (items.some((i) => i.id === item.id)) return items
+    const at = items.findIndex((i) => i.id < item.id)
+    const next = at < 0 ? [...items, item] : [...items.slice(0, at), item, ...items.slice(at)]
+    return next.slice(0, limit)
+}

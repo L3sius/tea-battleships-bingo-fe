@@ -171,14 +171,16 @@
 
 <script setup lang="ts">
 import '@/assets/statisticsView.css'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import * as api from '@/api/client'
-import type { ActivityItem, HoursView, TaskView } from '@/api/types'
+import type { ActivityItem, HoursView } from '@/api/types'
 import CrewBoard from '@/components/CrewBoard.vue'
 import ItemIcon from '@/components/ItemIcon.vue'
-import { useGameData } from '@/composables/useGameData'
+import { onFeedItem, onReconnect, useGameData } from '@/composables/useGameData'
+import { useTeamTaskLists } from '@/composables/useTeamTasks'
 import { useSession } from '@/composables/useSession'
 import { carries, formatPlayed } from '@/utils/carries'
+import { withFeedItem } from '@/utils/feedEntries'
 import { isHit } from '@/utils/gameModel'
 import { wikiImageUrl } from '@/utils/itemImage'
 import { mineFirst } from '@/utils/mineFirst'
@@ -211,10 +213,15 @@ async function loadPets() {
     }
 }
 loadPets()
-// A pet is Dink activity, which the stream doesn't announce: look again now and then, and on any game change.
-const petTimer = setInterval(() => document.visibilityState === 'visible' && loadPets(), 30000)
-onBeforeUnmount(() => clearInterval(petTimer))
-watch(() => state.value?.seq, loadPets)
+// Loaded once; the stream pushes each new pet, and a reconnect loads them again.
+const stopPetFeed = onFeedItem((item) => {
+    if (item.observation.kind === 'pet') petItems.value = withFeedItem(petItems.value, item, 500)
+})
+const stopPetReload = onReconnect(loadPets)
+onBeforeUnmount(() => {
+    stopPetFeed()
+    stopPetReload()
+})
 
 const pets = computed(() => petShelf(petItems.value))
 const missingArt = ref(new Set<number>())
@@ -278,19 +285,8 @@ const teamRows = computed(() =>
 
 // ── Carried and Yoinked: from every team's task list, whose crew shares say who did the most. ──
 
-const taskLists = ref<Record<number, TaskView[]>>({})
-let tasksRequest = 0
-async function loadTasks() {
-    const id = ++tasksRequest
-    try {
-        const lists = await Promise.all(teams.value.map(async (t) => [t.id, await api.getTeamTasks(t.id)] as const))
-        if (id === tasksRequest) taskLists.value = Object.fromEntries(lists)
-    } catch {
-        // Keep what we had; the next game change tries again.
-    }
-}
-// Any completion moves the game's seq, so that's when the stats can change.
-watch([() => state.value?.seq, () => teams.value.length], loadTasks, { immediate: true })
+// Shared with the task lists elsewhere, and kept up to date by the stream.
+const { lists: taskLists } = useTeamTaskLists(computed(() => teams.value.map((t) => t.id)))
 
 const teamCarries = computed(() => new Map(Object.entries(taskLists.value).map(([id, list]) => [Number(id), carries(list)])))
 

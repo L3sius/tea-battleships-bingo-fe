@@ -1,14 +1,15 @@
 import { ref, watch } from 'vue'
 import * as api from '@/api/client'
 import type { ActivityItem } from '@/api/types'
-import { useGameData } from '@/composables/useGameData'
+import { onFeedItem, onReconnect } from '@/composables/useGameData'
+import { withFeedItem } from '@/utils/feedEntries'
 
-// Every team's Dink activity, for the Live Feed. The stream doesn't announce
-// activity (thousands of drops would flood it), so it's polled, and refetched
-// whenever the game state moves, which is when a drop counted towards a task.
-// The team filter goes to the server. (The API also takes `counted`, for drops
-// that moved a task only; the feed no longer offers that filter.)
-const POLL_MS = 10000
+// Every team's Dink activity, for the Live Feed. Loaded once (and again when the
+// team filter changes or the stream reconnects); after that the stream pushes each
+// new item. The team filter goes to the server, and pushed items are filtered the
+// same way. (The API also takes `counted`; the feed no longer offers that filter.)
+/** As many as the server returns by default. */
+const LIMIT = 200
 
 const activity = ref<ActivityItem[]>([])
 /** null: every team. */
@@ -22,20 +23,20 @@ async function refresh() {
         const items = await api.getFeed({ team: teamFilter.value })
         if (id === request) activity.value = items
     } catch {
-        // A failed poll just keeps the last feed; the next one tries again.
+        // A failed load keeps the last feed; the next reconnect or filter change tries again.
     }
 }
 
 function start() {
     if (started) return
     started = true
-    const { state } = useGameData()
     refresh()
-    setInterval(() => {
-        if (document.visibilityState === 'visible') refresh()
-    }, POLL_MS)
     watch(teamFilter, refresh)
-    watch(() => state.value?.seq, refresh)
+    onFeedItem((item) => {
+        if (teamFilter.value !== null && item.team !== teamFilter.value) return
+        activity.value = withFeedItem(activity.value, item, LIMIT)
+    })
+    onReconnect(refresh)
 }
 
 export function useActivity() {

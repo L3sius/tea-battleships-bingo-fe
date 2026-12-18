@@ -475,6 +475,13 @@ export interface StreamUpdate {
     seq: number
     at: string
     events: GameEvent[]
+    /**
+     * `/state` as of this update, on live updates. Null on updates replayed after a reconnect: those refetch.
+     * Optional so a backend from before the data-carrying stream still works.
+     */
+    state?: StateResponse | null
+    /** By team id, the rows of that team's task list that changed (`{}`: none). Null when `state` is. */
+    tasks?: Record<string, TaskView[]> | null
 }
 
 /** `GET /hours`: time played during the game, from Dink's logins and logouts. Cached a minute server-side. */

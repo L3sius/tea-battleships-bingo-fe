@@ -1,6 +1,6 @@
 import { computed, nextTick, ref } from 'vue'
 import * as api from '@/api/client'
-import type { GameEvent, RulesResponse, ShopItemKey, ShotResult, StateResponse, StreamUpdate } from '@/api/types'
+import type { ActivityItem, GameEvent, RulesResponse, ShopItemKey, ShotResult, StateResponse, StreamUpdate, TaskView } from '@/api/types'
 import { useSession } from '@/composables/useSession'
 import { barrageAttackers, barrageKey } from '@/utils/barrage'
 import { fireCallFor, fireVoiceSrc } from '@/utils/fireVoice'
@@ -120,8 +120,16 @@ function coalesced(fn: () => Promise<void>) {
     }
 }
 
+/**
+ * Takes a newer state. A refetch that set off before a pushed update can land after it, and must not put the
+ * board back.
+ */
+function applyState(next: StateResponse) {
+    if (!state.value || next.seq >= state.value.seq) state.value = next
+}
+
 const refreshState = coalesced(async () => {
-    state.value = await api.getState()
+    applyState(await api.getState())
 })
 const refreshMe = coalesced(session.refreshMe)
 // The task count only appears in /rules from the start.
@@ -135,7 +143,41 @@ function refreshAll() {
     refreshMe()
 }
 
-function handleEvent(evt: GameEvent, at: string, barrages: Set<number>) {
+// ── What the stream pushes besides the state ──
+// The stream carries the data, so views apply it instead of refetching (see docs/api.md, GET /stream).
+
+type Listener<T extends unknown[]> = (...args: T) => void
+const feedListeners = new Set<Listener<[ActivityItem]>>()
+const taskRowListeners = new Set<Listener<[number, TaskView[]]>>()
+const tasksStaleListeners = new Set<Listener<[number | null]>>()
+const reconnectListeners = new Set<Listener<[]>>()
+
+function listen<T extends unknown[]>(set: Set<Listener<T>>, fn: Listener<T>) {
+    set.add(fn)
+    return () => {
+        set.delete(fn)
+    }
+}
+
+/** Each accepted Dink post, shaped as a `/feed` item. */
+export const onFeedItem = (fn: Listener<[ActivityItem]>) => listen(feedListeners, fn)
+/** Task rows that changed, for one team. */
+export const onTaskRows = (fn: Listener<[number, TaskView[]]>) => listen(taskRowListeners, fn)
+/** A team's task list (or every team's, null) may have changed without its rows coming along: reload it. */
+export const onTasksStale = (fn: Listener<[number | null]>) => listen(tasksStaleListeners, fn)
+/** The stream came back after a drop: anything not replayed by seq (the feed) has to be reloaded. */
+export const onReconnect = (fn: Listener<[]>) => listen(reconnectListeners, fn)
+
+/** What an update's events call for, beyond what a live update already brought. */
+interface Needs {
+    state: boolean
+    me: boolean
+    rules: boolean
+    /** Teams whose task lists the events touched; null in the set means every team. */
+    tasks: Set<number | null>
+}
+
+function handleEvent(evt: GameEvent, at: string, barrages: Set<number>, needs: Needs) {
     switch (evt.type) {
         case 'shot_fired':
             announceAttack(
@@ -150,24 +192,46 @@ function handleEvent(evt: GameEvent, at: string, barrages: Set<number>) {
                     barrage: barrages.has(evt.attacker),
                 },
                 at,
+                needs,
             )
             break
         // Bullets and tasks are public, so any team's change shows on /state.
         case 'team_updated':
-            refreshState()
-            if (evt.team === session.myTeamId.value) refreshMe()
+            needs.state = true
+            needs.tasks.add(evt.team)
+            if (evt.team === session.myTeamId.value) needs.me = true
             break
         case 'roster_changed':
         case 'game_started':
-            refreshAll()
+            needs.state = needs.me = needs.rules = true
+            needs.tasks.add(null)
             break
         case 'game_finished':
         // A Port Sarim line can change either team (a plunder, a revealed decoy), and the ledger is on /state.
         case 'port_sarim':
-            refreshState()
-            refreshMe()
+            needs.state = needs.me = true
             break
     }
+}
+
+/** Applies one stream update: its events, then the data it carries or, on a replay, refetches. */
+function applyUpdate(update: StreamUpdate) {
+    const needs: Needs = { state: false, me: false, rules: false, tasks: new Set() }
+    const barrages = barrageAttackers(update.events)
+    for (const evt of update.events) handleEvent(evt, update.at, barrages, needs)
+    // After the events, so a shot it carries is already marked in flight and stays hidden until it lands.
+    if (update.state) {
+        applyState(update.state)
+        for (const [team, rows] of Object.entries(update.tasks ?? {})) {
+            taskRowListeners.forEach((fn) => fn(Number(team), rows))
+        }
+    } else {
+        if (needs.state) refreshState()
+        needs.tasks.forEach((team) => tasksStaleListeners.forEach((fn) => fn(team)))
+    }
+    // Your own team's ships, bullets and gold are private, so they're never on the public stream.
+    if (needs.me) refreshMe()
+    if (needs.rules) refreshRules()
 }
 
 /**
@@ -176,16 +240,13 @@ function handleEvent(evt: GameEvent, at: string, barrages: Set<number>) {
  * start, so its result stays hidden everywhere (see inFlight) — even when other
  * events reload the state while the countdown runs.
  */
-function announceAttack(shot: ShotFiredSignal, at: string) {
+function announceAttack(shot: ShotFiredSignal, at: string, needs: Needs) {
     const key = shotKey(shot)
     if (announced.has(key)) return
     announced.add(key)
-    if (Date.now() - Date.parse(at) > STALE_SHOT_MS) {
-        refreshState()
-        return
-    }
+    needs.state = true
+    if (Date.now() - Date.parse(at) > STALE_SHOT_MS) return
     inFlight.value.set(key, shot)
-    refreshState()
 
     pendingAttacks.value.push({ attackerTeamId: shot.attackerTeamId, targetTeamId: shot.targetTeamId, coord: shot.coord })
     // A voice calls the shot (in place of the old siren), the same line for every viewer, and the
@@ -223,32 +284,46 @@ function start() {
     // replays as if it had just been fired.
     api.getState()
         .then((s) => {
-            state.value = s
+            applyState(s)
             for (const shot of shotsOf(s)) announced.add(shotKey(shot))
             lastSeq ??= s.seq
         })
         .catch(reportError)
     session.refreshMe().catch(reportError)
 
+    let dropped = false
     api.connectStream(
         {
             update: (ev) => {
                 const update = JSON.parse(ev.data) as StreamUpdate
                 if (lastSeq !== null && update.seq <= lastSeq) return
                 lastSeq = update.seq
-                const barrages = barrageAttackers(update.events)
-                for (const evt of update.events) handleEvent(evt, update.at, barrages)
+                applyUpdate(update)
+            },
+            feed: (ev) => {
+                const item = JSON.parse(ev.data) as ActivityItem
+                feedListeners.forEach((fn) => fn(item))
             },
             // An admin rewrote history: everything may have changed.
             resync: (ev) => {
                 lastSeq = Number(ev.lastEventId) || lastSeq
                 refreshAll()
+                tasksStaleListeners.forEach((fn) => fn(null))
+                reconnectListeners.forEach((fn) => fn())
             },
         },
         () => lastSeq,
         {
-            onOpen: () => (connected.value = true),
-            onDrop: () => (connected.value = false),
+            onOpen: () => {
+                connected.value = true
+                // Missed updates replay by seq; feed lines aren't kept, so views reload those.
+                if (dropped) reconnectListeners.forEach((fn) => fn())
+                dropped = false
+            },
+            onDrop: () => {
+                connected.value = false
+                dropped = true
+            },
         },
     )
 }

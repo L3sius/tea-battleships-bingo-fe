@@ -81,7 +81,7 @@
 
 <script setup lang="ts">
 import '@/assets/crew.css'
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import * as api from '@/api/client'
 import type { CrewPlayer, CrewView } from '@/api/types'
 import { useGameData } from '@/composables/useGameData'
@@ -94,7 +94,7 @@ const STATUS = { active: 'Active', online: 'Online', offline: 'Offline' } as con
 // task completing does move the stream, so that refetches at once.
 const POLL_MS = 30000
 
-const { state, teams } = useGameData()
+const { teams } = useGameData()
 const crew = ref<CrewView | null>(null)
 const failed = ref(false)
 const now = ref(Date.now())
@@ -127,5 +127,4 @@ onMounted(() => {
     }, POLL_MS)
 })
 onUnmounted(() => clearInterval(timer))
-watch(() => state.value?.seq, refresh)
 </script>
