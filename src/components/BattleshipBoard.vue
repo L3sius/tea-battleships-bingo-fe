@@ -17,7 +17,7 @@
                         @mouseenter="onCellHover($event, cell)">
                         <!-- Markers sit above hull art, so a hit on a ship stays readable. -->
                         <span v-if="cell.playable && shotAt.has(cell.coord) && !isHidden(cell.coord)" class="shot-marker"
-                            :class="[markerClass(cell.coord), { 'over-wreck': hullCells.has(cell.coord) }]">
+                            :class="[markerClass(cell.coord), { 'over-wreck': hullCells.has(cell.coord), 'on-own-ship': afloatOwnCells.has(cell.coord) }]">
                             {{ markerText(cell.coord) }}
                         </span>
                         <span v-else-if="ownDecoyAt.has(cell.coord)" class="decoy-marker" aria-hidden="true"><ItemIcon :src="ITEM_INFO.decoy.icon" alt="" /></span>
@@ -481,6 +481,10 @@ function sinkBubbles(ship: Wreck) {
         animationDelay: `${i * 0.1}s`,
     }))
 }
+
+// Your own ships still afloat: a hit there cracks the ice under the hull and
+// gets a bold X over it, so you can see at a glance where you've been hit.
+const afloatOwnCells = computed(() => new Set(ownHulls.value.filter((h) => !h.sunk).flatMap((h) => h.cells)))
 
 const hullCells = computed(() => {
     const set = new Set<string>()
