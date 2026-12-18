@@ -6,7 +6,9 @@
 #   compressed or cached here: the live stream must flow, and the server compresses its own JSON.
 # - /srv/battleships/site is a link to the live release, which each deploy moves.
 # - Vite names the built code and styles after their content (/assets/*), so they are cached for a
-#   year. Pages, images and sounds are revalidated on every visit, so a deploy shows at once.
+#   year. The item icons (/images/items/*) mirror the wiki, whose files don't change under the same
+#   name, so they're kept for a day: the task list shows a hundred of them at once. Pages, other
+#   images and sounds are revalidated on every visit, so a deploy shows at once.
 # - Pages like /rules and /admin are routes of the app, not files: they get index.html.
 tea-osrs.com {
 	handle_path /api/* {
@@ -21,7 +23,9 @@ tea-osrs.com {
 
 		@hashed path /assets/*
 		header @hashed Cache-Control "public, max-age=31536000, immutable"
-		@other not path /assets/*
+		@items path /images/items/*
+		header @items Cache-Control "public, max-age=86400"
+		@other not path /assets/* /images/items/*
 		header @other Cache-Control "no-cache"
 
 		try_files {path} /index.html
