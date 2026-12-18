@@ -42,8 +42,8 @@ describe('cardSections', () => {
             PIECES.map((p) => part(`${b}'s ${p}`, { count: b === 'Ahrim' && p === 'body' ? 2 : 0 })),
         )
         const crew = [
-            { name: 'Zezima', total: 1, counts: { "Ahrim's body": 1 } },
-            { name: 'Woox', total: 1, counts: { "Ahrim's body": 1 } },
+            { name: 'Zezima', total: 1, counts: { "Ahrim's body": 1 }, share: 0.5 },
+            { name: 'Woox', total: 1, counts: { "Ahrim's body": 1 }, share: 0.5 },
         ]
         const sections = cardSections(task(parts, crew))
         expect(sections.map((s) => s.title)).toEqual(["Ahrim's", "Dharok's", "Guthan's"])
@@ -67,7 +67,7 @@ describe('cardSections', () => {
             part("Drake's tooth", { sources: ['Drake'], count: 1 }),
             part("Drake's claw", { sources: ['Drake'] }),
         ]
-        const crew = [{ name: 'Woox', total: 2, counts: { "Drake's tooth": 1, 'Black mask (10)': 1 } }]
+        const crew = [{ name: 'Woox', total: 2, counts: { "Drake's tooth": 1, 'Black mask (10)': 1 }, share: 0.5 }]
         parts[1]!.count = 1
         const [list] = cardSections(task(parts, crew))
         expect(list!.title).toBeNull()
@@ -109,8 +109,8 @@ describe('cardSections', () => {
             part('Rune dragon kills', { kind: 'option', need: 400, count: 30 }),
         ]
         const crew: TaskCredit[] = [
-            { name: 'Zezima', total: 21, counts: { 'Ancient relic': 1, 'Rune dragon kills': 20 } },
-            { name: 'Woox', total: 10, counts: { 'Rune dragon kills': 10 } },
+            { name: 'Zezima', total: 21, counts: { 'Ancient relic': 1, 'Rune dragon kills': 20 }, share: 0.5 },
+            { name: 'Woox', total: 10, counts: { 'Rune dragon kills': 10 }, share: 0.5 },
         ]
         const sections = cardSections(task(parts, crew, { target: 1 }))
         expect(sections.map((s) => [s.title, s.tally, s.or])).toEqual([
@@ -125,7 +125,7 @@ describe('cardSections', () => {
 
     it('puts the itemless parts of an each-of task together, a row each', () => {
         const parts = [part('Hallowfell', { kind: 'part', need: 2, items: ['Hallowfell'] }), part('Granite dust', { kind: 'part', need: 7500, count: 40 })]
-        const crew: TaskCredit[] = [{ name: 'Woox', total: 40, counts: { 'Granite dust': 40 } }]
+        const crew: TaskCredit[] = [{ name: 'Woox', total: 40, counts: { 'Granite dust': 40 }, share: 0.5 }]
         const sections = cardSections(task(parts, crew))
         expect(sections).toHaveLength(1)
         expect(sections[0]!.rows.map((r) => [r.label, r.tally, r.who])).toEqual([
@@ -137,14 +137,14 @@ describe('cardSections', () => {
 
     it('names who did a part that needs only one, without a count', () => {
         const parts = [part('Casket', { kind: 'part', need: 1, count: 1 }), part('Kills', { kind: 'part', need: 250 })]
-        const crew: TaskCredit[] = [{ name: 'Zezima', total: 1, counts: { Casket: 1 } }]
+        const crew: TaskCredit[] = [{ name: 'Zezima', total: 1, counts: { Casket: 1 }, share: 0.5 }]
         expect(cardSections(task(parts, crew))[0]!.rows[0]!.who).toEqual([{ name: 'Zezima', count: null }])
     })
 })
 
 describe('crewLine', () => {
     it('gives totals only when every count is in the same units', () => {
-        const crew = [{ name: 'Zezima', total: 5201, counts: { 'Granite hammer': 1, 'Granite dust': 5200 } }]
+        const crew = [{ name: 'Zezima', total: 5201, counts: { 'Granite hammer': 1, 'Granite dust': 5200 }, share: 0.5 }]
         expect(crewLine(task([part('Unique', { kind: 'part' })], crew))).toEqual([{ name: 'Zezima', total: null }])
         expect(crewLine(task([part('Whip')], crew))).toEqual([{ name: 'Zezima', total: 5201 }])
     })

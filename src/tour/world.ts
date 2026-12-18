@@ -159,8 +159,8 @@ export const TASKS: TaskView[] = [
         done: 2,
         parts: [part('Golden tench', 'item', { count: 2 })],
         crew: [
-            { name: 'LuckyImp', total: 1, counts: { 'Golden tench': 1 } },
-            { name: 'Koko', total: 1, counts: { 'Golden tench': 1 } },
+            { name: 'LuckyImp', total: 1, counts: { 'Golden tench': 1 }, share: 0.5 },
+            { name: 'Koko', total: 1, counts: { 'Golden tench': 1 }, share: 0.5 },
         ],
     }),
     // Either of two ways finishes it.
@@ -174,7 +174,7 @@ export const TASKS: TaskView[] = [
             part('Wyvern visage', 'option', { need: 1, icon: wikiImageUrl('Wyvern visage'), items: ['Wyvern visage'] }),
             part('Skeletal wyvern kills', 'option', { need: 300, count: 87 }),
         ],
-        crew: [{ name: 'Jaytee', total: 87, counts: { 'Skeletal wyvern kills': 87 } }],
+        crew: [{ name: 'Jaytee', total: 87, counts: { 'Skeletal wyvern kills': 87 }, share: 1 }],
     }),
     // Every part, and only then.
     task({
@@ -193,7 +193,7 @@ export const TASKS: TaskView[] = [
                 items: ["Dizana's quiver (uncharged)"],
             }),
         ],
-        crew: [{ name: 'Koko', total: 1, counts: { 'Infernal cape': 1 } }],
+        crew: [{ name: 'Koko', total: 1, counts: { 'Infernal cape': 1 }, share: 1 }],
     }),
     // Counted one by one: kills, laps.
     task({
@@ -206,8 +206,8 @@ export const TASKS: TaskView[] = [
         done: 124,
         parts: [part('Gnome Stronghold Agility', 'boss', { count: 124 })],
         crew: [
-            { name: 'LuckyImp', total: 80, counts: { 'Gnome Stronghold Agility': 80 } },
-            { name: 'Jaytee', total: 44, counts: { 'Gnome Stronghold Agility': 44 } },
+            { name: 'LuckyImp', total: 80, counts: { 'Gnome Stronghold Agility': 80 }, share: 0.65 },
+            { name: 'Jaytee', total: 44, counts: { 'Gnome Stronghold Agility': 44 }, share: 0.35 },
         ],
     }),
     // A riddle says where to open the casket.

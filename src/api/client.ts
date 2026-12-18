@@ -2,6 +2,7 @@ import type {
     ActivityItem,
     Observation,
     CrewView,
+    HoursView,
     AdminAction,
     AdminActionResult,
     AdminOverview,
@@ -70,6 +71,7 @@ export function getFeed(filter: { team?: number | null; counted?: boolean; kind?
 }
 
 export const getCrew = () => request<CrewView>('GET', '/crew')
+export const getHours = () => request<HoursView>('GET', '/hours')
 
 export const placeShip = (code: string, ship: string, at: string, rotation: Rotation) =>
     request<SeqResponse>('PUT', `/team/ships/${encodeURIComponent(ship)}`, team(code), { at, rotation })

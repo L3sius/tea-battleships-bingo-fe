@@ -404,7 +404,7 @@
 
 .stats-team-nums {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 8px;
     margin: 0;
 }
@@ -501,7 +501,7 @@
 .stats-leader {
     --medal: var(--color-border);
     display: grid;
-    grid-template-columns: 34px minmax(120px, 180px) 1fr auto;
+    grid-template-columns: 34px minmax(120px, 180px) 1fr auto auto;
     align-items: center;
     gap: 14px;
     padding: 10px 14px;
@@ -601,6 +601,88 @@
     color: var(--color-fg);
 }
 
+/* Carried and Yoinked: two small counts, the explanation and the tasks on hover. */
+.stats-leader-banter {
+    display: flex;
+    gap: 6px;
+}
+
+.stats-banter {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    padding: 4px 8px 3px;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.2);
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    cursor: help;
+}
+
+.stats-banter b {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    letter-spacing: 0;
+    color: var(--color-fg);
+}
+
+.stats-banter.none {
+    opacity: 0.45;
+}
+
+/* ── Hours at sea ── */
+
+.stats-sailors {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.stats-sailor {
+    --medal: var(--color-border);
+    display: grid;
+    grid-template-columns: 34px 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-alt);
+}
+
+.stats-sailor.gold { --medal: #f2cf5b; }
+.stats-sailor.silver { --medal: #cfd8e3; }
+.stats-sailor.bronze { --medal: #d39a62; }
+
+.stats-sailor.gold,
+.stats-sailor.silver,
+.stats-sailor.bronze {
+    border-color: color-mix(in srgb, var(--medal) 45%, transparent);
+}
+
+.stats-sailor.gold .stats-rank,
+.stats-sailor.silver .stats-rank,
+.stats-sailor.bronze .stats-rank {
+    border: none;
+    background: radial-gradient(circle at 35% 30%, #fff, var(--medal) 55%, color-mix(in srgb, var(--medal) 60%, #000));
+    color: #1a1305;
+}
+
+.stats-sailor-time {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 17px;
+    color: var(--color-fg);
+}
+
 /* ── Rosters ── */
 
 .stats-rosters {
@@ -675,7 +757,8 @@
         grid-template-columns: 34px 1fr auto;
     }
 
-    .stats-leader-tasks {
+    .stats-leader-tasks,
+    .stats-leader-banter {
         grid-column: 2 / -1;
     }
 

@@ -83,6 +83,9 @@
                             <div><dt>Hits</dt><dd class="hit">{{ row.hits }}</dd></div>
                             <div><dt>Misses</dt><dd>{{ row.misses }}</dd></div>
                             <div><dt>Accuracy</dt><dd>{{ row.accuracy }}</dd></div>
+                            <div title="Time the team's players spent logged in since the start, from Dink's logins and logouts">
+                                <dt>Hours</dt><dd>{{ row.hours }}</dd>
+                            </div>
                         </dl>
                         <div class="stats-team-fleet">
                             <span class="stats-team-fleet-label">Fleet</span>
@@ -95,12 +98,12 @@
                 </div>
             </section>
 
-            <!-- Who finished the most tasks. -->
+            <!-- Who finished the most tasks, and who carried or yoinked one. -->
             <section class="stats-section">
                 <h2 class="stats-subtitle">Top players</h2>
-                <p v-if="!playerStats.some((p) => p.tasks.length)" class="stats-hint">No player-credited completions yet.</p>
+                <p v-if="!leaders.length" class="stats-hint">No player-credited completions yet.</p>
                 <ol v-else class="stats-leaders">
-                    <li v-for="(p, i) in playerStats.filter((x) => x.tasks.length)" :key="p.teamName + p.name"
+                    <li v-for="(p, i) in leaders" :key="p.teamName + p.name"
                         class="stats-leader" :class="medal(i)" :style="{ '--team': p.color }">
                         <span class="stats-rank">{{ i + 1 }}</span>
                         <span class="stats-leader-who">
@@ -113,7 +116,34 @@
                                 +{{ p.tasks.length - 3 }} more
                             </span>
                         </span>
+                        <span class="stats-leader-banter">
+                            <span class="stats-banter" :class="{ none: !p.carried.length }" :title="carriedTip(p.carried)">
+                                <b>{{ p.carried.length }}</b>Carried
+                            </span>
+                            <span class="stats-banter" :class="{ none: !p.yoinked.length }" :title="yoinkedTip(p.yoinked)">
+                                <b>{{ p.yoinked.length }}</b>Yoinked
+                            </span>
+                        </span>
                         <span class="stats-leader-count"><b>{{ p.tasks.length }}</b>{{ p.tasks.length === 1 ? 'task' : 'tasks' }}</span>
+                    </li>
+                </ol>
+            </section>
+
+            <!-- Time logged in since the start, from Dink's logins and logouts. -->
+            <section class="stats-section">
+                <h2 class="stats-subtitle">Hours at sea</h2>
+                <p v-if="!sailors.length" class="stats-hint">
+                    No time logged yet. It counts from the start, for every account whose Dink is set up.
+                </p>
+                <ol v-else class="stats-sailors">
+                    <li v-for="(p, i) in sailors" :key="p.teamName + p.name" class="stats-sailor" :class="medal(i)"
+                        :style="{ '--team': p.color }">
+                        <span class="stats-rank">{{ i + 1 }}</span>
+                        <span class="stats-leader-who">
+                            <b>{{ p.name }}</b>
+                            <span class="stats-leader-team">{{ p.teamName }}</span>
+                        </span>
+                        <span class="stats-sailor-time">{{ formatPlayed(p.seconds) }}</span>
                     </li>
                 </ol>
             </section>
@@ -143,11 +173,12 @@
 import '@/assets/statisticsView.css'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import * as api from '@/api/client'
-import type { ActivityItem } from '@/api/types'
+import type { ActivityItem, HoursView, TaskView } from '@/api/types'
 import CrewBoard from '@/components/CrewBoard.vue'
 import ItemIcon from '@/components/ItemIcon.vue'
 import { useGameData } from '@/composables/useGameData'
 import { useSession } from '@/composables/useSession'
+import { carries, formatPlayed } from '@/utils/carries'
 import { isHit } from '@/utils/gameModel'
 import { wikiImageUrl } from '@/utils/itemImage'
 import { mineFirst } from '@/utils/mineFirst'
@@ -238,11 +269,30 @@ const teamRows = computed(() =>
             hits,
             misses: teamShots.filter((s) => s.result === 'miss').length,
             accuracy: teamShots.length ? `${Math.round((hits / teamShots.length) * 100)}%` : '–',
+            hours: Math.floor((hours.value?.teams.find((h) => h.id === team.id)?.seconds ?? 0) / 3600),
             shipsAfloat: fleet?.ships.filter((s) => !s.sunk).length ?? 0,
             shipsTotal: fleet?.ships.length ?? 0,
         }
     }),
 )
+
+// ── Carried and Yoinked: from every team's task list, whose crew shares say who did the most. ──
+
+const taskLists = ref<Record<number, TaskView[]>>({})
+let tasksRequest = 0
+async function loadTasks() {
+    const id = ++tasksRequest
+    try {
+        const lists = await Promise.all(teams.value.map(async (t) => [t.id, await api.getTeamTasks(t.id)] as const))
+        if (id === tasksRequest) taskLists.value = Object.fromEntries(lists)
+    } catch {
+        // Keep what we had; the next game change tries again.
+    }
+}
+// Any completion moves the game's seq, so that's when the stats can change.
+watch([() => state.value?.seq, () => teams.value.length], loadTasks, { immediate: true })
+
+const teamCarries = computed(() => new Map(Object.entries(taskLists.value).map(([id, list]) => [Number(id), carries(list)])))
 
 // Only task completions carry a player name; every shot is fired with the
 // shared team code, so there are no per-player attack stats.
@@ -256,10 +306,48 @@ const playerStats = computed(() => {
                 .filter((c) => c.teamId === team.id && c.by === name)
                 .sort((a, b) => a.at.localeCompare(b.at))
                 .map((c) => c.name),
+            carried: teamCarries.value.get(team.id)?.get(name)?.carried ?? [],
+            yoinked: teamCarries.value.get(team.id)?.get(name)?.yoinked ?? [],
         })),
     )
-    return rows.sort((a, b) => b.tasks.length - a.tasks.length || a.name.localeCompare(b.name))
+    return rows.sort((a, b) => b.tasks.length - a.tasks.length || b.carried.length - a.carried.length || a.name.localeCompare(b.name))
 })
+
+// A player who only ever carried still makes the list: that's the point of the stat.
+const leaders = computed(() => playerStats.value.filter((p) => p.tasks.length || p.carried.length))
+
+function carriedTip(tasks: string[]) {
+    const what = 'Carried: did the most work on a task, but a teammate landed the final drop.'
+    return tasks.length ? `${what}\n${tasks.join(', ')}` : what
+}
+
+function yoinkedTip(tasks: string[]) {
+    const what = 'Yoinked: landed the final drop on a task a teammate did most of the work for.'
+    return tasks.length ? `${what}\n${tasks.join(', ')}` : what
+}
+
+// ── Hours at sea: polled, since logins and logouts aren't on the stream. ──
+
+const hours = ref<HoursView | null>(null)
+async function loadHours() {
+    try {
+        hours.value = await api.getHours()
+    } catch {
+        // Keep the last numbers; the next poll tries again.
+    }
+}
+loadHours()
+const hoursTimer = setInterval(() => document.visibilityState === 'visible' && loadHours(), 60000)
+onBeforeUnmount(() => clearInterval(hoursTimer))
+
+const sailors = computed(() =>
+    (hours.value?.teams ?? [])
+        .flatMap((t) =>
+            t.players.map((p) => ({ ...p, teamName: t.name, color: teamColor(teams.value, t.id) })),
+        )
+        .filter((p) => p.seconds >= 60)
+        .sort((a, b) => b.seconds - a.seconds || a.name.localeCompare(b.name)),
+)
 
 function medal(i: number) {
     return ['gold', 'silver', 'bronze'][i] ?? ''

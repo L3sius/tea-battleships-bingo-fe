@@ -284,6 +284,12 @@ export interface TaskCredit {
     name: string
     total: number
     counts: Record<string, number>
+    /**
+     * How much of the task their drops did, 0 to 1. Every part weighs the same
+     * however many it needs, and on an alternatives task only the option that
+     * finished it counts.
+     */
+    share: number
 }
 
 export interface TaskPart {
@@ -469,6 +475,23 @@ export interface StreamUpdate {
     seq: number
     at: string
     events: GameEvent[]
+}
+
+/** `GET /hours`: time played during the game, from Dink's logins and logouts. Cached a minute server-side. */
+export interface HoursView {
+    /** The game's window; null during setup, when every count is 0. */
+    since: string | null
+    until: string | null
+    teams: TeamHours[]
+}
+
+export interface TeamHours {
+    id: number
+    name: string
+    /** Its players' seconds added up. */
+    seconds: number
+    /** Most first. A main and their alts are one player, time on both at once counted once. */
+    players: { name: string; seconds: number }[]
 }
 
 /** `GET /crew`: who's playing on each team, what they've been doing lately and which open tasks it helps. */
