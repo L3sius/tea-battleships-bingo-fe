@@ -17,15 +17,23 @@
             </button>
         </div>
 
+        <input v-if="tasks.length" v-model="query" type="search" class="task-search" placeholder="Search tasks, bosses, items, players"
+            aria-label="Search tasks" autocomplete="off" spellcheck="false" />
+
+        <!-- Counts are tasks still to do; Completed, last, holds the rest. -->
         <div v-if="categories.length" class="task-list-categories" role="group" aria-label="Filter tasks by group">
             <button type="button" class="task-category" :aria-pressed="category === null" @click="category = null">
-                All <span class="task-category-count">{{ tasks.length }}</span>
+                All <span class="task-category-count">{{ openCount(null) }}</span>
             </button>
             <button v-for="c in categories" :key="c.name" type="button" class="task-category"
                 :class="{ 'whited-out': whiteoutEnd(c.name) }"
                 :title="whiteoutEnd(c.name) ? `Whited out until ${formatClock(whiteoutEnd(c.name)!)}` : undefined"
                 :aria-pressed="category === c.name" @click="category = category === c.name ? null : c.name">
-                <span v-if="whiteoutEnd(c.name)" aria-hidden="true">❄ </span>{{ c.name }} <span class="task-category-count">{{ c.count }}</span>
+                <span v-if="whiteoutEnd(c.name)" aria-hidden="true">❄ </span>{{ c.name }} <span class="task-category-count">{{ openCount(c.name) }}</span>
+            </button>
+            <button type="button" class="task-category" :aria-pressed="category === COMPLETED"
+                @click="category = category === COMPLETED ? null : COMPLETED">
+                Completed <span class="task-category-count">{{ completedCount }}</span>
             </button>
         </div>
 
@@ -34,6 +42,7 @@
         </p>
 
         <template v-if="tasks.length">
+            <p v-if="searching && !todo.length && !done.length" class="task-list-note">No task matches “{{ query.trim() }}”.</p>
             <template v-for="section in openSections" :key="section.title">
                 <h4 class="task-list-heading">{{ section.title }} <span class="task-list-count">{{ section.tasks.length }}</span></h4>
                 <p v-if="!todo.length" class="task-list-note">
@@ -62,8 +71,10 @@
                 </div>
             </template>
 
-            <h4 class="task-list-heading">Completed <span class="task-list-count">{{ done.length }}</span></h4>
-            <p v-if="!done.length" class="task-list-note">Nothing yet. Each completed task is one bullet.</p>
+            <template v-if="showDone">
+                <h4 class="task-list-heading">Completed <span class="task-list-count">{{ done.length }}</span></h4>
+                <p v-if="!done.length" class="task-list-note">Nothing yet. Each completed task is one bullet.</p>
+            </template>
             <div v-for="t in done" :key="t.id" class="task-row completed"
                 :class="{ 'has-icon': t.icon, active: card?.id === t.id }" v-bind="hoverHandlers(t)">
                 <TaskIcon :icon="t.icon" :name="t.name" />
@@ -98,6 +109,7 @@ import { teamColor } from '@/utils/teamColors'
 import { showsBar, taskPercent } from '@/utils/taskProgress'
 import { pins, splitPinned, togglePin } from '@/utils/pinnedTasks'
 import { inCategory, taskCategories } from '@/utils/taskCategories'
+import { matchesSearch, normalize } from '@/utils/taskSearch'
 import { whitedOutUntil } from '@/utils/portSarim'
 import TaskCardBody from '@/components/TaskCardBody.vue'
 import TaskIcon from '@/components/TaskIcon.vue'
@@ -142,21 +154,42 @@ const taskTotal = computed(() => (preview.value ? 0 : tasks.value.length))
 
 // Closest to done first, so the tasks worth pushing are at the top.
 // One group at a time ("Raids", "Slayer"), or everything. Kept when you switch
-// teams, so you can compare the two sides' raids.
+// teams, so you can compare the two sides' raids. The groups list open tasks;
+// the Completed chip, last, lists the finished ones, newest first.
+const COMPLETED = 'Completed'
 const categories = computed(() => taskCategories(tasks.value))
 const picked = ref<string | null>(null)
 const category = computed({
-    get: () => (categories.value.some((c) => c.name === picked.value) ? picked.value : null),
+    get: () => (picked.value === COMPLETED || categories.value.some((c) => c.name === picked.value) ? picked.value : null),
     set: (v) => (picked.value = v),
 })
-const shown = computed(() => inCategory(tasks.value, category.value))
 
-const todo = computed(() => shown.value.filter((t) => !t.completed).sort((a, b) => taskPercent(b) - taskPercent(a)))
+function openCount(name: string | null) {
+    return inCategory(tasks.value, name).filter((t) => !t.completed).length
+}
+const completedCount = computed(() => tasks.value.filter((t) => t.completed).length)
+
+// The search works inside the picked chip, and also finds completed tasks: it's how
+// you look up what's been done, and who did it.
+const query = ref('')
+const searching = computed(() => normalize(query.value) !== '')
+const shown = computed(() => {
+    const inChip = category.value === COMPLETED ? tasks.value : inCategory(tasks.value, category.value)
+    return searching.value ? inChip.filter((t) => matchesSearch(t, query.value)) : inChip
+})
+const showOpen = computed(() => category.value !== COMPLETED)
+const showDone = computed(() => category.value === COMPLETED || (searching.value && done.value.length > 0))
+
+const todo = computed(() =>
+    showOpen.value ? shown.value.filter((t) => !t.completed).sort((a, b) => taskPercent(b) - taskPercent(a)) : [],
+)
 // Pins are your own, so only on your own team's list. Pinned tasks sit above
 // the rest until they're completed, then fall in with Completed as usual.
 const canPin = computed(() => me.value !== null && viewedTeam.value === me.value.team)
 const pinnedIds = computed(() => (canPin.value && me.value ? (pins.value[me.value.team] ?? []) : []))
 const openSections = computed(() => {
+    // Searching, a heading over nothing is noise: the no-match note covers it.
+    if (!showOpen.value || (searching.value && !todo.value.length)) return []
     const { pinned, rest } = splitPinned(todo.value, pinnedIds.value)
     if (!pinned.length) return [{ title: 'To do', tasks: rest }]
     return rest.length

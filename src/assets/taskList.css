@@ -870,3 +870,26 @@ ol.task-card-riddles {
 .task-card-done strong {
     font-weight: 700;
 }
+
+/* Task search: icy, like the team menu's code box, but in the body font since it's not a code. */
+.task-search {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 10px;
+    border: 1px solid rgba(205, 238, 255, 0.3);
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, rgba(205, 238, 255, 0.07), var(--color-bg-deep));
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: 13px;
+}
+
+.task-search::placeholder {
+    color: var(--color-muted);
+}
+
+.task-search:focus {
+    outline: none;
+    border-color: var(--color-ice);
+    box-shadow: 0 0 10px rgba(205, 238, 255, 0.15);
+}
