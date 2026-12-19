@@ -761,6 +761,28 @@ ol.task-card-riddles {
     color: var(--color-fg);
 }
 
+/* Completed wears the finished tiles' teal outline and the rows' tick. */
+.task-category.completed {
+    border-color: rgba(93, 207, 184, 0.45);
+    color: var(--color-progress);
+}
+
+.task-category.completed:hover {
+    border-color: var(--color-progress);
+}
+
+.task-category.completed[aria-pressed='true'] {
+    border-color: var(--color-progress);
+    background: rgba(93, 207, 184, 0.14);
+    color: var(--color-fg);
+}
+
+.task-category-tick {
+    margin-right: 2px;
+    font-size: 12px;
+    color: var(--color-progress);
+}
+
 .task-category-count {
     margin-left: 2px;
     font-family: var(--font-mono);

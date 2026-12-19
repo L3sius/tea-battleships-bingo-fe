@@ -31,9 +31,9 @@
                 :aria-pressed="category === c.name" @click="category = category === c.name ? null : c.name">
                 <span v-if="whiteoutEnd(c.name)" aria-hidden="true">❄ </span>{{ c.name }} <span class="task-category-count">{{ openCount(c.name) }}</span>
             </button>
-            <button type="button" class="task-category" :aria-pressed="category === COMPLETED"
+            <button type="button" class="task-category completed" :aria-pressed="category === COMPLETED"
                 @click="category = category === COMPLETED ? null : COMPLETED">
-                Completed <span class="task-category-count">{{ completedCount }}</span>
+                <span class="task-category-tick" aria-hidden="true">✓</span>Completed <span class="task-category-count">{{ completedCount }}</span>
             </button>
         </div>
 
