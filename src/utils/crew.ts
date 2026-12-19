@@ -33,27 +33,31 @@ export interface CrewFocus {
     players: string[]
     /** Distinct open tasks the players there are helping. */
     tasks: number
+    /** Every open task it helps, most specific first, across everyone there: the first plain one pictures the spot. */
+    helps: CrewHelp[]
+    /** The clue tier ("hard") for caskets, which help no task by icon. */
+    tier: string | null
 }
 
 /**
- * A team at a glance: where its playing members are right now, busiest spot
- * first ("DT2 bosses (2 players) → 7 tasks"). Only active players count, by
- * their main activity.
+ * A team at a glance: where its playing members are right now, the spot that
+ * helps the most open tasks first, then the one with more players there. Spots
+ * that help none end up last. Only active players count, by their main activity.
  */
 export function teamFocus(team: CrewTeam): CrewFocus[] {
-    const byTitle = new Map<string, { players: string[]; tasks: Set<string> }>()
+    const byTitle = new Map<string, { players: string[]; helps: Map<string, CrewHelp>; tier: string | null }>()
     for (const p of team.players) {
         const a = p.status === 'active' ? p.activities[0] : undefined
         if (!a) continue
         const title = activityTitle(a)
-        const spot = byTitle.get(title) ?? { players: [], tasks: new Set<string>() }
+        const spot = byTitle.get(title) ?? { players: [], helps: new Map<string, CrewHelp>(), tier: a.kind === 'clue' ? a.label : null }
         spot.players.push(p.name)
-        a.helps.forEach((h) => spot.tasks.add(h.id))
+        a.helps.forEach((h) => spot.helps.has(h.id) || spot.helps.set(h.id, h))
         byTitle.set(title, spot)
     }
     return [...byTitle]
-        .map(([title, s]) => ({ title, players: s.players, tasks: s.tasks.size }))
-        .sort((a, b) => b.players.length - a.players.length || b.tasks - a.tasks || a.title.localeCompare(b.title))
+        .map(([title, s]) => ({ title, players: s.players, tasks: s.helps.size, helps: [...s.helps.values()], tier: s.tier }))
+        .sort((a, b) => b.tasks - a.tasks || b.players.length - a.players.length || a.title.localeCompare(b.title))
 }
 
 /** How many on the team are playing (active or online). */

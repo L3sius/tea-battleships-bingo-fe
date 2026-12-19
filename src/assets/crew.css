@@ -53,11 +53,25 @@
 .crew-focus {
     padding: 10px 13px;
     border-radius: var(--radius);
-    background: var(--color-ice-soft);
+    /* The ice tint laid over a solid card, so the snowfall behind the page
+       doesn't drift through the words. */
+    background: linear-gradient(var(--color-ice-soft), var(--color-ice-soft)), var(--color-bg-alt);
     display: flex;
     flex-direction: column;
     gap: 5px;
     font-size: 15px;
+    color: var(--color-fg-dim);
+}
+
+.crew-focus-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.crew-focus-key {
+    font-size: 11px;
     color: var(--color-fg-dim);
 }
 
@@ -76,15 +90,55 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 4px;
 }
 
-/* Spacing in CSS: Vue drops the whitespace between these spans. */
+/* One spot a row: activity over who's there, the count lined up on the right. */
 .crew-focus-list li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 10px;
+    padding: 5px 0;
+}
+
+/* A small frosted slot, like the task rows'; empty when the task has no icon. */
+.crew-focus-slot {
+    width: 30px;
+    height: 30px;
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    column-gap: 8px;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius);
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(205, 238, 255, 0.08);
+}
+
+.crew-focus-slot .task-icon {
+    position: static;
+    width: auto;
+    height: auto;
+    background: none;
+    border: none;
+}
+
+.crew-focus-slot .task-icon img {
+    max-width: 24px;
+    max-height: 24px;
+}
+
+.crew-focus-list li.idle .crew-focus-slot img {
+    filter: grayscale(1);
+    opacity: 0.6;
+}
+
+.crew-focus-list li + li {
+    border-top: 1px solid rgba(205, 238, 255, 0.07);
+}
+
+.crew-focus-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
 }
 
 .crew-focus-title {
@@ -92,9 +146,77 @@
     color: var(--color-fg);
 }
 
-.crew-focus-who::before,
-.crew-focus-tasks::before {
-    content: '· ';
+.crew-focus-who {
+    font-size: 12.5px;
+    line-height: 1.35;
+    color: var(--color-fg-dim);
+}
+
+.crew-focus-tasks {
+    min-width: 28px;
+    height: 20px;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    /* Josefin Sans draws digits in the top of its line, like the filter chips:
+       3px more on top brings the ink to the pill's true middle. */
+    padding: 3px 8px 0;
+    border-radius: 999px;
+    background: rgba(93, 207, 184, 0.16);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    /* The finished tiles' teal: the darker progress green reads poorly on this badge. */
+    color: rgb(93, 207, 184);
+}
+
+/* The count opens the list of tasks it helps, in the "+ N more" card's style,
+   hung from the right edge so it stays inside the column. */
+.crew-focus-tasks[tabindex] {
+    position: relative;
+    cursor: default;
+}
+
+.crew-focus-tasks[tabindex]:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.crew-focus-tasks .crew-focus-helps {
+    left: auto;
+    right: 0;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    text-align: left;
+}
+
+.crew-focus-helps-head {
+    margin-bottom: 2px;
+    font-family: var(--font-menu);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-ice);
+}
+
+.crew-focus-tasks:hover .crew-focus-helps,
+.crew-focus-tasks:focus .crew-focus-helps {
+    display: flex;
+}
+
+/* Playing, but on nothing that counts for an open task: quiet, at the bottom. */
+.crew-focus-list li.idle .crew-focus-title {
+    color: var(--color-fg-dim);
+}
+
+.crew-focus-list li.idle .crew-focus-tasks {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--color-border);
+    color: var(--color-fg-dim);
 }
 
 .crew-player {
