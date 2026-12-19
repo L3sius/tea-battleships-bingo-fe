@@ -698,6 +698,29 @@
     }
 }
 
+/* Phones: four tall cards a row took a whole screen before the feed. Six
+   smaller ones a row halve it; names don't fit, the hover title still names each. */
+@media (max-width: 640px) {
+    .ship-status-fleet.ice-cards {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 5px;
+        padding: 6px 12px 12px;
+    }
+
+    .ice-cards .fleet-hull {
+        padding: 4px 2px;
+        border-radius: 6px;
+    }
+
+    .ice-cards .fleet-hull-frame {
+        height: 34px;
+    }
+
+    .ice-cards .fleet-hull-name {
+        display: none;
+    }
+}
+
 @container fleet (max-width: 300px) {
     .ice-cards .fleet-hull-name {
         display: none;
