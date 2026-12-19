@@ -90,7 +90,14 @@
         <!-- The full picture of one task, on hover (or tap). Teleported so the
              feed column's scrolling can't clip it. -->
         <Teleport to="body">
-            <div v-if="card && cardTask" ref="cardEl" class="task-card" :style="card.style" v-bind="cardHandlers">
+            <div v-if="card && cardTask" ref="cardEl" class="task-card" :class="{ 'has-close': card.tapped }" :style="card.style"
+                v-bind="cardHandlers">
+                <!-- On a phone a long card can fill the screen, leaving nothing outside it to tap. -->
+                <div v-if="card.tapped" class="task-card-close-bar">
+                    <button type="button" class="task-card-close" aria-label="Close" @click="hide">
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9l-9 9" /></svg>
+                    </button>
+                </div>
                 <TaskCardBody :task="cardTask" :whiteout-until="cardTask.completed ? null : whiteoutEnd(cardTask.category)" />
             </div>
         </Teleport>
@@ -224,11 +231,12 @@ const CARD_WIDTH = 380
 const GAP = 10
 
 // By id, so the card follows live progress when /team/me refreshes.
-const card = ref<{ id: string; row: HTMLElement; style: Record<string, string> } | null>(null)
+// Tapped: opened by touch, so it needs its own close button.
+const card = ref<{ id: string; row: HTMLElement; style: Record<string, string>; tapped: boolean } | null>(null)
 const cardEl = ref<HTMLElement | null>(null)
 const cardTask = computed(() => tasks.value.find((t) => t.id === card.value?.id) ?? null)
 
-async function show(task: TaskView, row: HTMLElement) {
+async function show(task: TaskView, row: HTMLElement, tapped = false) {
     const r = row.getBoundingClientRect()
     const vw = window.innerWidth
     // Beside the row: the feed column sits on the left, so usually to its right.
@@ -241,7 +249,7 @@ async function show(task: TaskView, row: HTMLElement) {
         left = Math.max(8, Math.min(r.left, vw - CARD_WIDTH - 8))
         top = r.bottom + 6
     }
-    card.value = { id: task.id, row, style: { left: `${Math.round(left)}px`, top: `${Math.round(top)}px` } }
+    card.value = { id: task.id, row, style: { left: `${Math.round(left)}px`, top: `${Math.round(top)}px` }, tapped }
     // Once it's drawn, nudge it up if it runs off the bottom of the screen.
     await nextTick()
     const el = cardEl.value
@@ -292,7 +300,7 @@ function hoverHandlers(task: TaskView) {
         onPointerup: (e: PointerEvent) => {
             if (e.pointerType === 'mouse') return
             if (card.value?.id === task.id) hide()
-            else void show(task, e.currentTarget as HTMLElement)
+            else void show(task, e.currentTarget as HTMLElement, true)
         },
     }
 }

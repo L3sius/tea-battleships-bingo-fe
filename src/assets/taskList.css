@@ -225,6 +225,52 @@
     overscroll-behavior: contain;
 }
 
+/* The close button on a tapped card stays in the top corner while the card scrolls.
+   The bar takes no height, and its negative margin cancels the card's gap, so the
+   content sits where it would without it. */
+.task-card-close-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 0;
+    margin-bottom: -12px;
+}
+
+.task-card-close {
+    position: absolute;
+    top: -6px;
+    right: -8px;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid rgba(var(--color-primary-rgb), 0.35);
+    border-radius: 50%;
+    background: #090f1a;
+    color: var(--color-fg-dim);
+    cursor: pointer;
+}
+
+.task-card-close:hover,
+.task-card-close:focus-visible {
+    color: var(--color-primary);
+}
+
+.task-card-close svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+/* Keeps the task's name and description clear of the close button. */
+.task-card.has-close .task-card-head {
+    padding-right: 30px;
+}
+
 .task-card-head {
     display: flex;
     align-items: center;
