@@ -50,8 +50,10 @@
                     <span v-if="s.tally" class="task-card-section-tally">{{ s.tally }}</span>
                 </h5>
                 <ul v-if="s.rows.length" class="task-card-items">
+                    <!-- Two or more holders take the whole line, so their pills sit side by side
+                         instead of stacking down a half-width tile and cutting off its name. -->
                     <li v-for="r in s.rows" :key="r.name" class="task-card-item"
-                        :class="{ got: r.got, wide: r.part?.kind === 'part' || r.part?.kind === 'option' }" :title="r.name">
+                        :class="{ got: r.got, wide: r.part?.kind === 'part' || r.part?.kind === 'option' || r.who.length > 1 }" :title="r.name">
                         <span class="task-card-slot">
                             <TaskIcon v-if="rowIcon(r)" :key="r.name" :icon="rowIcon(r)" :name="r.name" />
                             <span v-else class="task-card-glyph">{{ r.part ? glyph(r.part) : '◆' }}</span>

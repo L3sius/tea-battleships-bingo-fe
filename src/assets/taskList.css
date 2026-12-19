@@ -566,6 +566,8 @@ ol.task-card-riddles {
     padding: 0;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* A full-line item leaves a half-line gap above it; the next half item fills it. */
+    grid-auto-flow: row dense;
     gap: 6px;
 }
 
