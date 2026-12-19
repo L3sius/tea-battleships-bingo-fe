@@ -566,6 +566,8 @@ ol.task-card-riddles {
     padding: 0;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* A full-line item leaves a half-line gap above it; the next half item fills it. */
+    grid-auto-flow: row dense;
     gap: 6px;
 }
 
@@ -759,6 +761,28 @@ ol.task-card-riddles {
     color: var(--color-fg);
 }
 
+/* Completed wears the finished tiles' teal outline and the rows' tick. */
+.task-category.completed {
+    border-color: rgba(93, 207, 184, 0.45);
+    color: var(--color-progress);
+}
+
+.task-category.completed:hover {
+    border-color: var(--color-progress);
+}
+
+.task-category.completed[aria-pressed='true'] {
+    border-color: var(--color-progress);
+    background: rgba(93, 207, 184, 0.14);
+    color: var(--color-fg);
+}
+
+.task-category-tick {
+    margin-right: 2px;
+    font-size: 12px;
+    color: var(--color-progress);
+}
+
 .task-category-count {
     margin-left: 2px;
     font-family: var(--font-mono);
@@ -921,10 +945,13 @@ ol.task-card-riddles {
 .task-search {
     width: 100%;
     box-sizing: border-box;
-    padding: 7px 10px;
+    /* Room on the left for the magnifier drawn into the background. */
+    padding: 7px 10px 7px 30px;
     border: 1px solid rgba(205, 238, 255, 0.3);
     border-radius: var(--radius);
-    background: linear-gradient(180deg, rgba(205, 238, 255, 0.07), var(--color-bg-deep));
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cdeeff' stroke-opacity='0.6' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") no-repeat 9px 50% / 14px 14px,
+        linear-gradient(180deg, rgba(205, 238, 255, 0.07), var(--color-bg-deep));
     color: var(--color-fg);
     font-family: var(--font-sans);
     font-size: 13px;

@@ -13,6 +13,8 @@ const activity = (label: string, helps: string[], kind: CrewActivity['kind'] = '
     helps: helps.map((id) => ({ id, name: id, done: 0, target: 1 })),
 })
 
+const help = (id: string) => ({ id, name: id, done: 0, target: 1 })
+
 const player = (name: string, status: CrewPlayer['status'], doing: CrewActivity[] = []): CrewPlayer => ({
     name,
     accounts: [name],
@@ -57,9 +59,29 @@ describe('crew', () => {
             ],
         }
         expect(teamFocus(team)).toEqual([
-            { title: 'Duke Sucellus', players: ['Lynx', 'Zezima'], tasks: 3 },
-            { title: 'Revenant knight', players: ['Woox'], tasks: 1 },
+            { title: 'Duke Sucellus', players: ['Lynx', 'Zezima'], tasks: 3, helps: [help('orbs'), help('vestige'), help('quartz')], tier: null },
+            { title: 'Revenant knight', players: ['Woox'], tasks: 1, helps: [help('revs')], tier: null },
         ])
         expect(playingCount(team)).toBe(4)
+    })
+
+    it('puts the spot helping the most tasks first, and spots helping none last', () => {
+        const team: CrewTeam = {
+            id: 1,
+            name: 'Blue',
+            players: [
+                player('Katute', 'active', [activity('Yama', ['yama'])]),
+                player('Jageris', 'active', [activity('Yama', ['oath'])]),
+                player('Complex', 'active', [activity('Leviathan', ['a', 'b', 'c', 'd', 'e', 'f'])]),
+                player('BS 7671', 'active', [activity('hard', [], 'clue')]),
+                player('Parala', 'active', [activity('Tormented Demon', ['td'])]),
+            ],
+        }
+        expect(teamFocus(team).map((f) => [f.title, f.tasks, f.helps.map((h) => h.id).join(), f.tier])).toEqual([
+            ['Leviathan', 6, 'a,b,c,d,e,f', null],
+            ['Yama', 2, 'yama,oath', null],
+            ['Tormented Demon', 1, 'td', null],
+            ['Hard caskets', 0, '', 'hard'],
+        ])
     })
 })
