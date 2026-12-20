@@ -1058,17 +1058,30 @@ watch(
 // Switching boards: an open dialog would aim at the other team's waters, and a
 // running animation would carry on over the new board (cells are reused by
 // coord). Close the one, cancel the other.
+function skipAttacks() {
+    clearLanding()
+    if (!activeShots.value.length) return
+    for (const s of activeShots.value) {
+        pendingReveal.value.delete(s.coord)
+        emit('shot-landed', `${s.attackerTeamId}:${s.coord}`)
+    }
+    activeShots.value = []
+}
+
 watch(
     () => props.ownerId,
     () => {
         if (!firing.value) targetCoord.value = null
-        clearLanding()
-        if (!activeShots.value.length) return
-        for (const s of activeShots.value) {
-            pendingReveal.value.delete(s.coord)
-            emit('shot-landed', `${s.attackerTeamId}:${s.coord}`)
-        }
-        activeShots.value = []
+        skipAttacks()
     },
 )
+
+// The tab went into the background: the browser freezes animations there, so a running attack
+// would sit half-played and finish (with its sounds) whenever the tab comes back. End it now;
+// its result just shows.
+function onVisibility() {
+    if (document.visibilityState === 'hidden') skipAttacks()
+}
+onMounted(() => document.addEventListener('visibilitychange', onVisibility))
+onUnmounted(() => document.removeEventListener('visibilitychange', onVisibility))
 </script>

@@ -5,18 +5,13 @@ import { useSession } from '@/composables/useSession'
 import { barrageAttackers, barrageKey } from '@/utils/barrage'
 import { fireCallFor, fireVoiceSrc } from '@/utils/fireVoice'
 import { fleetsOf, shotsOf, teamsOf } from '@/utils/gameModel'
-import { playSound } from '@/utils/sound'
+import { playsOut } from '@/utils/liveShot'
+import { playSound, stopAllSounds } from '@/utils/sound'
 
 // How long every client holds a fired shot before showing it is the length of the voice line that
 // calls it (utils/fireVoice.ts), the same for everyone since it's picked from the shot's seed. The
 // backend broadcasts shot_fired the moment the shot resolves, so the window starts at the same
 // instant everywhere, giving people time to switch to the attacking team's board and watch it land.
-
-/**
- * A shot older than this when it reaches us (replayed after a reconnect) is
- * history, not news: it shows at once, without the countdown and animation.
- */
-const STALE_SHOT_MS = 30000
 
 /** A shot that has been fired but whose animation is still counting down. */
 export interface PendingAttack {
@@ -99,6 +94,10 @@ let started = false
 const announced = new Set<string>()
 // Barrages (and single shots) whose call has played, and the warning window it set for all their cells.
 const volleyWarnings = new Map<string, number>()
+/** When this tab last came back to the front, or null if it never left. */
+let shownAt: number | null = null
+/** Each shot's countdown timer, by shotKey, until its warning window closes. */
+const countdowns = new Map<string, ReturnType<typeof setTimeout>>()
 // The newest update applied; reconnects ask the server to replay what came after.
 let lastSeq: number | null = null
 
@@ -245,7 +244,8 @@ function announceAttack(shot: ShotFiredSignal, at: string, needs: Needs) {
     if (announced.has(key)) return
     announced.add(key)
     needs.state = true
-    if (Date.now() - Date.parse(at) > STALE_SHOT_MS) return
+    // Stale, or this tab is in the background: the result just shows (utils/liveShot.ts).
+    if (!playsOut(at, Date.now(), document.visibilityState === 'hidden', shownAt)) return
     inFlight.value.set(key, shot)
 
     pendingAttacks.value.push({ attackerTeamId: shot.attackerTeamId, targetTeamId: shot.targetTeamId, coord: shot.coord })
@@ -261,21 +261,45 @@ function announceAttack(shot: ShotFiredSignal, at: string, needs: Needs) {
         playSound(fireVoiceSrc(call.line))
     }
 
-    setTimeout(() => {
-        pendingAttacks.value = pendingAttacks.value.filter(
-            (a) => !(a.attackerTeamId === shot.attackerTeamId && a.coord === shot.coord),
-        )
-        lastShotFired.value = shot
-        // A board animating the shot claims it during this flush; otherwise reveal now.
-        nextTick(() => {
-            if (!claimed.has(key)) inFlight.value.delete(key)
-        })
-    }, warningMs)
+    countdowns.set(
+        key,
+        setTimeout(() => {
+            countdowns.delete(key)
+            pendingAttacks.value = pendingAttacks.value.filter(
+                (a) => !(a.attackerTeamId === shot.attackerTeamId && a.coord === shot.coord),
+            )
+            lastShotFired.value = shot
+            // A board animating the shot claims it during this flush; otherwise reveal now.
+            nextTick(() => {
+                if (!claimed.has(key)) inFlight.value.delete(key)
+            })
+        }, warningMs),
+    )
+}
+
+/**
+ * The tab went into the background: everything still counting down lands now, without its
+ * animation, and any call or attack sound stops. Otherwise the browser's slowed timers would hold
+ * them back and they'd all play at once when the tab comes back. Boards finish their running
+ * attacks themselves (BattleshipBoard.vue).
+ */
+function landEverythingNow() {
+    for (const [key, timer] of countdowns) {
+        clearTimeout(timer)
+        if (!claimed.has(key)) inFlight.value.delete(key)
+    }
+    countdowns.clear()
+    pendingAttacks.value = []
+    stopAllSounds()
 }
 
 function start() {
     if (started) return
     started = true
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') landEverythingNow()
+        else shownAt = Date.now()
+    })
 
     api.getRules()
         .then((r) => (rules.value = r))
