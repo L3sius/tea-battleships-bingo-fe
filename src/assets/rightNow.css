@@ -267,11 +267,12 @@
     display: none;
 }
 
-/* ── Phones and tablets (with the bottom tab bar, mobileNav.css) ──
+/* ── Phones and tablets: touch screens with the bottom tab bar (mobileNav.css) ──
+   A narrow desktop window keeps the edge tab: it has a mouse, and room to click past it.
    An edge tab would sit on the board's last column, so instead: a round button stacked above the
    chat one (gossipChat.css), same size and frost, with the count as its badge; the list opens as
    a sheet sliding up from the bottom, over a dimmed board. */
-@media (max-width: 1180px) {
+@media (max-width: 1180px) and (hover: none) and (pointer: coarse) {
     .right-now {
         position: static;
         /* A flex item keeps its z-index even when static; auto lets the sheet climb above the chat button. */
