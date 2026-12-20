@@ -63,6 +63,7 @@
         </Transition>
 
         <GossipChat />
+        <RightNowTab :attacking="pendingAttacks.length > 0 || boardAnimating" />
 
         <div v-if="isDev" class="dev-attack-toggle">
             <span class="dev-attack-label">DEV: Attack Style</span>
@@ -85,6 +86,7 @@ import BattleshipBoard from '@/components/BattleshipBoard.vue'
 import TeamShipStatus from '@/components/TeamShipStatus.vue'
 import Legend from '@/components/Legend.vue'
 import GossipChat from '@/components/GossipChat.vue'
+import RightNowTab from '@/components/RightNowTab.vue'
 import { useGameData, type ShotFiredSignal } from '@/composables/useGameData'
 import { opponentOf, type Shot } from '@/utils/gameModel'
 import { sonarsBy } from '@/utils/portSarim'

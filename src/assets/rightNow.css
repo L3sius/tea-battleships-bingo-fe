@@ -1,0 +1,273 @@
+/* The board's Right now tab (RightNowTab.vue): a frost spine on the right edge that slides out a
+   panel with each team's Right now list. Spine and panel move as one, so the spine rides the
+   panel's edge when it's open. */
+.right-now {
+    --right-now-width: min(380px, calc(100vw - 52px));
+    position: fixed;
+    top: 50%;
+    right: 0;
+    z-index: 130;
+    display: flex;
+    align-items: center;
+    transform: translate(var(--right-now-width), -50%);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+}
+
+.right-now.open {
+    transform: translate(0, -50%);
+}
+
+.right-now > * {
+    pointer-events: auto;
+}
+
+/* ── The spine ── */
+.right-now-spine {
+    position: relative;
+    width: 38px;
+    padding: 12px 0 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid #2a4a66;
+    border-right: 0;
+    border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+    background: var(--color-bg-alt);
+    color: var(--color-ice);
+    box-shadow: -6px 0 18px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+    overflow: hidden;
+    transition: color 0.15s, background-color 0.15s, width 0.15s;
+}
+
+/* Rime along the top edge, like the nav's frost crust. */
+.right-now-spine::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: linear-gradient(90deg, rgba(232, 244, 251, 0.15), rgba(232, 244, 251, 0.7), rgba(232, 244, 251, 0.15));
+}
+
+.right-now-spine:hover {
+    width: 42px;
+    color: var(--color-fg);
+    background: #142235;
+}
+
+.right-now-spine:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+}
+
+.right-now-icon {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.right-now-spine-label {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.right-now-spine-count {
+    min-width: 24px;
+    height: 20px;
+    box-sizing: border-box;
+    /* Josefin's digits sit high in their line. */
+    padding: 3px 6px 0;
+    border-radius: 999px;
+    background: rgba(93, 207, 184, 0.16);
+    color: rgb(93, 207, 184);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 12px;
+    line-height: 17px;
+    text-align: center;
+}
+
+.right-now-spine-count.zero {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--color-border);
+    color: var(--color-fg-dim);
+}
+
+/* More players got to it: one sweep of frost down the spine. */
+.right-now-spine.pulse::after {
+    content: '';
+    position: absolute;
+    inset: -40% 0 auto;
+    height: 40%;
+    background: linear-gradient(180deg, transparent, rgba(205, 238, 255, 0.35), transparent);
+    animation: right-now-shimmer 1.5s ease-out;
+}
+
+@keyframes right-now-shimmer {
+    to {
+        transform: translateY(350%);
+    }
+}
+
+/* ── The panel ── */
+.right-now-panel {
+    box-sizing: border-box;
+    width: var(--right-now-width);
+    max-height: min(640px, calc(100vh - 200px));
+    display: flex;
+    flex-direction: column;
+    padding: 14px 16px 16px;
+    border: 1px solid #2a4a66;
+    border-right: 0;
+    border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+    background: var(--color-bg-alt);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+
+.right-now-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.right-now-head h3 {
+    flex: 1;
+    margin: 0;
+    padding-top: 3px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-primary);
+}
+
+.right-now-link {
+    font-size: 12px;
+    color: var(--color-muted);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.right-now-link:hover {
+    color: var(--color-fg);
+}
+
+.right-now-close {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--color-fg-dim);
+    cursor: pointer;
+}
+
+.right-now-close:hover {
+    color: var(--color-fg);
+    border-color: rgba(var(--color-primary-rgb), 0.5);
+}
+
+.right-now-close svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+.right-now-key {
+    margin: 6px 0 10px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--color-fg-dim);
+}
+
+.right-now-body {
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    /* Room for the scrollbar, and for the tasks card hanging off the counts. */
+    margin-right: -8px;
+    padding-right: 8px;
+    padding-bottom: 4px;
+}
+
+.right-now-team-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 6px;
+    margin-bottom: 2px;
+    border-bottom: 2px solid var(--team-color);
+}
+
+.right-now-team-name {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--team-color);
+}
+
+.right-now-team-count {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-fg-dim);
+}
+
+/* The shared list, a size down from the Stats page's to fit the panel. */
+.right-now .crew-focus-list {
+    font-size: 14px;
+    color: var(--color-fg-dim);
+}
+
+.right-now .crew-focus-who {
+    font-size: 12px;
+}
+
+/* The tasks card opens to the left of the count, inside the panel. */
+.right-now .crew-focus-tasks .crew-focus-helps {
+    top: 50%;
+    right: calc(100% + 8px);
+    transform: translateY(-50%);
+    min-width: 200px;
+    max-width: 260px;
+    white-space: normal;
+}
+
+.right-now-empty {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: var(--color-fg-dim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .right-now {
+        transition: none;
+    }
+
+    .right-now-spine.pulse::after {
+        animation: none;
+    }
+}
