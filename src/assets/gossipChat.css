@@ -57,14 +57,20 @@
 }
 
 /* New lines since you last looked. */
+/* A 22px dot on the button's corner, growing into a pill only for 2+ digits. Border-box, so the
+   border and padding stay inside those 22px instead of stretching it into an oval. */
 .gossip-chat-badge {
     position: absolute;
     top: -4px;
     right: -4px;
+    box-sizing: border-box;
     min-width: 22px;
     height: 22px;
-    /* Josefin's digits sit high in their line. */
-    padding: 3px 6px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* Josefin's digits sit high in their line: 2px more on top brings the ink to the middle. */
+    padding: 2px 5px 0;
     border: 2px solid var(--color-bg-deep);
     border-radius: 999px;
     background: var(--color-gold);
@@ -72,8 +78,7 @@
     font-family: var(--font-mono);
     font-weight: 700;
     font-size: 12px;
-    line-height: 15px;
-    text-align: center;
+    line-height: 1;
 }
 
 .gossip-chat-window {

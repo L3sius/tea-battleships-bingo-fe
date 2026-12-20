@@ -217,6 +217,16 @@ export function playMusic(path: string, level: number): () => void {
     return release
 }
 
+/**
+ * Cuts every call, attack sound and the music at once, for a tab going into the background:
+ * the attacks they belong to are skipped there (useGameData), so nothing should play on.
+ */
+export function stopAllSounds() {
+    for (const audio of playing) audio.pause()
+    playing.clear()
+    stopMusic()
+}
+
 let audioContext: AudioContext | null = null
 
 /**

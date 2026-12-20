@@ -172,6 +172,7 @@
 <script setup lang="ts">
 import '@/assets/statisticsView.css'
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import * as api from '@/api/client'
 import type { ActivityItem, HoursView } from '@/api/types'
 import CrewBoard from '@/components/CrewBoard.vue'
@@ -196,7 +197,10 @@ const TABS = [
     { key: 'overview', label: 'Overview' },
     { key: 'crew', label: 'Crew' },
 ] as const
-const tab = ref<(typeof TABS)[number]['key']>('overview')
+type TabKey = (typeof TABS)[number]['key']
+// `/stats?tab=crew` opens on Crew: the board's Right now tab links there.
+const route = useRoute()
+const tab = ref<TabKey>(TABS.some((t) => t.key === route.query.tab) ? (route.query.tab as TabKey) : 'overview')
 
 const completed = computed(() =>
     (state.value?.teams ?? []).flatMap((t) => t.completedTasks.map((c) => ({ teamId: t.id, ...c }))),
