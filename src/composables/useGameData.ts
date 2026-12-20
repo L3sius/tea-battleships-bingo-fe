@@ -5,8 +5,8 @@ import { useSession } from '@/composables/useSession'
 import { barrageAttackers, barrageKey } from '@/utils/barrage'
 import { fireCallFor, fireVoiceSrc } from '@/utils/fireVoice'
 import { fleetsOf, shotsOf, teamsOf } from '@/utils/gameModel'
-import { playsOut } from '@/utils/liveShot'
-import { playSound, stopAllSounds } from '@/utils/sound'
+import { playsOut, unseenLandingSound } from '@/utils/liveShot'
+import { playSound, refreshSoundTab, stopMusicNow } from '@/utils/sound'
 
 // How long every client holds a fired shot before showing it is the length of the voice line that
 // calls it (utils/fireVoice.ts), the same for everyone since it's picked from the shot's seed. The
@@ -94,10 +94,8 @@ let started = false
 const announced = new Set<string>()
 // Barrages (and single shots) whose call has played, and the warning window it set for all their cells.
 const volleyWarnings = new Map<string, number>()
-/** When this tab last came back to the front, or null if it never left. */
-let shownAt: number | null = null
-/** Each shot's countdown timer, by shotKey, until its warning window closes. */
-const countdowns = new Map<string, ReturnType<typeof setTimeout>>()
+/** When the browser last woke this tab from a freeze, or null if it never froze it. */
+let wokeAt: number | null = null
 // The newest update applied; reconnects ask the server to replay what came after.
 let lastSeq: number | null = null
 
@@ -244,8 +242,8 @@ function announceAttack(shot: ShotFiredSignal, at: string, needs: Needs) {
     if (announced.has(key)) return
     announced.add(key)
     needs.state = true
-    // Stale, or this tab is in the background: the result just shows (utils/liveShot.ts).
-    if (!playsOut(at, Date.now(), document.visibilityState === 'hidden', shownAt)) return
+    // Stale, or backlog from a tab waking up: the result just shows (utils/liveShot.ts).
+    if (!playsOut(at, Date.now(), wokeAt)) return
     inFlight.value.set(key, shot)
 
     pendingAttacks.value.push({ attackerTeamId: shot.attackerTeamId, targetTeamId: shot.targetTeamId, coord: shot.coord })
@@ -258,48 +256,50 @@ function announceAttack(shot: ShotFiredSignal, at: string, needs: Needs) {
         const call = fireCallFor(shot.animationSeed)
         warningMs = call.warningMs
         volleyWarnings.set(volley, warningMs)
-        playSound(fireVoiceSrc(call.line))
+        // Only the one tab that plays sound calls it (utils/soundTab.ts), in the background too.
+        const src = fireVoiceSrc(call.line)
+        refreshSoundTab().then(() => playSound(src))
     }
 
-    countdowns.set(
-        key,
-        setTimeout(() => {
-            countdowns.delete(key)
-            pendingAttacks.value = pendingAttacks.value.filter(
-                (a) => !(a.attackerTeamId === shot.attackerTeamId && a.coord === shot.coord),
-            )
-            lastShotFired.value = shot
-            // A board animating the shot claims it during this flush; otherwise reveal now.
-            nextTick(() => {
-                if (!claimed.has(key)) inFlight.value.delete(key)
-            })
-        }, warningMs),
-    )
+    setTimeout(() => {
+        pendingAttacks.value = pendingAttacks.value.filter(
+            (a) => !(a.attackerTeamId === shot.attackerTeamId && a.coord === shot.coord),
+        )
+        if (document.visibilityState === 'hidden') return landUnseen(shot, volley)
+        lastShotFired.value = shot
+        // A board animating the shot claims it during this flush; otherwise reveal now.
+        nextTick(() => {
+            if (!claimed.has(key)) inFlight.value.delete(key)
+        })
+    }, warningMs)
 }
 
+// Volleys whose landing sound a background tab has played, so a barrage's cells share one.
+const landedUnseen = new Set<string>()
+
 /**
- * The tab went into the background: everything still counting down lands now, without its
- * animation, and any call or attack sound stops. Otherwise the browser's slowed timers would hold
- * them back and they'd all play at once when the tab comes back. Boards finish their running
- * attacks themselves (BattleshipBoard.vue).
+ * The countdown ended in a background tab. The browser freezes animations there, so a board given
+ * the shot would sit on it and play the whole attack, sounds and all, when the tab comes back. The
+ * result shows at once instead, and a landing sound tells the player in the other tab how it went.
  */
-function landEverythingNow() {
-    for (const [key, timer] of countdowns) {
-        clearTimeout(timer)
-        if (!claimed.has(key)) inFlight.value.delete(key)
-    }
-    countdowns.clear()
-    pendingAttacks.value = []
-    stopAllSounds()
+function landUnseen(shot: ShotFiredSignal, volley: string) {
+    const cells = [...inFlight.value.values()].filter((s) => barrageKey(s) === volley)
+    inFlight.value.delete(shotKey(shot))
+    if (landedUnseen.has(volley)) return
+    landedUnseen.add(volley)
+    playSound(unseenLandingSound(cells.map((s) => s.result)))
 }
 
 function start() {
     if (started) return
     started = true
+    // Going into the background, the boards skip the attacks they're playing (BattleshipBoard.vue);
+    // their music goes with them. Countdowns run on, so a call that started keeps going.
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') landEverythingNow()
-        else shownAt = Date.now()
+        if (document.visibilityState === 'hidden') stopMusicNow()
     })
+    // A background tab gets its shots as they come; only one the browser froze gets them in a burst.
+    document.addEventListener('resume', () => (wokeAt = Date.now()))
 
     api.getRules()
         .then((r) => (rules.value = r))

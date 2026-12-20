@@ -1,31 +1,40 @@
 // Whether a shot arriving on the stream plays out (countdown, voice call, attack animation) or
 // just shows its result.
 
+import type { ShotResult } from '@/api/types'
+
 /**
  * A shot older than this when it reaches us (replayed after a reconnect) is
  * history, not news: it shows at once, without the countdown and animation.
  */
 export const STALE_SHOT_MS = 30000
 
-/** How long after a tab comes back to the front what reaches it counts as backlog. */
+/** How long after the browser wakes a frozen tab what reaches it counts as backlog. */
 export const RESUME_GRACE_MS = 1500
 
 /**
- * A tab the browser froze in the background gets the messages it missed in one burst as it comes
- * back, already visible by then. Shots arriving in that first moment are backlog, not news.
+ * A tab the browser froze in the background gets the messages it missed in one burst as it wakes.
+ * Shots arriving in that first moment are backlog, not news.
  */
-export function catchingUp(now: number, shownAt: number | null): boolean {
-    return shownAt !== null && now - shownAt < RESUME_GRACE_MS
+export function catchingUp(now: number, wokeAt: number | null): boolean {
+    return wokeAt !== null && now - wokeAt < RESUME_GRACE_MS
 }
 
 /**
- * A shot plays out only if it's fresh and someone can see it. A tab in the background can't play
- * anything: the browser slows its timers and freezes its animations, so shots would pile up and all
- * go off together when the tab comes back, and with several board tabs open the hidden ones would
- * talk over the one being watched. So a hidden tab treats every shot as already landed.
+ * A shot plays out only if it's fresh. A tab in the background plays it out too: its call is how a
+ * player in another tab hears it coming. It just can't animate it (useGameData lands it unseen).
  */
-export function playsOut(firedAt: string, now: number, hidden: boolean, shownAt: number | null = null): boolean {
-    if (hidden || catchingUp(now, shownAt)) return false
+export function playsOut(firedAt: string, now: number, wokeAt: number | null = null): boolean {
+    if (catchingUp(now, wokeAt)) return false
     const at = Date.parse(firedAt)
     return Number.isNaN(at) || now - at <= STALE_SHOT_MS
+}
+
+/**
+ * The sound of a volley landing in a tab that can't show it: the browser freezes a background tab's
+ * animations, so there the attack is skipped and this plays in its place. A hit anywhere in the
+ * volley explodes; all misses splash.
+ */
+export function unseenLandingSound(results: ShotResult[]): string {
+    return results.some((r) => r !== 'miss') ? '/sounds/explosion.m4a' : '/sounds/water-splash.m4a'
 }

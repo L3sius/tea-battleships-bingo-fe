@@ -2,6 +2,7 @@
 // blocked autoplay attempt break an attack animation. Always fire-and-forget.
 
 import { readonly, ref, watch } from 'vue'
+import { joinSoundTabs, type SoundTabs } from '@/utils/soundTab'
 
 const VOLUME_KEY = 'bb:sfx-volume'
 const PREMUTE_KEY = 'bb:sfx-premute' // level to restore when un-muting
@@ -99,13 +100,28 @@ export function toggleMute() {
 // every sound twice. Per window: the popup has its own copy of this module.
 let silenced = false
 
+// Only one of the site's open tabs plays sound (utils/soundTab.ts). Joined at the end of the module,
+// once the music it may cut is set up.
+let soundTab = true
+let tabs: SoundTabs | null = null
+
 export function silenceThisWindow() {
     silenced = true
+    tabs?.leave()
+}
+
+/** Checks which tab plays sound against the tabs still open; await it before a sound that matters. */
+export function refreshSoundTab(): Promise<void> {
+    return tabs?.refresh() ?? Promise.resolve()
+}
+
+function quiet() {
+    return silenced || !soundTab || volume.value === 0
 }
 
 export function playSound(path: string) {
     try {
-        if (silenced || volume.value === 0) return
+        if (quiet()) return
         const audio = new Audio(path)
         audio.volume = volume.value
         playing.add(audio)
@@ -193,7 +209,7 @@ export function playMusic(path: string, level: number): () => void {
         if (music.holders <= 0) fadeMusic(0, MUSIC_FADE_OUT)
     }
     try {
-        if (silenced || volume.value === 0) return release
+        if (quiet()) return release
         if (music?.path === path) {
             music.holders++
             fadeMusic(1, MUSIC_FADE_IN)
@@ -218,12 +234,12 @@ export function playMusic(path: string, level: number): () => void {
 }
 
 /**
- * Cuts every call, attack sound and the music at once, for a tab going into the background:
- * the attacks they belong to are skipped there (useGameData), so nothing should play on.
+ * Cuts the music at once, for a tab going into the background: the attack it plays under is skipped
+ * there (BattleshipBoard.vue), and a fade-out would crawl, the browser slowing its timer to once a
+ * second. Calls and other sounds play on: they're short, and the call is how a player in another
+ * tab hears that a shot is coming.
  */
-export function stopAllSounds() {
-    for (const audio of playing) audio.pause()
-    playing.clear()
+export function stopMusicNow() {
     stopMusic()
 }
 
@@ -236,7 +252,7 @@ let audioContext: AudioContext | null = null
  */
 export function playFootstep() {
     try {
-        if (silenced || volume.value === 0) return
+        if (quiet()) return
         audioContext ??= new AudioContext()
         const ctx = audioContext
         // A suspended context's clock stands still, so steps scheduled while it wakes would all
@@ -272,4 +288,12 @@ export function playFootstep() {
     } catch {
         // Web Audio can be missing or refused; a silent step is fine.
     }
+}
+
+// Losing the sound to another tab cuts the music, which belongs to an attack that tab plays now.
+if (typeof window !== 'undefined') {
+    tabs = joinSoundTabs((mine) => {
+        soundTab = mine
+        if (!mine) stopMusic()
+    })
 }
