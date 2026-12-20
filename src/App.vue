@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RouterView, useRoute, useRouter } from 'vue-router'
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, watch } from 'vue'
+import { autoSwitch } from '@/utils/autoSwitch'
 import TopNav from '@/components/TopNav.vue'
 import MobileNav from '@/components/MobileNav.vue'
 import Snowfall from '@/components/Snowfall.vue'
@@ -13,7 +14,7 @@ import TourOverlay from '@/components/tour/TourOverlay.vue'
 import TourInvite from '@/components/tour/TourInvite.vue'
 import { useTour } from '@/composables/useTour'
 
-const { state, visibleShots: shots } = useGameData()
+const { state, visibleShots: shots, pendingAttacks } = useGameData()
 const { me } = useSession()
 
 const { outdated, reload } = useAppVersion()
@@ -26,6 +27,19 @@ const bare = computed(() => route.meta.bare === true)
 const tour = useTour()
 const router = useRouter()
 onMounted(() => router.isReady().then(() => !bare.value && tour.startIfNew()))
+
+// Auto-switch reaches past the board: when a shot is called, players on another page are brought
+// to the board to watch it land (the board then follows it to the target's waters). Not the
+// pop-out feed or the admin page, and not while Earl's tour is on screen.
+const STAY_ROUTES = new Set(['Home', 'Admin'])
+watch(
+    () => pendingAttacks.value.length,
+    (count, before) => {
+        if (count <= before || !autoSwitch.value || bare.value || tour.busy.value) return
+        if (STAY_ROUTES.has(String(route.name))) return
+        router.push({ name: 'Home' })
+    },
+)
 
 // Real aggregates only — no fabricated countdown/score.
 const tasksCompleted = computed(() =>

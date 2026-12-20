@@ -213,27 +213,27 @@ function teamColorOf(id: number | null) {
 const attackKey = (a: { attackerTeamId: number; coord: string }) => `${a.attackerTeamId}:${a.coord}`
 const seenAttacks = new Set<string>()
 
-// A new attack's countdown just started: go watch it land.
-watch(
-    () => pendingAttacks.value.map(attackKey).join(','),
-    () => {
-        const fresh = pendingAttacks.value.filter((a) => !seenAttacks.has(attackKey(a)))
-        for (const a of fresh) seenAttacks.add(attackKey(a))
-        const latest = fresh[fresh.length - 1]
-        if (!latest || !autoSwitch.value) return
-        if (latest.targetTeamId === viewedTeam.value) {
-            // Already on that board — just hold off returning until it plays out.
-            cancelReturn()
-            return
-        }
-        // Never pull someone away from an attack they're already watching,
-        // including their own shot counting down, or from placing ships.
-        if (boardAnimating.value || pendingAttacks.value.some((a) => a.targetTeamId === viewedTeam.value)) return
-        if (placing.value) return
+// A new attack's countdown just started: go watch it land. Also checked on mount, since
+// auto-switch brings players here from other pages with the countdown already running.
+function followFreshAttacks() {
+    const fresh = pendingAttacks.value.filter((a) => !seenAttacks.has(attackKey(a)))
+    for (const a of fresh) seenAttacks.add(attackKey(a))
+    const latest = fresh[fresh.length - 1]
+    if (!latest || !autoSwitch.value) return
+    if (latest.targetTeamId === viewedTeam.value) {
+        // Already on that board — just hold off returning until it plays out.
         cancelReturn()
-        followTeam.value = latest.targetTeamId === selectedTeam.value ? null : latest.targetTeamId
-    },
-)
+        return
+    }
+    // Never pull someone away from an attack they're already watching,
+    // including their own shot counting down, or from placing ships.
+    if (boardAnimating.value || pendingAttacks.value.some((a) => a.targetTeamId === viewedTeam.value)) return
+    if (placing.value) return
+    cancelReturn()
+    followTeam.value = latest.targetTeamId === selectedTeam.value ? null : latest.targetTeamId
+}
+watch(() => pendingAttacks.value.map(attackKey).join(','), followFreshAttacks)
+onMounted(followFreshAttacks)
 
 // Once the followed attack has fully played out, count down and go back.
 watch([followTeam, () => pendingAttacks.value.length, boardAnimating], () => {
