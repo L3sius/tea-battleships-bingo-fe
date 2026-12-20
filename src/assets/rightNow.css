@@ -262,9 +262,166 @@
     color: var(--color-fg-dim);
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* Desktop has room on the right; the backdrop is for phones only. */
+.right-now-backdrop {
+    display: none;
+}
+
+/* ── Phones and tablets (with the bottom tab bar, mobileNav.css) ──
+   An edge tab would sit on the board's last column, so instead: a round button stacked above the
+   chat one (gossipChat.css), same size and frost, with the count as its badge; the list opens as
+   a sheet sliding up from the bottom, over a dimmed board. */
+@media (max-width: 1180px) {
     .right-now {
+        position: static;
+        /* A flex item keeps its z-index even when static; auto lets the sheet climb above the chat button. */
+        z-index: auto;
+        transform: none;
         transition: none;
+        pointer-events: auto;
+    }
+
+    .right-now.open {
+        transform: none;
+    }
+
+    .right-now-spine,
+    .right-now-spine:hover {
+        position: fixed;
+        right: 14px;
+        /* The chat button's 72px, its 54px height, and a 12px gap. */
+        bottom: calc(138px + env(safe-area-inset-bottom, 0px));
+        z-index: 139;
+        width: 54px;
+        height: 54px;
+        padding: 0;
+        justify-content: center;
+        gap: 0;
+        border: 1px solid #2a4a66;
+        border-radius: 50%;
+        overflow: visible;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 14px rgba(205, 238, 255, 0.12);
+    }
+
+    .right-now-spine::before {
+        display: none;
+    }
+
+    .right-now-icon {
+        width: 22px;
+        height: 22px;
+    }
+
+    /* Said by the button's label instead. */
+    .right-now-spine-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    /* The count as a corner badge, like the chat button's, in the Right now teal. */
+    .right-now-spine-count {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        box-sizing: border-box;
+        min-width: 22px;
+        height: 22px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2px 5px 0;
+        border: 2px solid var(--color-bg-deep);
+        background: rgb(93, 207, 184);
+        color: #06302a;
+        line-height: 1;
+    }
+
+    .right-now-spine-count.zero {
+        background: var(--color-bg-alt);
+        box-shadow: none;
+        color: var(--color-fg-dim);
+    }
+
+    /* More players got to it: a ring of frost spreads from the button. */
+    .right-now-spine.pulse::after {
+        inset: 0;
+        height: auto;
+        border-radius: 50%;
+        background: none;
+        animation: right-now-ring 1.5s ease-out;
+    }
+
+    .right-now-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 144;
+        background: rgba(2, 8, 16, 0.6);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s;
+    }
+
+    .right-now.open .right-now-backdrop {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    /* The sheet: full width, up from the bottom, its content clear of the tab bar on top of it. */
+    .right-now-panel {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 145;
+        width: auto;
+        max-height: calc(100dvh - 90px);
+        padding: 16px 18px calc(62px + env(safe-area-inset-bottom, 0px));
+        border: 1px solid #2a4a66;
+        border-bottom: 0;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        transform: translateY(100%);
+        visibility: hidden;
+        transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.32s;
+    }
+
+    .right-now.open .right-now-panel {
+        transform: none;
+        visibility: visible;
+        transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* A grab handle, so it reads as a sheet. */
+    .right-now-panel::before {
+        content: '';
+        align-self: center;
+        width: 40px;
+        height: 4px;
+        margin: -6px 0 10px;
+        border-radius: 2px;
+        background: rgba(205, 238, 255, 0.25);
+    }
+}
+
+@keyframes right-now-ring {
+    from {
+        box-shadow: 0 0 0 0 rgba(205, 238, 255, 0.6);
+    }
+
+    to {
+        box-shadow: 0 0 0 16px rgba(205, 238, 255, 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .right-now,
+    .right-now-panel,
+    .right-now-backdrop {
+        transition: none !important;
     }
 
     .right-now-spine.pulse::after {

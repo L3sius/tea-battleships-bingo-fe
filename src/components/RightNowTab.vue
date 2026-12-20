@@ -1,7 +1,11 @@
 <template>
     <!-- The board's right edge: a frost spine that slides out each team's Right now list, the Live
-         Feed's partner on the other side. Open or shut is remembered across visits. -->
+         Feed's partner on the other side. On phones and tablets (rightNow.css) it's a round button
+         above the chat one instead, opening the list as a sheet from the bottom. Open or shut is
+         remembered across visits. -->
     <aside class="right-now" :class="{ open: shown }" @keydown.esc="close">
+        <!-- Phones only: dims the board behind the sheet, and a tap on it closes the sheet. -->
+        <div class="right-now-backdrop" aria-hidden="true" @click="close" />
         <button type="button" class="right-now-spine" :class="{ pulse }" :aria-expanded="shown"
             aria-controls="right-now-panel"
             :aria-label="shown ? 'Close Right now' : `Right now: ${activeCount} ${activeCount === 1 ? 'player' : 'players'} at it`"
