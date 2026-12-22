@@ -129,10 +129,23 @@ async function login() {
 // The public stream moves /state on every game change (a revert sends a
 // resync, which does too), so the overview follows its seq. Dink posts that
 // count for nothing don't stream, so a slow poll keeps the post counts fresh.
+// A busy game moves seq every few seconds, and a reload per move once took the
+// API down (Dec 22), so the overview follows at most every RELOAD_MS. Admin
+// actions still reload at once (useAdmin's run).
+const RELOAD_MS = 10_000
 let reloadTimer: ReturnType<typeof setTimeout> | undefined
+let lastLoad = 0
 function loadSoon() {
-    clearTimeout(reloadTimer)
-    reloadTimer = setTimeout(load, 300)
+    if (reloadTimer) return
+    // Held until the load finishes, so a slow one never has another start beside it.
+    reloadTimer = setTimeout(
+        async () => {
+            await load()
+            lastLoad = Date.now()
+            reloadTimer = undefined
+        },
+        Math.max(300, lastLoad + RELOAD_MS - Date.now()),
+    )
 }
 watch(() => state.value?.seq, loadSoon)
 watch(adminCode, load)
@@ -141,7 +154,7 @@ let poll: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
     load()
     poll = setInterval(() => {
-        if (document.visibilityState === 'visible') load()
+        if (document.visibilityState === 'visible') loadSoon()
     }, 30_000)
 })
 onUnmounted(() => {
