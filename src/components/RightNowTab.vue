@@ -37,7 +37,9 @@
                     :style="{ '--team-color': teamColor(teams, t.id) }">
                     <div class="right-now-team-head">
                         <span class="right-now-team-name">{{ t.name }}</span>
-                        <span class="right-now-team-count">{{ playingCount(t) }} playing</span>
+                        <!-- Only the active players listed below, not idle ones logged in, so the
+                             count never says someone's playing above "Nobody's at anything". -->
+                        <span class="right-now-team-count">{{ focusPlayers(focus[t.id] ?? []) }} playing</span>
                     </div>
                     <CrewFocusList v-if="focus[t.id]?.length" :team-id="t.id" :spots="focus[t.id]!" />
                     <p v-else class="right-now-empty">Nobody's at anything right now.</p>
@@ -53,7 +55,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import CrewFocusList from '@/components/CrewFocusList.vue'
 import { useCrew } from '@/composables/useCrew'
 import { useGameData } from '@/composables/useGameData'
-import { playingCount, teamFocus, type CrewFocus } from '@/utils/crew'
+import { focusPlayers, teamFocus, type CrewFocus } from '@/utils/crew'
 import { teamColor } from '@/utils/teamColors'
 
 const props = defineProps<{
@@ -109,9 +111,7 @@ const focus = computed(() => {
 })
 
 /** Players at a spot right now, across both teams: the number on the spine. */
-const activeCount = computed(() =>
-    Object.values(focus.value).reduce((n, spots) => n + spots.reduce((m, f) => m + f.players.length, 0), 0),
-)
+const activeCount = computed(() => Object.values(focus.value).reduce((n, spots) => n + focusPlayers(spots), 0))
 
 // The spine shimmers once when more players get to it, so a shut tab still says something changed.
 const pulse = ref(false)

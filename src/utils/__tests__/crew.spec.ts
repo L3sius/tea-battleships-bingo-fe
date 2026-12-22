@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CrewActivity, CrewPlayer, CrewTeam } from '@/api/types'
-import { activityTitle, playingCount, splitHelps, teamFocus, timeAgo } from '@/utils/crew'
+import { activityTitle, focusPlayers, playingCount, splitHelps, teamFocus, timeAgo } from '@/utils/crew'
 
 const NOW = Date.parse('2027-01-01T12:00:00Z')
 
@@ -63,6 +63,13 @@ describe('crew', () => {
             { title: 'Revenant knight', players: ['Woox'], tasks: 1, helps: [help('revs')], tier: null },
         ])
         expect(playingCount(team)).toBe(4)
+        expect(focusPlayers(teamFocus(team))).toBe(3)
+    })
+
+    it('counts nobody at a spot when the only player online is idle', () => {
+        const team: CrewTeam = { id: 0, name: 'Red', players: [player('Idle', 'online'), player('Gone', 'offline')] }
+        expect(playingCount(team)).toBe(1)
+        expect(focusPlayers(teamFocus(team))).toBe(0)
     })
 
     it('puts the spot helping the most tasks first, and spots helping none last', () => {

@@ -60,6 +60,11 @@ export function teamFocus(team: CrewTeam): CrewFocus[] {
         .sort((a, b) => b.tasks - a.tasks || b.players.length - a.players.length || a.title.localeCompare(b.title))
 }
 
+/** How many players are at the spots, the active ones `teamFocus` lists. */
+export function focusPlayers(spots: CrewFocus[]): number {
+    return spots.reduce((n, f) => n + f.players.length, 0)
+}
+
 /** How many on the team are playing (active or online). */
 export function playingCount(team: CrewTeam): number {
     return team.players.filter((p: CrewPlayer) => p.status !== 'offline').length
