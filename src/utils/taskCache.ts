@@ -11,12 +11,13 @@ import type { TaskView } from '@/api/types'
 export function createTaskCache(fetchTasks: (team: number) => Promise<TaskView[]>) {
     const lists = shallowReactive(new Map<number, TaskView[]>())
     const versions = shallowReactive(new Map<number, number>())
-    // The version each team's list was last asked for at, and the latest request per team,
-    // so an older response landing late can't overwrite a newer one.
+    // The version each team's list was last asked for at.
     const askedAt = new Map<number, number>()
-    const latest = new Map<number, number>()
-    const inFlight = new Set<number>()
-    let requests = 0
+    // At most one fetch per team at a time: a slow connection that got a new one for every
+    // change on the stream piled up dozens and fed a server already struggling (Dec 22). A change
+    // during a fetch queues one more, which runs when it's done.
+    const running = new Map<number, Promise<void>>()
+    const queued = new Set<number>()
 
     function get(team: number): TaskView[] {
         return lists.get(team) ?? []
@@ -27,22 +28,31 @@ export function createTaskCache(fetchTasks: (team: number) => Promise<TaskView[]
         return versions.get(team) ?? 0
     }
 
-    /** Fetches the team's list unless it was already asked for at this version. */
-    async function load(team: number, at: number = version(team)) {
-        if (askedAt.get(team) === at) return
+    /** Fetches the team's list unless it was already asked for at this version; settles once it's current. */
+    function load(team: number, at: number = version(team)): Promise<void> {
+        if (askedAt.get(team) === at) return running.get(team) ?? Promise.resolve()
         askedAt.set(team, at)
-        const id = ++requests
-        latest.set(team, id)
-        inFlight.add(team)
-        try {
-            const list = await fetchTasks(team)
-            if (latest.get(team) === id) lists.set(team, list)
-        } catch {
-            // Keep what we had, and let the next change try again.
-            if (latest.get(team) === id) askedAt.delete(team)
-        } finally {
-            if (latest.get(team) === id) inFlight.delete(team)
+        const current = running.get(team)
+        if (current) {
+            queued.add(team)
+            return current
         }
+        const run = fetchUntilCurrent(team).finally(() => running.delete(team))
+        running.set(team, run)
+        return run
+    }
+
+    async function fetchUntilCurrent(team: number) {
+        do {
+            queued.delete(team)
+            try {
+                // Shown even with a newer fetch queued: it's still newer than what's on screen.
+                lists.set(team, await fetchTasks(team))
+            } catch {
+                // Keep what we had, and let the next change try again.
+                if (!queued.has(team)) askedAt.delete(team)
+            }
+        } while (queued.has(team))
     }
 
     /** The team's list must be reloaded (null: every team's). */
@@ -57,7 +67,7 @@ export function createTaskCache(fetchTasks: (team: number) => Promise<TaskView[]
      */
     function patch(team: number, rows: TaskView[]) {
         // A fetch under way may answer with the list from before these rows: ask again.
-        if (inFlight.has(team)) invalidate(team)
+        if (running.has(team)) invalidate(team)
         const list = lists.get(team)
         if (!list) return
         if (rows.some((r) => !list.some((t) => t.id === r.id))) {

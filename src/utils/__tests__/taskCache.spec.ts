@@ -92,16 +92,48 @@ describe('createTaskCache', () => {
         expect(cache.get(0)).toEqual(list('new'))
     })
 
-    it('ignores a response that lands after a newer one', async () => {
+    it('never fetches twice at once: changes during a slow fetch queue one more', async () => {
         const slow = deferred<TaskView[]>()
         const fetch = vi.fn().mockReturnValueOnce(slow.promise).mockResolvedValueOnce(list('newer'))
         const cache = createTaskCache(fetch)
         const first = cache.load(0)
-        cache.invalidate(0)
-        await cache.load(0)
+        // A busy stream on a stalled connection: every change used to start another fetch.
+        for (let i = 0; i < 50; i++) {
+            cache.patch(0, [row('a', 'Alice')])
+            void cache.load(0)
+        }
+        expect(fetch).toHaveBeenCalledTimes(1)
         slow.resolve(list('older'))
         await first
+        expect(fetch).toHaveBeenCalledTimes(2)
         expect(cache.get(0)).toEqual(list('newer'))
+        // Up to date now: nothing more to fetch.
+        await cache.load(0)
+        expect(fetch).toHaveBeenCalledTimes(2)
+    })
+
+    it('fetches teams side by side', async () => {
+        const slow = deferred<TaskView[]>()
+        const fetch = vi.fn().mockReturnValueOnce(slow.promise).mockResolvedValueOnce(list('b'))
+        const cache = createTaskCache(fetch)
+        const first = cache.load(0)
+        await cache.load(1)
+        expect(cache.get(1)).toEqual(list('b'))
+        slow.resolve(list('a'))
+        await first
+        expect(cache.get(0)).toEqual(list('a'))
+    })
+
+    it('runs the queued fetch even when the one under way fails', async () => {
+        const slow = deferred<TaskView[]>()
+        const fetch = vi.fn().mockReturnValueOnce(slow.promise).mockResolvedValueOnce(list('b'))
+        const cache = createTaskCache(fetch)
+        const first = cache.load(0)
+        cache.invalidate(0)
+        void cache.load(0)
+        slow.reject(new Error('down'))
+        await first
+        expect(cache.get(0)).toEqual(list('b'))
     })
 
     it('keeps the last list on a failure and tries again at the same version', async () => {
