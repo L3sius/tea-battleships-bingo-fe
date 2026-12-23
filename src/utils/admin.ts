@@ -119,6 +119,8 @@ export function journalLine(entry: JournalEntry, names: JournalNames, reveal: bo
             return line('game', 'Game ended by an admin')
         case 'tick':
             return line('game', 'Time ran out: game over')
+        case 'set_bullet_cap':
+            return line('game', c.cap ? `Bullet cap set to ${c.cap}` : 'Bullet cap lifted')
         case 'complete_task': {
             const credit = c.member ? `, credited to ${c.member}` : ', no credit'
             return line('fix', `Completed ${names.task(String(c.task))} for ${t}${credit}`)

@@ -348,7 +348,7 @@ export function ledgerText(e: LedgerEntry, names: LedgerNames): string {
         case 'decoy_revealed':
             return fill(pick(DECOY_REVEALED, e.seed))
         case 'double_down':
-            return 'doubled down: that task paid two bullets'
+            return 'doubled down: that task was worth two bullets'
         case 'plundered':
             return fill(pick(PLUNDERED, e.seed))
         case 'lifeboat':

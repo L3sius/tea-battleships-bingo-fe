@@ -91,10 +91,6 @@
         "text": "Loot, kill counts, laps, slayer tasks, caskets, combat achievements and pets all come in through Dink. Each task counts once, and a drop goes to the task it fits most closely.",
         "ms": 11948
     },
-    "tasks-10": {
-        "text": "Bullets never expire: spend them at once, or save them for the perfect moment. And should Dink ever miss a drop, send an organiser a screenshot, and they will put it right.",
-        "ms": 9999
-    },
     "tasks-11": {
         "text": "One more thing: both teams’ tasks and bullets are public. The enemy can see what you are holding, and you can see theirs.",
         "ms": 6947

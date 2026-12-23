@@ -17,9 +17,9 @@
                     <span class="board-caption-title" :style="{ '--team': teamColorOf(viewedTeam) }"
                         :title="`${possessive(teamNameOf(viewedTeam))} waters`">{{ teamNameOf(viewedTeam) }}</span>
                     <span class="board-caption-hint">{{ boardHint }}</span>
-                    <span v-if="me && state?.phase === 'running'" class="board-bullets" :class="{ empty: me.bullets === 0 }"
-                        :title="`${me.bulletsEarned} earned from tasks`">
-                        {{ me.bullets }} {{ me.bullets === 1 ? 'bullet' : 'bullets' }}
+                    <span v-if="me && state?.phase === 'running'" class="board-bullets" :class="{ empty: me.bullets === 0, full: bulletsFull }"
+                        :title="bulletsFull ? `You can’t hold more than ${state.bulletCap}: the next task’s bullet is lost` : `${me.bulletsEarned} earned from tasks`">
+                        {{ bulletCount(me.bullets, state.bulletCap) }}
                     </span>
                     <RouterLink v-if="me && state?.phase === 'running' && rules?.shop.items.length" to="/port-sarim"
                         class="board-gold" title="Spend it at Port Sarim">
@@ -90,6 +90,7 @@ import RightNowTab from '@/components/RightNowTab.vue'
 import { useGameData, type ShotFiredSignal } from '@/composables/useGameData'
 import { opponentOf, type Shot } from '@/utils/gameModel'
 import { sonarsBy } from '@/utils/portSarim'
+import { bulletCount, wouldLose } from '@/utils/bulletCap'
 import { RouterLink } from 'vue-router'
 import { useSession } from '@/composables/useSession'
 import { autoSwitch } from '@/utils/autoSwitch'
@@ -281,15 +282,21 @@ const viewedSonars = computed(() => {
 
 const mySnowBlind = computed(() => state.value?.teams.find((t) => t.id === me.value?.team)?.snowBlind ?? 0)
 
+// At the cap the next task's bullet is lost, so say so where they fire.
+const bulletsFull = computed(() => wouldLose(me.value?.bullets ?? 0, state.value?.bulletCap))
+
 const boardHint = computed(() => {
     const phase = state.value?.phase
     if (canPlace.value) return 'Pick a ship in your Fleets card, then click where it goes. R turns it'
     if (phase === 'setup') return 'Captains are placing their fleets'
     // Snow blindness is public anyway, and without this the shot landing elsewhere would look like a bug.
     if (canFireHere.value && mySnowBlind.value) return 'Snow-blind: your next shot lands on a random open cell'
+    if (canFireHere.value && bulletsFull.value) return 'Full: fire now, or your next task’s bullet is lost'
     if (canFireHere.value) return 'Click a cell to fire'
     if (viewingOwn.value && phase === 'running')
-        return me.value!.bullets > 0 ? `Pick ${enemyName.value} in Fleets to fire` : 'Complete tasks to earn bullets'
+        return bulletsFull.value
+            ? `Full: pick ${enemyName.value} in Fleets and fire, or your next task’s bullet is lost`
+            : me.value!.bullets > 0 ? `Pick ${enemyName.value} in Fleets to fire` : 'Complete tasks to earn bullets'
     return ''
 })
 

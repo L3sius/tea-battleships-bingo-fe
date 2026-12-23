@@ -218,7 +218,7 @@ export const TOUR: Chapter[] = [
                 cues: [at(200, { kind: 'task', index: null })],
             },
             {
-                text: 'Bullets never expire: spend them at once, or save them for the perfect moment. And should Dink ever miss a drop, send an organiser a screenshot, and they will put it right.',
+                text: 'Do not hoard your bullets: a team can hold three at most. Finish a task with three in hand, and its bullet is lost, so fire first! And should Dink ever miss a drop, send an organiser a screenshot, and they will put it right.',
                 gesture: 'nod',
                 // The organisers come on as he gets to them, up beside him: they wave, he bows, and they all
                 // crab dance (TourOrganisers.vue, TourOverlay.vue), on into the next line.

@@ -378,6 +378,13 @@
     color: var(--color-fg-dim);
 }
 
+/* At the cap: the next bullet would be lost. */
+.board-bullets.full {
+    background: rgba(224, 48, 42, 0.18);
+    border-color: var(--color-hit);
+    color: #fff;
+}
+
 .game-over-banner {
     flex-shrink: 0;
     width: 100%;

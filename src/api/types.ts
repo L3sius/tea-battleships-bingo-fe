@@ -93,10 +93,12 @@ export interface CompletedTask {
     /** The member credited, or null when an admin completed it without naming one. */
     by: string | null
     at: string
-    /** Bullets the task paid the team: 2 with Double Down, 0 when Plunder took it. */
+    /** Bullets the team got to keep: 2 with Double Down, 0 when Plunder took it. */
     bullets: number
     /** Bullets the enemy's Plunder took from it. */
     plundered: number
+    /** Bullets lost to the bullet cap. Absent from a backend older than the cap. */
+    lost?: number
 }
 
 /** Afloat or sunk, nothing in between: `cells` appear only once the ship is sunk. */
@@ -164,6 +166,8 @@ export interface StateResponse {
     /** A team id; null while playing and after a draw. */
     winner: number | null
     finishReason: FinishReason | null
+    /** How many unspent bullets a team can hold; null (or absent, from an older backend) for any number. */
+    bulletCap?: number | null
     teams: PublicTeam[]
     /** Port Sarim's public log, oldest first. */
     ledger: LedgerEntry[]
@@ -455,6 +459,8 @@ export interface ApiErrorBody {
 export type GameEvent =
     | { type: 'roster_changed'; team: number }
     | { type: 'team_updated'; team: number }
+    /** The bullet cap changed. */
+    | { type: 'rules_changed' }
     | { type: 'game_started'; at: string }
     | { type: 'task_completed'; team: number; task: string; name: string; by: string | null; at: string }
     | {

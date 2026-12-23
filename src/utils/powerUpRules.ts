@@ -13,9 +13,10 @@ export interface PowerUpRule {
 
 /**
  * How the items this event actually sells combine. The Rules page lists them all;
- * Port Sarim shows each card the ones that name its item.
+ * Port Sarim shows each card the ones that name its item. `cap` is how many
+ * bullets a team can hold, if there is a limit.
  */
-export function powerUpRules(soldKeys: Iterable<ShopItemKey>): PowerUpRule[] {
+export function powerUpRules(soldKeys: Iterable<ShopItemKey>, cap?: number | null): PowerUpRule[] {
     const sold = new Set(soldKeys)
     const has = (...keys: ShopItemKey[]) => keys.every((k) => sold.has(k))
     const name = (k: ShopItemKey) => `**${ITEM_INFO[k].name}**`
@@ -71,6 +72,14 @@ export function powerUpRules(soldKeys: Iterable<ShopItemKey>): PowerUpRule[] {
             `${name('plunder')} only takes a bullet **earned after it was bought**.` + (dd ? ` On a ${name('double_down')} task it takes one of the two bullets.` : ''),
         )
     }
+    if (cap && has('plunder'))
+        add('plunder', ['plunder'], `While you hold **${cap} bullets**, ${name('plunder')} **keeps waiting**. It takes the first bullet the enemy earns once you have room.`)
+    if (cap && has('double_down'))
+        add(
+            'double_down',
+            ['double_down'],
+            `${name('double_down')} can’t take you past **${cap} bullets**: whatever doesn’t fit is lost, so make room for both.`,
+        )
     return out
 }
 

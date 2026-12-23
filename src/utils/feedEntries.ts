@@ -73,11 +73,13 @@ export function describe(o: Observation): ActivityLine {
     }
 }
 
-/** What a completed task paid, as the feed says it: "+2 bullets", "plundered" or "+1 bullet, 1 plundered". */
-export function rewardText(c: Pick<CompletedTask, 'bullets' | 'plundered'>): string {
+/** What a completed task paid, as the feed says it: "+2 bullets", "plundered", "bullet lost" (to the cap) or "+1 bullet, 1 plundered". */
+export function rewardText(c: Pick<CompletedTask, 'bullets' | 'plundered' | 'lost'>): string {
     const kept = c.bullets === 0 ? '' : `+${c.bullets} ${c.bullets === 1 ? 'bullet' : 'bullets'}`
-    if (!c.plundered) return kept
-    return kept ? `${kept}, ${c.plundered} plundered` : 'plundered'
+    const lost = c.lost ?? 0
+    if (!kept && !lost) return 'plundered'
+    if (!kept && !c.plundered) return lost === 1 ? 'bullet lost' : `${lost} bullets lost`
+    return [kept, c.plundered ? `${c.plundered} plundered` : '', lost ? `${lost} lost` : ''].filter(Boolean).join(', ')
 }
 
 /**

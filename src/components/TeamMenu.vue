@@ -93,9 +93,10 @@ import { useSession } from '@/composables/useSession'
 import { autoSwitch } from '@/utils/autoSwitch'
 import { setMasterVolume, toggleMute, useMasterVolume } from '@/utils/sound'
 import { teamColor } from '@/utils/teamColors'
+import { bulletCount } from '@/utils/bulletCap'
 
 const { me, login, logout } = useSession()
-const { teams } = useGameData()
+const { state, teams } = useGameData()
 
 const open = ref(false)
 const code = ref('')
@@ -107,8 +108,7 @@ const input = ref<HTMLInputElement>()
 const color = computed(() => (me.value ? teamColor(teams.value, me.value.team) : undefined))
 const initial = computed(() => me.value?.name.trim().charAt(0).toUpperCase() ?? '')
 const bulletText = computed(() => {
-    const n = me.value?.bullets ?? 0
-    return `${n} bullet${n === 1 ? '' : 's'}`
+    return bulletCount(me.value?.bullets ?? 0, state.value?.bulletCap)
 })
 const gold = computed(() => me.value?.gold ?? 0)
 

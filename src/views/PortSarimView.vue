@@ -13,7 +13,7 @@
                     </span>
                     <span v-else class="ps-purse-name" :style="{ color: p.color }">{{ p.name }}</span>
                     <span class="ps-purse-gold">{{ p.gold }} gold</span>
-                    <span class="ps-purse-bullets">{{ p.bullets }} {{ p.bullets === 1 ? 'bullet' : 'bullets' }}</span>
+                    <span class="ps-purse-bullets">{{ bulletCount(p.bullets, state?.bulletCap) }}</span>
                     <span v-if="p.frozenShots" class="ps-effect"
                         :title="`Each of ${possessive(p.name)} next ${p.frozenShots} shots may misfire`"><ItemIcon :src="ITEM_INFO.frozen_powder.icon" alt="" />{{ p.frozenShots }}</span>
                     <span v-if="p.snowBlind" class="ps-effect"
@@ -226,6 +226,7 @@ import {
     type Purse,
 } from '@/utils/portSarim'
 import { teamColor } from '@/utils/teamColors'
+import { bulletCount, wouldLose } from '@/utils/bulletCap'
 import { shipDisplayName } from '@/utils/wrecks'
 import { possessive } from '@/utils/possessive'
 import { powerUpRules, rulesFor } from '@/utils/powerUpRules'
@@ -238,7 +239,7 @@ const shop = computed(() => rules.value?.shop ?? null)
 const items = computed(() => shop.value?.items ?? [])
 
 // The power-up rules (as on the Rules page) behind each card's info button.
-const ruleList = computed(() => powerUpRules(items.value.map((i) => i.key)))
+const ruleList = computed(() => powerUpRules(items.value.map((i) => i.key), state.value?.bulletCap))
 const rulesOf = (item: ShopItem) => rulesFor(item.key, ruleList.value)
 const infoOpen = ref(new Set<ShopItem['key']>())
 function toggleInfo(key: ShopItem['key']) {
@@ -389,6 +390,13 @@ function problemFor(item: ShopItem): string | null {
 
 // The server only sabotages open tasks it hasn't doubled already.
 const sabotageTargets = computed(() => enemyTasks.value.filter((t) => !t.completed && !t.sabotaged).length)
+
+/** What to add to a Double Down whose two bullets the team has no room for right now. */
+function doubleWarning(): string {
+    const cap = state.value?.bulletCap
+    const held = purse.value?.bullets ?? 0
+    return wouldLose(held, cap, 2) ? ` You hold ${held} of ${cap} bullets, so fire first: what doesn’t fit is lost.` : ''
+}
 
 const purse = computed<Purse | null>(() =>
     myTeam.value
@@ -546,9 +554,9 @@ const confirmLine = computed(() => {
         case 'snow_blind':
             return `Blow snow in ${possessive(enemy)} gunners’ eyes, so their next shot goes astray?`
         case 'plunder':
-            return `Lie in wait for the next bullet ${enemy} earns?`
+            return `Lie in wait for the next bullet ${enemy} earns?${wouldLose(purse.value?.bullets ?? 0, state.value?.bulletCap) ? ' You’re full, so it waits until you have fired one.' : ''}`
         case 'double_down':
-            return 'Double down on your next task?'
+            return `Double down on your next task?${doubleWarning()}`
         case 'lifeboat':
             return `Stock a lifeboat, so your next sunk ship’s crew escape within ${c.item.size} cells of the wreck?`
         case 'whiteout':

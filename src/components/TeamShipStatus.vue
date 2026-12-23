@@ -19,8 +19,7 @@
                     </span>
                     <span v-if="purses.get(team.teamId)" class="fleet-tab-purse">
                         <span :title="`${purses.get(team.teamId)!.earned} earned from tasks`">
-                            {{ purses.get(team.teamId)!.bullets }}
-                            {{ purses.get(team.teamId)!.bullets === 1 ? 'bullet' : 'bullets' }}
+                            {{ bulletCount(purses.get(team.teamId)!.bullets, state?.bulletCap) }}
                         </span>
                         <span v-if="shopOpen" class="fleet-tab-gold">{{ purses.get(team.teamId)!.gold }} gold</span>
                     </span>
@@ -157,6 +156,7 @@ import { useTeamTasks } from '@/composables/useTeamTasks'
 import { timeLeft } from '@/utils/timeLeft'
 import ItemIcon from '@/components/ItemIcon.vue'
 import { teamColor } from '@/utils/teamColors'
+import { bulletCount } from '@/utils/bulletCap'
 import { teamLogo } from '@/utils/teamLogos'
 import { shipImageSrc } from '@/utils/wrecks'
 import { isStraight, shapeOf } from '@/utils/shipShape'
@@ -267,7 +267,11 @@ const effects = computed(() => {
     if (t.plundered)
         add('plunder', t.plundered, `next ${n(t.plundered, 'bullet goes', 'bullets go')} to the enemy`, 'bad',
             `${enemy} [[takes]] ${possessive(t.name)} [[next ${n(t.plundered, 'bullet', 'bullets')}]].`,
-            ['Bullets already held are safe', 'A doubled task keeps its other bullet'])
+            [
+                'Bullets already held are safe',
+                'A doubled task keeps its other bullet',
+                ...(state.value?.bulletCap ? [`Waits while ${enemy} holds ${state.value.bulletCap} bullets`] : []),
+            ])
     if (t.whiteouts?.length)
         add('whiteout', t.whiteouts.length, `${t.whiteouts.map((w) => w.category).join(', ')} tasks frozen`, 'bad',
             `Drops for these tasks [[count for nothing]] until the whiteout lifts. Progress already made stays.`,

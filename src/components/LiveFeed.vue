@@ -98,7 +98,7 @@
                         @keydown.enter.prevent="toggleLine(e.key)" @keydown.space.prevent="toggleLine(e.key)">
                         <span class="feed-marker" aria-hidden="true">✓</span>
                         <!-- What the task really paid ("+1 bullet", "+2 bullets", "plundered"), as a
-                             badge: red when Plunder took all of it. Folded, the badge comes before
+                             badge: red when Plunder or the bullet cap took all of it. Folded, the badge comes before
                              the task name, so a long name is what gets cut, not the reward. -->
                         <span class="feed-message">
                             <strong :style="{ color: teamColorOf(e.team) }">{{ e.by ?? `An admin (${teamName(e.team)})` }}</strong>

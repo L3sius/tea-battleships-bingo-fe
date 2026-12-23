@@ -187,6 +187,7 @@ const facts = computed(() => {
     if (fleet.value.hulls) out.push({ label: 'Ships each', value: String(fleet.value.hulls) })
     if (rules.value?.tasks) out.push({ label: 'Tasks', value: String(rules.value.tasks) })
     out.push({ label: 'Bullets per task', value: '1' })
+    if (state.value?.bulletCap) out.push({ label: 'Most bullets held', value: String(state.value.bulletCap) })
     if (rules.value?.shop?.startingGold) out.push({ label: 'Starting gold', value: String(rules.value.shop.startingGold) })
     if (rules.value?.endsAt) {
         const end = new Date(rules.value.endsAt)
@@ -196,13 +197,14 @@ const facts = computed(() => {
 })
 
 // How Port Sarim's items combine, for items this event actually sells (shared with the shop's info buttons).
-const powerUpRuleList = computed(() => powerUpRules(rules.value?.shop?.items.map((i) => i.key) ?? []))
+const powerUpRuleList = computed(() => powerUpRules(rules.value?.shop?.items.map((i) => i.key) ?? [], state.value?.bulletCap))
 
 const sections = computed<Section[]>(() => {
     const b = board.value
     const f = fleet.value
     const tasks = rules.value?.tasks ?? 0
     const shop = rules.value?.shop
+    const cap = state.value?.bulletCap
 
     const list: Section[] = [
         {
@@ -237,7 +239,12 @@ const sections = computed<Section[]>(() => {
                 ...(state.value?.phase === 'setup' ? ['A first look at the tasks is in the Live Feed’s **Tasks** tab. **More are revealed when the battle starts**, and Port Sarim opens for trade.'] : []),
                 'See your list and progress in the Live Feed’s **Tasks** tab.',
                 'Loot, kill counts, agility laps, slayer tasks, clue caskets, combat achievements and pets all come in through Dink. **Each task counts once.**',
-                '**Bullets never expire**: spend them or save them.',
+                ...(cap
+                    ? [
+                          `**Your team can hold ${cap} bullets at most.** Finish a task while you have ${cap} and it still counts, but **its bullet is lost**. Fire first.`,
+                          'Bullets you hold never expire.',
+                      ]
+                    : ['**Bullets never expire**: spend them or save them.']),
                 'Both teams’ tasks and bullets are public, so the other side can see what you’re holding.',
                 '**Dink missed a drop?** Send an organiser a screenshot and they’ll add it to the task.',
             ],

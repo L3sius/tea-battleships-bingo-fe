@@ -3,7 +3,7 @@
 The voice of the tour (“How to play”). Generated from `src/tour/script.ts` by
 `node scripts/write-tour-script.mjs`: change the lines there, never here.
 
-43 lines, 900 words: about 6 minutes spoken.
+43 lines, 913 words: about 6 minutes spoken.
 
 ## Voice
 
@@ -63,7 +63,7 @@ And the cunning ones are clue tasks. A riddle tells you where to open your caske
 
 Loot, kill counts, laps, slayer tasks, caskets, combat achievements and pets all come in through Dink. Each task counts once, and a drop goes to the task it fits most closely.
 
-Bullets never expire: spend them at once, or save them for the perfect moment. And should Dink ever miss a drop, send an organiser a screenshot, and they will put it right.
+Do not hoard your bullets: a team can hold three at most. Finish a task with three in hand, and its bullet is lost, so fire first! And should Dink ever miss a drop, send an organiser a screenshot, and they will put it right.
 
 One more thing: both teams’ tasks and bullets are public. The enemy can see what you are holding, and you can see theirs.
 
@@ -145,7 +145,7 @@ For re-recording one line. The id is the clip's name.
 7. `tasks-7`: Kill counts and agility laps count too, one by one, all the way to the target.
 8. `tasks-8`: And the cunning ones are clue tasks. A riddle tells you where to open your casket. Solve it, open it in the right spot, and the task is yours.
 9. `tasks-9`: Loot, kill counts, laps, slayer tasks, caskets, combat achievements and pets all come in through Dink. Each task counts once, and a drop goes to the task it fits most closely.
-10. `tasks-10`: Bullets never expire: spend them at once, or save them for the perfect moment. And should Dink ever miss a drop, send an organiser a screenshot, and they will put it right.
+10. `tasks-10`: Do not hoard your bullets: a team can hold three at most. Finish a task with three in hand, and its bullet is lost, so fire first! And should Dink ever miss a drop, send an organiser a screenshot, and they will put it right.
 11. `tasks-11`: One more thing: both teams’ tasks and bullets are public. The enemy can see what you are holding, and you can see theirs.
 
 ### Firing

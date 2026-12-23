@@ -20,6 +20,11 @@ describe('powerUpRules', () => {
         expect(rules[1]!.text).not.toContain('Double Down')
     })
 
+    it('explains the bullet cap only when there is one', () => {
+        expect(powerUpRules(ALL, 3).filter((r) => r.text.includes('3 bullets')).map((r) => r.lead)).toEqual(['plunder', 'double_down'])
+        expect(powerUpRules(ALL, null)).toEqual(powerUpRules(ALL))
+    })
+
     it('every rule is about its lead item', () => {
         for (const r of powerUpRules(ALL)) expect(r.about).toContain(r.lead)
     })

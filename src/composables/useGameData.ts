@@ -198,6 +198,10 @@ function handleEvent(evt: GameEvent, at: string, barrages: Set<number>, needs: N
             needs.tasks.add(evt.team)
             if (evt.team === session.myTeamId.value) needs.me = true
             break
+        // The bullet cap is on /state.
+        case 'rules_changed':
+            needs.state = true
+            break
         case 'roster_changed':
         case 'game_started':
             needs.state = needs.me = needs.rules = true

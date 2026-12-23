@@ -97,6 +97,9 @@ group('rewardText', () => {
         expect(rewardText({ bullets: 2, plundered: 0 })).toBe('+2 bullets')
         expect(rewardText({ bullets: 0, plundered: 1 })).toBe('plundered')
         expect(rewardText({ bullets: 1, plundered: 1 })).toBe('+1 bullet, 1 plundered')
+        expect(rewardText({ bullets: 0, plundered: 0, lost: 1 })).toBe('bullet lost')
+        expect(rewardText({ bullets: 1, plundered: 0, lost: 1 })).toBe('+1 bullet, 1 lost')
+        expect(rewardText({ bullets: 0, plundered: 1, lost: 1 })).toBe('1 plundered, 1 lost')
     })
 })
 
