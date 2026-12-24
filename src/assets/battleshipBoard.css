@@ -861,12 +861,39 @@
     transform: translate(-50%, -50%) rotate(var(--art-turn, 0deg));
 }
 
-/* A plus or an L is masked to its own cells (inline), so its box needs no
-   outline: the tint shows the shape. */
+/* A plus or an L is masked to its own cells (inline), so its box has no
+   border: the tint shows the shape, and once sunk .hull-outline runs round it. */
 .own-ship.shaped,
 .sunk-ship-reveal.shaped {
     border-color: transparent;
     box-shadow: none;
+}
+
+/* No border at all, so the outline and the mask share the same edges. */
+.own-ship.shaped.sunk,
+.sunk-ship-reveal.shaped {
+    border: none;
+}
+
+/* Runs along the mask's edge, which cuts off its outer half: twice the width
+   of the border the other wrecks have. */
+.hull-outline {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: rgba(224, 48, 42, 0.75);
+    stroke-width: 3px;
+}
+
+.hull-outline path {
+    vector-effect: non-scaling-stroke;
+}
+
+.own-ship .hull-outline {
+    stroke: var(--color-sunk);
+    stroke-width: 2px;
 }
 
 .battle-board-cell.placeable {

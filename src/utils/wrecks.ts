@@ -6,7 +6,7 @@ import type { Rotation } from '@/api/types'
 import type { Fleet, FleetShip } from '@/utils/gameModel'
 import { parseCoord } from '@/utils/coord'
 import { shipCells } from '@/utils/board'
-import { ROTATIONS, artTurn, footprintMask, shapeOf, turnShape } from '@/utils/shipShape'
+import { ROTATIONS, artTurn, footprintMask, footprintOutline, shapeOf, turnShape } from '@/utils/shipShape'
 
 export interface Wreck {
     key: string
@@ -26,6 +26,8 @@ export interface Wreck {
     turn: number
     /** Shows only the ship's own cells of the box (a plus, an L), or null for a full rectangle. */
     mask: string | null
+    /** An SVG path round those cells, one unit per cell, when there's a mask; a full rectangle has its border. */
+    outline: string | null
 }
 
 type HullShip = Pick<FleetShip, 'key' | 'displayName' | 'image'> & { shape?: string[] | null; length?: number }
@@ -50,6 +52,7 @@ export function hullAt(ship: HullShip, cells: string[], rotation?: Rotation | nu
     const grid = turnShape(shape, turn)
     const rows = grid.length
     const cols = grid[0]?.length ?? 1
+    const mask = footprintMask(grid)
     return {
         key: ship.key,
         displayName: ship.displayName,
@@ -62,7 +65,8 @@ export function hullAt(ship: HullShip, cells: string[], rotation?: Rotation | nu
         length: cells.length,
         orientation: cols > rows ? 'horizontal' : 'vertical',
         turn: artTurn(shape, turn),
-        mask: footprintMask(grid),
+        mask,
+        outline: mask ? footprintOutline(grid) : null,
     }
 }
 

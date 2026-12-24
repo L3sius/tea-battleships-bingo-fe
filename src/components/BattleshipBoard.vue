@@ -40,6 +40,8 @@
                         :style="hullGridStyle(hull)">
                         <img v-if="hull.image" class="own-ship-img" :src="shipImageSrc(hull.image)" :alt="hull.displayName" />
                         <template v-else>{{ hull.displayName }}</template>
+                        <svg v-if="hull.sunk && hull.outline" class="hull-outline" :viewBox="`0 0 ${hull.cols} ${hull.rows}`"
+                            preserveAspectRatio="none" aria-hidden="true"><path :d="hull.outline" /></svg>
                     </div>
 
                     <!-- Anyone else's board: only ships already sunk, where they really lay. -->
@@ -49,6 +51,8 @@
                         <img v-if="ship.image" class="sunk-ship-img" :src="shipImageSrc(ship.image)"
                             :alt="ship.displayName" @error="onShipImgError(ship.image)" />
                         <template v-else>{{ ship.displayName }}</template>
+                        <svg v-if="ship.outline" class="hull-outline" :viewBox="`0 0 ${ship.cols} ${ship.rows}`"
+                            preserveAspectRatio="none" aria-hidden="true"><path :d="ship.outline" /></svg>
                     </div>
 
                     <!-- The ship a shot just finished, going down where it lay before its wreck settles. -->
