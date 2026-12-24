@@ -42,6 +42,11 @@ describe('journalLine', () => {
         expect(journalLine(open, names, false).text).toBe('Added 5 to Zulrah uniques for Blue, no credit')
     })
 
+    it('says who a member was before a rename', () => {
+        const line = journalLine(entry({ type: 'rename_member', team: 1, member: 'l3sius', name: 'L3sius' }), names, false)
+        expect(line).toMatchObject({ kind: 'roster', team: 1, text: 'Renamed l3sius to L3sius (Red)' })
+    })
+
     it('hides where a ship went unless revealed', () => {
         const cmd = entry({ type: 'place_ship', team: 1, ship: 'destroyer', at: 'C4', rotation: 90 })
         expect(journalLine(cmd, names, false).text).toBe('Red placed the Destroyer')

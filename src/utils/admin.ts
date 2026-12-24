@@ -103,6 +103,8 @@ export function journalLine(entry: JournalEntry, names: JournalNames, reveal: bo
             return line('roster', `${c.name} joined ${t}`)
         case 'remove_member':
             return line('roster', `${c.name} left ${t}`)
+        case 'rename_member':
+            return line('roster', `Renamed ${c.member} to ${c.name} (${t})`)
         case 'add_account':
             return line('roster', c.rsn === c.member ? `Registered the account ${c.rsn} (${t})` : `Registered ${c.rsn} as ${c.member}'s account (${t})`)
         case 'remove_account':

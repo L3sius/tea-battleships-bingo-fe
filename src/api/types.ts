@@ -428,6 +428,8 @@ export type AdminAction =
     | { type: 'reset_team_code'; team: number }
     | { type: 'add_member'; team: number; name: string }
     | { type: 'remove_member'; team: number; name: string }
+    /** `member` becomes `name`; their task credit moves along. */
+    | { type: 'rename_member'; team: number; member: string; name: string }
     | { type: 'add_account'; team: number; member: string; rsn: string }
     | { type: 'remove_account'; team: number; rsn: string }
     | { type: 'place_ship'; team: number; ship: string; at: string; rotation: Rotation }

@@ -70,7 +70,17 @@
                     <tbody>
                         <tr v-for="m in byDinkHealth(team.members, now)" :key="m.name">
                             <td>
-                                <span class="admin-dot" :class="dinkHealth(m, now)" :title="healthTitle(m)" />{{ m.name }}
+                                <form v-if="renamingMember === key(team, m.name)" class="admin-inline admin-inline-tight"
+                                    @submit.prevent="saveMemberRename(team, m.name)">
+                                    <input ref="memberRenameEl" v-model="memberRenameInput" class="admin-input admin-narrow"
+                                        :aria-label="`New name for ${m.name}`" @keydown.esc="renamingMember = null" />
+                                    <button type="submit" class="admin-btn"
+                                        :disabled="!memberRenameInput.trim() || memberRenameInput.trim() === m.name">Save</button>
+                                    <button type="button" class="admin-link" @click="renamingMember = null">Cancel</button>
+                                </form>
+                                <template v-else>
+                                    <span class="admin-dot" :class="dinkHealth(m, now)" :title="healthTitle(m)" />{{ m.name }}
+                                </template>
                             </td>
                             <td>
                                 <span v-for="a in m.accounts" :key="a" class="admin-chip">
@@ -91,7 +101,9 @@
                             <td :class="{ 'admin-warn': dinkHealth(m, now) !== 'ok' }">
                                 {{ m.lastDinkPost ? formatTime(m.lastDinkPost) : 'never' }}
                             </td>
-                            <td class="admin-row-end">
+                            <td class="admin-row-end admin-row-actions">
+                                <button v-if="renamingMember !== key(team, m.name)" type="button" class="admin-link"
+                                    @click="startMemberRename(team, m.name)">Rename</button>
                                 <button type="button" class="admin-link danger" @click="removeMember(team, m.name)">Remove</button>
                             </td>
                         </tr>
@@ -242,6 +254,23 @@ async function removeMember(team: AdminTeam, name: string) {
 }
 
 const key = (team: AdminTeam, member: string) => `${team.id}|${member}`
+
+const renamingMember = ref<string | null>(null)
+const memberRenameInput = ref('')
+const memberRenameEl = ref<HTMLInputElement[]>()
+
+async function startMemberRename(team: AdminTeam, member: string) {
+    renamingMember.value = key(team, member)
+    memberRenameInput.value = member
+    await nextTick()
+    memberRenameEl.value?.[0]?.select()
+}
+
+async function saveMemberRename(team: AdminTeam, member: string) {
+    const name = memberRenameInput.value.trim()
+    if (await run({ type: 'rename_member', team: team.id, member, name }, `Renamed ${member} to ${name}`)) renamingMember.value = null
+}
+
 const addingFor = ref<string | null>(null)
 const accountInput = ref('')
 const accountEl = ref<HTMLInputElement[]>()

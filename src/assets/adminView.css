@@ -600,6 +600,11 @@
     white-space: nowrap;
 }
 
+/* Links side by side need a gap, or a hurried click hits the wrong one. */
+.admin-row-actions .admin-link + .admin-link {
+    margin-left: 12px;
+}
+
 /* ── Teams ── */
 
 .admin-team-grid {
