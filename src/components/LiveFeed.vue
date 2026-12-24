@@ -42,7 +42,7 @@
                     :class="{ open: openLine === row.key }" :title="`${teamName(row.line.entry.team)} ${powerText(row.line)}`"
                     tabindex="0" role="button" :aria-expanded="openLine === row.key" @click="toggleLine(row.key)"
                     @keydown.enter.prevent="toggleLine(row.key)" @keydown.space.prevent="toggleLine(row.key)">
-                    <img class="feed-power-icon" :src="ITEM_INFO[row.line.item].icon" alt="" />
+                    <ItemIcon class="feed-power-icon" :src="ITEM_INFO[row.line.item].icon" alt="" />
                     <span class="feed-message">
                         <strong :style="{ color: teamColorOf(row.line.entry.team) }">{{ teamName(row.line.entry.team) }}</strong>
                         {{ powerText(row.line) }}
@@ -144,6 +144,7 @@ import type { Fleet, Shot, Team } from '@/utils/gameModel'
 import { teamColor } from '@/utils/teamColors'
 import { shipDisplayName } from '@/utils/wrecks'
 import { compactLine, feedEntries, type FeedEntry, type TeamCompletion } from '@/utils/feedEntries'
+import ItemIcon from '@/components/ItemIcon.vue'
 import TaskList from '@/components/TaskList.vue'
 import { useActivity } from '@/composables/useActivity'
 import { useGameData } from '@/composables/useGameData'
